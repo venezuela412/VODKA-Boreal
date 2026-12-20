@@ -1,5 +1,17 @@
 # Changelog
 
+## 1.5.0-pre.2 — upstream VODKA 0.8.1 shader GPU passes, experimental XeSS 6x frame generation, launcher fixes
+
+Ports upstream VODKA 0.8.1's shader translator GPU passes (#410), adds experimental 6x XeSS frame generation (#411), and fixes launcher diagnostic preset layout and shader pack checks (#392).
+
+**Shaders are translated again once.** The shader translator changed, so the first start after updating rebuilds the shader and pipeline caches: run **Prepare Shaders** in the launcher once, or expect a long first load.
+
+On an RX 7900 XTX test PC (Ryzen 7 9800X3D, Windows, PS5 Pro preset, 4K output from 1440p via FSR 3.1 Quality, no frame generation, 120 FPS cap, warm caches, 60 s settle + 120 s measure, two clean runs each), 1.5.0-pre.2 averaged **53.4 fps** (54.2 / 52.5; lowest 5-second average **48.9 fps**, peak VRAM 10.99 GB) against **52.5 fps** (53.3 / 51.6; low5s 48.6 fps, peak VRAM 11.04 GB) for 1.5.0-pre.1 (+1.7% avg) and **40.0 fps** (39.7 / 40.2; low5s 38.3 fps, peak VRAM 10.91 GB) for upstream VODKA v0.8.1 (**+33.5% avg / +27.7% low5s**).
+
+- **Upstream VODKA 0.8.1's shader translator GPU passes (#410)**: lighting/material work no lane needs is skipped (`LARP_LIGHTING_GATES`, `LARP_WAVE_FAST_SKIP`, `LARP_LOOP_LIGHTING_GATES`), early depth testing returns for eligible pixel shaders (`LARP_EARLY_DEPTH_RECOVER`), per-shader compiler profiles (`LARP_SHADER_PROFILES`), pixel register pressure relief (`LARP_GFX_REG_OPT`), rematerialization and load scheduling (`LARP_REMATERIALIZE`, `LARP_SCHED_LOADS`), wider constant/raw buffer reads (`LARP_ABI_WIDE_LOADS`), wave-uniform folding (`LARP_WAVE_UNIFORM_OPT`, `LARP_WAVE32_INTRINSICS`), and exact algebraic reductions (`LARP_NEXTGEN_CODEGEN`). Each switch turns its pass off with `=0`. Keeps this fork's AMD rules (NaN/Inf-safe fast float math `0x19` on RX 6000/7000, the five AMD-unsafe `LARP_KILLS_GO_ON` exclusions, `LARP_LOOP_FOLD`, `LARP_LOOP_TAILS`, and RDNA 2 non-uniform keep-marks). Promoted root bindings stay off.
+- **XeSS experimental 6x frame generation (#411)**: unlocks `libxess_fg.dll` 1.3.1.78 for up to five generated frames (6x), selectable in the launcher and live in F10 (English and Chinese), with improved burst pacing for late frames and stall gaps. DLSS stays at 4x and FSR at 2x.
+- **Launcher (#392)**: lays out the diagnostic presets cleanly under their label and checks upstream shader packs past the GitHub API's rate limit.
+
 ## 1.5.0-pre.1 — upstream VODKA 0.8.1's launcher and overlays, rain, ray-tracing and memory fixes, NIS, 120 FPS, neural rendering looks
 
 Brings over upstream VODKA 0.8.x's redesigned launcher and in-game overlays, with every option of ours kept, and its weather, shader, memory and stability fixes. (#363)
@@ -20,12 +32,6 @@ On an RX 9070 XT test PC (Core i7-14700K, 4K output from 1440p, FSR 3.1 Quality,
 - **Neural rendering looks**: `neural_style` (Standard, Natural, Cinematic), intensity, local structure, local tone, skin mask and skin structure, live in F10 and in the launcher.
 - **XeSS frame generation 3x and 4x** on AMD and NVIDIA cards (#364).
 - **Smaller fixes**: XMA quantisation steps, DirectStorage zlib reads retried past the file cache, the DualSense/DS4 stick centre reads exactly 0, XeSS frame generation's failed status queries, oversized direct dispatches.
-
-## Unreleased
-
-- **Upstream VODKA 0.8.1's shader translator, for GPU time without a change to the picture**: the translator now has upstream's GPU passes since 0.7.2. They change how a shader is computed, not what it computes. Lighting and material work that no lane needs is skipped (`LARP_LIGHTING_GATES`, `LARP_WAVE_FAST_SKIP`, `LARP_LOOP_LIGHTING_GATES`). Early depth testing comes back for pixel shaders that allow it (`LARP_EARLY_DEPTH_RECOVER`). Per-shader compiler profiles are chosen (`LARP_SHADER_PROFILES`). Pixel shader register pressure is relieved (`LARP_GFX_REG_OPT`). Values are rematerialized and loads scheduled (`LARP_REMATERIALIZE`, `LARP_SCHED_LOADS`). Constant and raw buffer reads are widened (`LARP_ABI_WIDE_LOADS`). Wave-uniform values are folded (`LARP_WAVE_UNIFORM_OPT`, `LARP_WAVE32_INTRINSICS`). Exact algebraic reductions run (`LARP_NEXTGEN_CODEGEN`). Each switch turns its pass off with `=0`. Promoted root bindings (`LARP_PROMOTE_BINDINGS`) stay off: this core does not bind them yet. The fork's own AMD rules are kept: NaN/Inf-safe fast float math on RX 6000/7000 (`LARP_AMD_FAST_FP`), the five pixel programs left out of `LARP_KILLS_GO_ON` on AMD's Windows driver, `LARP_LOOP_FOLD`, `LARP_LOOP_TAILS`, `LARP_LOOP_EXIT`, `LARP_UNIFORM_FIRST_LANE` and the RDNA 2 per-lane indices. **Shaders are translated again once.** Not yet measured on a Radeon card.
-- **XeSS frame generation 3x and 4x on AMD and NVIDIA cards**: Intel's `libxess_fg.dll` generates at most one frame off Intel Arc. For the build the runtime download installs (1.3.1.78, XeSS SDK 3.0.2) that cap is now lifted in memory before its swap chain is made, up to three generated frames (4x). Each generated frame also gets a time slot of its own, so 3x and 4x do not show up as a clump of frames followed by a gap. Any other build keeps Intel's 2x. Ported from HJY-hajiyang/VDL-FSR (GPL-3.0), after OptiScaler / AMD-NR's XeFGUnlock and XeFGPacing. `LARP_XESS_MFG_UNLOCK=0` keeps Intel's cap; `LARP_XESS_FG_PACING=0` leaves the frame times to Intel's library.
-- **F10 switches XeSS frame generation between 2x, 3x, 4x and Off at once**, once XeSS was chosen at startup. Before this, only Off applied in game. The launcher no longer turns 3x and 4x into 2x for XeSS on AMD and NVIDIA cards.
 
 ## 1.4.2 — faster AMD shaders, RDNA 4 ray-query crash fix, visual-quality fixes, pipelines prepared before launch, FSR version option
 
