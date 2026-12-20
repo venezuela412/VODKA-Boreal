@@ -991,6 +991,7 @@ export default {
   "Experimental. Off: the corners of the picture are not darkened (the final pass runs a little slower).": "Expérimental. Désactivé : les coins de l’image ne sont plus assombris. Le traitement final est alors légèrement plus lent.",
   "FPS cap": "Limite de FPS",
   "FSR Frame Generation supports 2× only.": "La génération d’images FSR prend uniquement en charge le mode 2×.",
+  "6× frame generation (experimental) needs Intel XeSS.": "La génération d’images 6× (expérimentale) nécessite Intel XeSS.",
   "FSR Quality + FSR FG 2×": "FSR Qualité + Génération d’images FSR 2×",
   "FSR upscaling and 2× frame generation.": "Mise à l’échelle FSR et génération d’images 2×.",
   "FSR upscaling and universal 2× frame generation for any Direct3D 12 GPU.": "Mise à l’échelle FSR et génération d’images 2× universelle pour tout GPU Direct3D 12.",

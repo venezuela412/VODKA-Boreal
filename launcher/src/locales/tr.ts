@@ -920,6 +920,7 @@ export default {
   "Extra mods folder": "Ek mod klasörü",
   "FPS cap": "FPS sınırı",
   "FSR Frame Generation supports 2× only.": "FSR kare oluşturma yalnızca 2× modunu destekler.",
+  "6× frame generation (experimental) needs Intel XeSS.": "6× kare oluşturma (deneysel) Intel XeSS gerektirir.",
   "FSR Quality + FSR FG 2×": "FSR Kalite + FSR FG 2×",
   "FSR upscaling and 2× frame generation.": "FSR görüntü ölçekleme ve 2× kare oluşturma.",
   "Failed to start the game.": "Oyun başlatılamadı.",

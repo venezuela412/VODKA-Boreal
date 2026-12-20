@@ -956,6 +956,7 @@ export default {
   "Extra mods folder": "额外模组文件夹",
   "FPS cap": "帧率上限",
   "FSR Frame Generation supports 2× only.": "FSR 帧生成仅支持 2×。",
+  "6× frame generation (experimental) needs Intel XeSS.": "6× 帧生成（实验性）需要 Intel XeSS。",
   "FSR Quality + FSR FG 2×": "FSR 质量模式 + FSR 2× 帧生成",
   "FSR upscaling and 2× frame generation.": "FSR 超分辨率和 2× 帧生成。",
   "FSR upscaling and universal 2× frame generation for any Direct3D 12 GPU.": "为支持 Direct3D 12 的显卡提供 FSR 超分辨率和通用 2× 帧生成。",

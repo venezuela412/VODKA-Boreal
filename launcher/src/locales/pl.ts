@@ -944,6 +944,7 @@ export default {
   "Experimental graphics": "Eksperymentalne opcje grafiki",
   "FPS cap": "Limit FPS",
   "FSR Frame Generation supports 2× only.": "FSR Frame Generation obsługuje tylko tryb 2×.",
+  "6× frame generation (experimental) needs Intel XeSS.": "Generowanie klatek 6× (eksperymentalne) wymaga Intel XeSS.",
   "FSR Quality + FSR FG 2×": "FSR Jakość + FSR FG 2×",
   "FSR upscaling and 2× frame generation.": "Skalowanie FSR i generowanie klatek 2×.",
   "Failed to start the game.": "Nie udało się uruchomić gry.",

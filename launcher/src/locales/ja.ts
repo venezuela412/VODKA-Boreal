@@ -866,6 +866,7 @@ export default {
   "Extra mods folder": "追加の MOD フォルダー",
   "FPS cap": "FPS 上限",
   "FSR Frame Generation supports 2× only.": "FSR フレーム生成は 2× のみに対応しています。",
+  "6× frame generation (experimental) needs Intel XeSS.": "6× フレーム生成（実験的）には Intel XeSS が必要です。",
   "FSR Quality + FSR FG 2×": "FSR 品質 + FSR FG 2×",
   "FSR upscaling and 2× frame generation.": "FSR アップスケーリングと 2× フレーム生成。",
   "Fallback right-stick deflection per pixel when Native Aim is off or in weapon wheel (default 0.135).": "ネイティブエイムがオフのときや武器ホイール表示中の、1 ピクセルあたりの右スティック入力量 (デフォルト 0.135)。",

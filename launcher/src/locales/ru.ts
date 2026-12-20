@@ -971,6 +971,7 @@ export default {
   "Extra mods folder": "Дополнительная папка модов",
   "FPS cap": "Лимит FPS",
   "FSR Frame Generation supports 2× only.": "Генерация кадров FSR поддерживает только режим 2×.",
+  "6× frame generation (experimental) needs Intel XeSS.": "Генерация кадров 6× (экспериментальная) требует Intel XeSS.",
   "FSR Quality + FSR FG 2×": "FSR «Качество» + генерация кадров FSR 2×",
   "FSR upscaling and 2× frame generation.": "Масштабирование FSR и генерация кадров 2×.",
   "FSR upscaling and universal 2× frame generation for any Direct3D 12 GPU.": "Масштабирование FSR и генерация кадров 2× на любой видеокарте с Direct3D 12.",

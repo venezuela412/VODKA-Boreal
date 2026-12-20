@@ -960,6 +960,7 @@ export default {
   "Extra mods folder": "추가 모드 폴더",
   "FPS cap": "FPS 제한",
   "FSR Frame Generation supports 2× only.": "FSR 프레임 생성은 2×만 지원합니다.",
+  "6× frame generation (experimental) needs Intel XeSS.": "6× 프레임 생성(실험적)에는 Intel XeSS가 필요합니다.",
   "FSR Quality + FSR FG 2×": "FSR 품질 + FSR FG 2×",
   "FSR upscaling and 2× frame generation.": "FSR 업스케일링과 2× 프레임 생성을 지원합니다.",
   "FSR upscaling and universal 2× frame generation for any Direct3D 12 GPU.": "모든 Direct3D 12 GPU에서 사용할 수 있는 FSR 업스케일링 및 범용 2× 프레임 생성입니다.",

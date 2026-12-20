@@ -725,6 +725,11 @@ fn an_inherited_xess_rate_keeps_every_dlss_hook_out() {
         (&[(XESS, "2")], "dlss", "4x", Some(2)),
         (&[(XESS, " 3X ")], "default", "off", Some(3)),
         (&[(XESS, "4x"), (RATE, "off")], "fsr", "2x", Some(4)),
+        // The experimental 6x, by name or number; 5x is not a rate.
+        (&[], "xess", "6x", Some(6)),
+        (&[(XESS, "6x")], "dlss", "off", Some(6)),
+        (&[(XESS, "5")], "xess", "2x", None),
+        (&[(RATE, "6")], "xess", "off", Some(6)),
         // Set to anything else it is off, also over saved XeSS.
         (&[(XESS, "0")], "xess", "2x", None),
         (&[(XESS, "1")], "xess", "2x", None),

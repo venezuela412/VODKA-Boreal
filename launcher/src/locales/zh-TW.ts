@@ -968,6 +968,7 @@ export default {
   "FPS cap": "影格率上限",
   "FSR 2× Frame Generation": "FSR 2× 影格生成",
   "FSR Frame Generation supports 2× only.": "FSR 影格生成僅支援 2×。",
+  "6× frame generation (experimental) needs Intel XeSS.": "6× 影格生成（實驗性）需要 Intel XeSS。",
   "FSR Quality": "FSR 畫質",
   "FSR Quality + FSR FG 2×": "FSR 畫質模式 + FSR 2× 影格生成",
   "FSR upscaling and 2× frame generation.": "FSR 超解析度和 2× 影格生成。",
