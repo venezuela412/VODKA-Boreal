@@ -328,6 +328,10 @@ impl Pending {
             .any(|s| s.cull || crate::draw::BAKE_PIXEL_SHADERS.contains(&s.hash.as_str()))
         {
             TIER_DRAWN
+        } else if shaders.iter().any(|s| s.shadow) && crate::cullfirst::shadow_wait() {
+            // A depth-tested shadow caster can be cached across many frames.
+            // Prepare it during loading when headroom allows, before the first cascade.
+            TIER_NO_DEPTH_SHADOW
         } else if graphics
             .as_deref()
             .is_some_and(GraphicsState::is_depth_tested_geometry)
@@ -1377,7 +1381,10 @@ pub(crate) fn created(p: Pending) -> Arc<Pending> {
     if !p.computes() && prior_draws().contains(p.key()) {
         p.mark_preload_drawn();
     }
-    if preload_on_creation(lazy, p.computes(), p.preload_tier()) {
+    let tier = p.preload_tier();
+    if preload_on_creation(lazy, p.computes(), tier)
+        || (tier == TIER_NO_DEPTH_SHADOW && p.lasting() && preload_allowed_for(tier))
+    {
         queue(&p);
     }
     if lazy && !p.computes() {

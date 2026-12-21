@@ -373,10 +373,10 @@ impl Diagnosis {
             Self::Measuring => return None,
             Self::VramFull { usage, fix } => (tr("VRAM is full").into(), usage.map(Usage::figure), fix.advice()),
             Self::LowMemory { left, shared } => {
-                let what = if shared { "Shared GPU memory is low" } else { "System memory is low" };
+                let what = if shared { "Shared GPU memory is low" } else { "Low Windows commit headroom" };
                 let left = gb(left);
                 (tr(what).into(), Some(pick(format!("{left:.1} GB left"), || format!("剩余 {left:.1} GB"))),
-                    tr("Close background apps"))
+                    tr(if shared { "Close background apps" } else { "Check the Windows page file" }))
             }
             Self::CompilingShaders { left } => {
                 let left = larp_overlay::count(left);
@@ -621,8 +621,8 @@ impl Cause {
             }
             Self::LowCommit { left } => {
                 let left = gb(left);
-                (pick(format!("System memory is low, {left:.1} GB left"), || format!("系统内存不足，剩余 {left:.1} GB")),
-                    tr("The game may stutter or crash. Close background apps or free up disk space.").into())
+                (pick(format!("Low Windows commit headroom, {left:.1} GB left"), || format!("Windows 可提交内存不足，剩余 {left:.1} GB")),
+                    tr("Check Memory > Committed in Task Manager and the Windows page file.").into())
             }
             Self::SharedFull { usage } => (
                 pick(format!("Shared GPU memory nearly full, {}", usage.figure()), || format!("共享显存即将用尽，{}", usage.figure())),

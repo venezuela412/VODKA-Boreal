@@ -89,6 +89,24 @@ impl Theme {
         }
     }
 
+    pub const BOREAL: Self = Self {
+        bg: Rgb::hex(0x07131f),
+        panel: Rgb::hex(0x102337),
+        surface: Rgb::hex(0x1c394e),
+        hover: Rgb::hex(0x2c4b60),
+        line: Rgb::hex(0x203c50),
+        line_strong: Rgb::hex(0x44637a),
+        fg: Rgb::hex(0xf6fafc),
+        muted: Rgb::hex(0xb8cbd7),
+        subtle: Rgb::hex(0x9bb7c8),
+        accent: Rgb::hex(0x79f5d2),
+        on_accent: Rgb::hex(0x08241f),
+        ok: Rgb::hex(0x93edbc),
+        warn: Rgb::hex(0xffbf89),
+        on_warn: Rgb::hex(0x29170b),
+        danger: Rgb::hex(0xff9297),
+    };
+
     pub const EMBER: Self = Self {
         bg: Rgb::hex(0x0c0b0a),
         panel: Rgb::hex(0x141210),
@@ -261,6 +279,7 @@ impl Theme {
             let key = key.trim().to_ascii_lowercase();
             if key == "preset" {
                 theme = match value.to_ascii_lowercase().as_str() {
+                    "boreal" => Self::BOREAL,
                     "ember" => Self::EMBER,
                     "obsidian" => Self::OBSIDIAN,
                     "paper" => Self::PAPER,

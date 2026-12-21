@@ -470,11 +470,38 @@ fn record_keys(mut keys: Vec<KeyState>) -> Vec<KeyState> {
     keys
 }
 
+// A chord fires once, and neither button leaks to the title as it is released.
+// Standalone View, Menu and R3 presses retain their normal mapping.
+fn overlay_chord(buttons: u32, latched: u32) -> (u32, u32) {
+    if latched & buttons != 0 {
+        return (latched, 0);
+    }
+    for chord in [VIEW | MENU, VIEW | RIGHT_STICK] {
+        if buttons & chord == chord {
+            return (chord, chord);
+        }
+    }
+    (0, 0)
+}
+
+#[test]
+fn overlay_chords_do_not_repeat_or_swallow_single_presses() {
+    for other in [MENU, RIGHT_STICK] {
+        let chord = VIEW | other;
+        assert_eq!(overlay_chord(other, 0), (0, 0));
+        assert_eq!(overlay_chord(VIEW, 0), (0, 0));
+        assert_eq!(overlay_chord(chord | A, 0), (chord, chord));
+        assert_eq!(overlay_chord(chord, chord), (chord, 0));
+        assert_eq!(overlay_chord(other, chord), (chord, 0));
+        assert_eq!(overlay_chord(0, chord), (0, 0));
+    }
+}
+
 /// The settings menu's share of a poll (`crate::settings`): the actions
 /// held on the host's pads (joined) and keyboard. `None` blocks the pad for
 /// the whole poll: while the menu takes the input (no keys either) or the
 /// layer holds the title at its menu (`held_at_menu` drops the keys).
-fn menu_input(pad: PadState, mut keys: Vec<KeyState>) -> (Option<PadState>, Vec<KeyState>) {
+fn menu_input(mut pad: PadState, mut keys: Vec<KeyState>) -> (Option<PadState>, Vec<KeyState>) {
     use crate::settings as menu;
     // Virtual keys: F10, F7, the arrows, Enter, Escape, Delete, Tab, Page Up, Page Down.
     const KEYS: [(u8, u32); 12] = [
@@ -506,6 +533,15 @@ fn menu_input(pad: PadState, mut keys: Vec<KeyState>) -> (Option<PadState>, Vec<
         .iter()
         .filter(|(vk, _)| keys.iter().any(|k| k.virtual_key == *vk))
         .fold(0, |all, (_, action)| all | action);
+    static CHORD: AtomicU32 = AtomicU32::new(0);
+    let (mask, pressed) = overlay_chord(pad.buttons, CHORD.load(Ordering::Relaxed));
+    CHORD.store(mask, Ordering::Relaxed);
+    pad.buttons &= !mask;
+    if pressed == (VIEW | MENU) {
+        held |= menu::TOGGLE;
+    } else if pressed == (VIEW | RIGHT_STICK) {
+        larp_gpu::overlay::perf::toggle();
+    }
     held |= BUTTONS.iter().filter(|(bit, _)| pad.buttons & bit != 0).fold(0, |all, (_, action)| all | action);
     // The left stick as a d-pad.
     for (on, action) in [(pad.left_y > 0.5, menu::UP), (pad.left_y < -0.5, menu::DOWN), (pad.left_x < -0.5, menu::LEFT), (pad.left_x > 0.5, menu::RIGHT)] {

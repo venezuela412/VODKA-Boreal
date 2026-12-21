@@ -11,9 +11,11 @@ impl Layout<'_> {
             let y = r.center().y;
             match block {
                 Block::Header(version) => {
+                    canvas.surface(Rect::new(0.0, 0.0, self.size.width, r.bottom() + 4.0), 0.0, t.panel);
+                    canvas.fill(Rect::new(0.0, 0.0, self.size.width, 2.5), t.accent);
                     widgets::logo(&mut canvas, t, Point::new(r.x, r.y), ROW);
-                    let brand = TextStyle::new(Face::ItalicBlack, 15.0);
-                    let end = left(&mut canvas, r.x + ROW + 7.0, y, "VODKA-RDNA", brand, t.fg);
+                    let brand = TextStyle::new(Face::Bold, 15.0);
+                    let end = left(&mut canvas, r.x + ROW + 7.0, y, "VODKA Boreal", brand, t.accent);
                     let version = fit(version, VALUE, r.right() - end - 10.0);
                     right(&mut canvas, r.right(), y, &version, VALUE, t.muted);
                 }
@@ -22,7 +24,7 @@ impl Layout<'_> {
                 Block::Graph(view) => graph::draw(&mut canvas, t, r, view),
                 Block::Lows(lows) => trio(&mut canvas, t, r, lows),
                 Block::Limiter { heading, tip, urgent } => {
-                    canvas.surface(r, 0.0, t.surface);
+                    canvas.surface(r, 8.0, t.surface);
                     let mut middle = r.y + 9.0 + ROW / 2.0;
                     for line in heading {
                         left(&mut canvas, PAD, middle, &line, TITLE, if urgent { t.warn } else { t.fg });

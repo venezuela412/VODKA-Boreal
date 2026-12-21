@@ -43,9 +43,32 @@ fn main() {
         // D3D12MA references IID_IUnknown, supplied by MinGW's UUID library.
         println!("cargo:rustc-link-arg-bins=-luuid");
     }
+    if std::env::var("CARGO_CFG_TARGET_OS").as_deref() == Ok("windows") {
+        windows_icon();
+    }
     replacements();
     guarded();
     build_id();
+}
+
+// Use the same multi-resolution resource as the launcher in Explorer and the taskbar.
+fn windows_icon() {
+    let dir = PathBuf::from(std::env::var_os("OUT_DIR").unwrap());
+    let icon = Path::new("../../launcher/src-tauri/icons/icon.ico");
+    println!("cargo:rerun-if-changed={}", icon.display());
+    let rc = dir.join("boreal.rc");
+    let path = std::env::current_dir().unwrap().join(icon).display().to_string().replace('\\', "/");
+    std::fs::write(&rc, format!("1 ICON \"{path}\"\n")).unwrap();
+    let msvc = std::env::var("CARGO_CFG_TARGET_ENV").as_deref() == Ok("msvc");
+    let output = dir.join(if msvc { "boreal.res" } else { "boreal.o" });
+    let status = if msvc {
+        Command::new("rc.exe").args(["/nologo", "/fo"]).arg(&output).arg(&rc).status()
+    } else {
+        let tool = std::env::var("WINDRES").unwrap_or_else(|_| "x86_64-w64-mingw32-windres".into());
+        Command::new(tool).arg("-i").arg(&rc).args(["-O", "coff", "-o"]).arg(&output).status()
+    };
+    assert!(status.expect("Windows resource compiler").success(), "Boreal icon compilation failed");
+    println!("cargo:rustc-link-arg-bins={}", output.display());
 }
 
 /// Embeds `VODKA_BUILD_ID` (set by `scripts/build-release.ps1` to the commit

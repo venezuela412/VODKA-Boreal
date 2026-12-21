@@ -196,7 +196,7 @@ fn circle(middle: Twips, radius: f64, filled: bool) -> Contour<Twips> {
     Contour { start, edges }
 }
 
-/// The triangle's three corners, apex first, `width` wide, its bounds
+/// The triangle's three corners, top vertex first, `width` wide, its bounds
 /// raised from `middle` so that it looks centred there.
 fn triangle_corners(middle: Twips, width: f64) -> [Twips; 3] {
     let height = width * TRIANGLE_HEIGHT;

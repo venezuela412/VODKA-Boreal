@@ -82,8 +82,9 @@ pub fn zh(en: &str) -> Option<&'static str> {
         "Missing Frame Warp library" => "缺少帧扭曲库",
         // The advisor.
         "VRAM is full" => "显存已满",
-        "System memory is low" => "系统内存不足",
+        "Low Windows commit headroom" => "Windows 可提交内存不足",
         "Shared GPU memory is low" => "共享显存不足",
+        "Check the Windows page file" => "检查 Windows 分页文件",
         "Close background apps" => "关闭后台程序",
         "Preparing shaders" => "着色器编译中",
         "Stutters should ease when this finishes" => "完成后卡顿会减轻",
@@ -104,8 +105,8 @@ pub fn zh(en: &str) -> Option<&'static str> {
         "Lower the texture quality or upscaling mode" => "降低纹理质量或超分模式",
         "VRAM nearly full" => "显存即将用尽",
         "FPS drops, stutters and blurry textures are likely." => "可能出现掉帧、卡顿和纹理模糊。",
-        "The game may stutter or crash. Close background apps or free up disk space." => {
-            "游戏可能卡顿或崩溃。请关闭后台程序或释放磁盘空间。"
+        "Check Memory > Committed in Task Manager and the Windows page file." => {
+            "查看任务管理器的已提交内存和 Windows 分页文件。"
         }
         "The game may stutter or crash. Close background apps." => "游戏可能卡顿或崩溃。请关闭后台程序。",
         "The game may stutter or show objects late until the shaders are ready." => {

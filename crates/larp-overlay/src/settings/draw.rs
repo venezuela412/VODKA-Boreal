@@ -30,11 +30,15 @@ fn centred(c: &mut Canvas, rect: Rect, s: &str, style: TextStyle, colour: Rgb) {
 }
 
 fn header(c: &mut Canvas, t: &Theme, view: &SettingsView) {
+    c.surface(Rect::new(0.0, 0.0, PANEL.width, LEAD.y), 0.0, t.panel);
+    c.fill(Rect::new(0.0, LEAD.y, PANEL.width, 2.0), t.line);
     widgets::logo(c, t, Point::new(LOGO.x, LOGO.y), LOGO.width);
     for (i, rect) in tabs(view) {
         let colour = if i == view.tab {
-            widgets::accent_slab(c, t, slab(rect));
-            t.on_accent
+            let pill = slab(rect);
+            c.rounded(pill, 11.0, t.accent.mix(t.panel, 0.83));
+            c.rounded(Rect::new(pill.x + 10.0, pill.bottom() - 3.0, (pill.width - 20.0).max(0.0), 2.5), 1.0, t.accent);
+            t.accent
         } else if view.hover == Some(Target::Tab(i)) {
             t.fg
         } else {
@@ -66,7 +70,7 @@ fn lead(c: &mut Canvas, t: &Theme, view: &SettingsView) {
         let unit_x = LEAD.right() - measure("FPS", unit);
         let digits = format!("{fps:.0}");
         let x = unit_x - 6.0 - measure(&digits, number);
-        c.text(Point::new(x, y), &digits, number, t.fg);
+        c.text(Point::new(x, y), &digits, number, t.accent);
         c.text(Point::new(unit_x, y), "FPS", unit, t.muted);
         width = x - EDGE - 16.0;
     }
@@ -124,7 +128,10 @@ fn list(c: &mut Canvas, t: &Theme, view: &SettingsView) {
 fn row(c: &mut Canvas, t: &Theme, view: &SettingsView, i: usize, rect: Rect, setting: &Setting) {
     let selected = view.selected == i;
     if selected {
-        c.surface(rect, 8.0, t.surface);
+        c.surface(rect, 10.0, t.surface);
+        c.rounded(Rect::new(rect.x, rect.y + 6.0, 3.5, rect.height - 12.0), 1.75, t.accent);
+    } else if i % 2 == 0 {
+        c.surface(rect.inset(1.0), 8.0, t.panel.mix(t.bg, 0.45));
     }
     let y = rect.center().y;
     let control = control_rect(&setting.control, y);
@@ -236,7 +243,7 @@ fn footer(c: &mut Canvas, t: &Theme, view: &SettingsView) {
     c.fill(rule(FOOT.x, FOOT.y, FOOT.right()), t.line);
     let style = TextStyle::new(Face::SemiBold, 14.0);
     let y = FOOT.center().y;
-    let version = fit(&format!("VODKA-RDNA {}", view.version), style, 240.0);
+    let version = fit(&format!("VODKA Boreal  /  {}", view.version), style, 240.0);
     let left = EDGE + text(c, EDGE, y, &version, style, t.muted) + 22.0;
     let mut x = FOOT.right() - EDGE;
     for hint in view.hints.iter().rev() {
