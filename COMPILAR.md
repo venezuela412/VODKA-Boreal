@@ -27,6 +27,20 @@ bash ./build-llvm.sh
 
 La receta compila el núcleo y la interfaz, comprueba el cargador de WebView2 del SDK, añade las licencias y genera un ZIP en `dist`. El paquete usa un cargador específico en `webview2/`. El usuario sigue necesitando el entorno de ejecución de WebView2. No se garantiza que los binarios sean idénticos byte a byte entre compilaciones.
 
+## Instalador de Windows
+
+En Windows, instala NSIS 3 y omite `-SkipInstaller` al ejecutar `scripts\build-release.ps1`. El instalador y el ZIP se generan en `dist`.
+
+Para empaquetar el ZIP de la versión preliminar desde Linux necesitas Python 3 y NSIS 3.11 con el destino `amd64-unicode`. Desde la raíz del proyecto, coloca el ZIP original en `dist` y ejecuta lo siguiente.
+
+```bash
+python3 scripts/package-setup.py dist/VODKA-Boreal-Win64.zip \
+  --version 1.0.0-pre.1 \
+  --sha256 6f46070ca44fd0400bc0ded5b626651ce287c8a1d3a8cb4fc8b97fea2cdd21a5
+```
+
+El script comprueba la suma del ZIP, genera `VODKA-Boreal-Setup.exe` y escribe su suma en `VODKA-Boreal-Setup.exe.sha256`. El instalador añade accesos directos y un desinstalador para el usuario actual.
+
 ## Comprobar los cambios
 
 ```bash

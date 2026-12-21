@@ -1,11 +1,10 @@
-; VODKA per-user Windows installer (NSIS 3.x / MUI2)
-; Built by scripts\build-release.ps1 with:
-;   /DVERSION=x.y.z /DPAYLOAD=<staged-vodka-win64-dir> /DICON=<icon.ico> /DOUTFILE=<VODKA-Setup.exe>
-;
-; Installs into %LOCALAPPDATA%\VODKA (no admin / UAC required) so VODKA's
-; built-in self-updater can update vodka-launcher.exe and vodka.exe in place.
-
-Unicode True
+; Per-user installer for Boreal. Keep its shortcuts, files and registry keys
+; separate from upstream VODKA and leave the launcher's settings untouched.
+!ifdef BOREAL_SETUP_X64
+  Target amd64-unicode
+!else
+  Unicode True
+!endif
 
 !include "MUI2.nsh"
 !include "FileFunc.nsh"
@@ -23,8 +22,8 @@ Unicode True
   !error "OUTFILE must be defined (/DOUTFILE=path)"
 !endif
 
-!define APP_NAME "VODKA"
-!define PUBLISHER "skuza-oss"
+!define APP_NAME "VODKA Boreal"
+!define PUBLISHER "venezuela412"
 !define UNINSTALL_KEY "Software\Microsoft\Windows\CurrentVersion\Uninstall\${APP_NAME}"
 !define APP_KEY "Software\${APP_NAME}"
 
@@ -34,6 +33,15 @@ InstallDir "$LOCALAPPDATA\${APP_NAME}"
 InstallDirRegKey HKCU "${APP_KEY}" "InstallDir"
 RequestExecutionLevel user
 SetCompressor /SOLID lzma
+BrandingText "${APP_NAME} ${VERSION}"
+!searchparse "${VERSION}-" "" VER_BASE "-"
+VIProductVersion "${VER_BASE}.0"
+VIAddVersionKey "ProductName" "${APP_NAME}"
+VIAddVersionKey "FileDescription" "${APP_NAME} Setup"
+VIAddVersionKey "CompanyName" "${PUBLISHER}"
+VIAddVersionKey "ProductVersion" "${VERSION}"
+VIAddVersionKey "FileVersion" "${VERSION}"
+VIAddVersionKey "LegalCopyright" "VODKA Boreal, vodka-rdna and VODKA contributors"
 ShowInstDetails show
 ShowUnInstDetails show
 
@@ -41,10 +49,8 @@ ShowUnInstDetails show
 !define MUI_ABORTWARNING
 !define MUI_ICON "${ICON}"
 !define MUI_UNICON "${ICON}"
-!define MUI_WELCOMEPAGE_TITLE "Install ${APP_NAME} ${VERSION}"
-!define MUI_WELCOMEPAGE_TEXT "This wizard installs ${APP_NAME} and its launcher into your user folder (no administrator rights needed).$\r$\n$\r$\nAfter installation, launch ${APP_NAME} from your Desktop or Start Menu shortcut to set up your files and start playing."
 !define MUI_FINISHPAGE_RUN "$INSTDIR\vodka-launcher.exe"
-!define MUI_FINISHPAGE_RUN_TEXT "Launch ${APP_NAME}"
+!define MUI_FINISHPAGE_RUN_NOTCHECKED
 !define MUI_FINISHPAGE_NOAUTOCLOSE
 
 !insertmacro MUI_PAGE_WELCOME
@@ -57,13 +63,28 @@ ShowUnInstDetails show
 !insertmacro MUI_UNPAGE_FINISH
 
 !insertmacro MUI_LANGUAGE "English"
+!insertmacro MUI_LANGUAGE "SpanishInternational"
 
+LangString ExistingFiles ${LANG_ENGLISH} "This folder contains another installation. Choose a new folder for VODKA Boreal."
+LangString ExistingFiles ${LANG_SPANISHINTERNATIONAL} "Esta carpeta contiene otra instalación. Elige otra carpeta para VODKA Boreal."
+
+; Avoid overwriting an unrelated installation or uninstaller.
 Section "Install" SecInstall
+  ReadRegStr $0 HKCU "${APP_KEY}" "InstallDir"
+  StrCmp $0 "$INSTDIR" install
+  IfFileExists "$INSTDIR\vodka.exe" conflict
+  IfFileExists "$INSTDIR\vodka-launcher.exe" conflict
+  IfFileExists "$INSTDIR\Uninstall.exe" conflict install
+  conflict:
+    MessageBox MB_OK|MB_ICONEXCLAMATION "$(ExistingFiles)" /SD IDOK
+    SetErrorLevel 2
+    Abort
+  install:
   SetOutPath "$INSTDIR"
 
   ; Copy only the release payload; never delete user-downloaded runtimes
   ; (dlss, fsr, streamline, D3D12, xess, mfg, mods, bindings.ini) on upgrade.
-  File /r "${PAYLOAD}\*.*"
+  File /r "${PAYLOAD}\*"
 
   ; Save install dir for future upgrades
   WriteRegStr HKCU "${APP_KEY}" "InstallDir" "$INSTDIR"
@@ -103,6 +124,9 @@ Section "Uninstall"
   !include "${UNINSTALL_FILES}"
   Delete "$INSTDIR\Uninstall.exe"
   RMDir "$INSTDIR\shader-replace"
+  RMDir "$INSTDIR\webview2"
+  RMDir "$INSTDIR\docs"
+  RMDir "$INSTDIR\pipelines-list"
   RMDir "$INSTDIR\scripts"
   RMDir "$INSTDIR\licenses"
   RMDir "$INSTDIR\vodka-rdna-fix"

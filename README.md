@@ -4,14 +4,14 @@
 
 VODKA Boreal es un launcher optimizado para consolas portátiles con Windows y gráficos AMD Radeon. Incluye perfiles de Xbox Series X para 1080p y 1200p. En la ONEXFLY Apex con Radeon 8060S, una instalación nueva empieza en **1080p a 45 FPS**.
 
-**[Descargar para Windows x64](https://github.com/venezuela412/VODKA-Boreal/releases/download/v1.0.0-pre.1/VODKA-Boreal-Win64.zip)** · [Todas las versiones](https://github.com/venezuela412/VODKA-Boreal/releases)
+**[Instalador para Windows x64 (.exe)](https://github.com/venezuela412/VODKA-Boreal/releases/download/v1.0.0-pre.1/VODKA-Boreal-Setup.exe)** · [ZIP portátil](https://github.com/venezuela412/VODKA-Boreal/releases/download/v1.0.0-pre.1/VODKA-Boreal-Win64.zip) · [Todas las versiones](https://github.com/venezuela412/VODKA-Boreal/releases)
 
 ## Primer arranque
 
-Necesitas tu propia copia del juego para Xbox Series, [WebView2](https://developer.microsoft.com/microsoft-edge/webview2/) e Internet para instalar los componentes que falten. El ZIP no incluye el juego.
+Necesitas tu propia copia del juego para Xbox Series, [WebView2](https://developer.microsoft.com/microsoft-edge/webview2/) e Internet para instalar los componentes que falten.
 
-1. Extrae **VODKA-Boreal-Win64.zip** en una carpeta nueva. Si ya usabas RDNA, haz primero una copia de tus partidas y ajustes. Ambas versiones pueden compartir los mismos datos.
-2. Abre `vodka-launcher.exe` y elige la carpeta del juego que contiene `MicrosoftGame.config`. Si te pide el núcleo, selecciona el `vodka.exe` que acabas de extraer.
+1. Ejecuta `VODKA-Boreal-Setup.exe` y abre **VODKA Boreal** desde Inicio. Si prefieres la versión portátil, extrae el ZIP completo y abre `vodka-launcher.exe`.
+2. Elige la carpeta del juego que contiene `MicrosoftGame.config`. Si te pide el núcleo, selecciona `vodka.exe` en la carpeta de Boreal.
 3. En **Ajustes → Gráficos → Perfil gráfico**, elige **1080p · 45 FPS** para una pantalla 16:9 o **1200p · 45 FPS** para una 16:10.
 4. Pulsa la flecha junto a **Jugar** y selecciona **Preparar y jugar**. Espera a que termine la preparación de shaders. En los siguientes arranques puedes pulsar **Jugar**.
 
@@ -34,7 +34,8 @@ Para confirmar el perfil de consola, busca `console        Xbox Series X` en el 
 
 - Windows x64, CPU x86-64-v3 con AVX2 y GPU compatible con Direct3D 12, Shader Model 6.6, mesh shaders y trazado de rayos por hardware.
 - El launcher comprueba que AMD Adrenalin sea 26.11.2 o posterior.
-- Esta versión experimental no tiene firma digital. Para actualizar, descarga el ZIP de [Releases](https://github.com/venezuela412/VODKA-Boreal/releases) y extráelo en otra carpeta. Mantén juntos los dos ejecutables de la misma versión.
+- Esta versión experimental no tiene firma digital. El instalador usa `%LOCALAPPDATA%\VODKA Boreal` y crea accesos en Inicio y en el escritorio.
+- Las actualizaciones son manuales. Si ya usabas RDNA, guarda una copia de tus partidas y ajustes antes de instalar. Ambos launchers pueden compartir datos.
 
 [Pruebas y fallos conocidos](VALIDACION.md) · [Uso con PowerShell](AMD-PORTATIL.md#powershell) · [Compilación](COMPILAR.md) · [Cambios](CHANGELOG.md) · [Informar de un fallo](https://github.com/venezuela412/VODKA-Boreal/issues/new?template=bug_report.yml)
 

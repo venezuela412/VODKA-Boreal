@@ -262,7 +262,7 @@ $shaderFiles = @()
 
 $package = 'VODKA-Boreal-Win64'
 $zipName = "$package.zip"
-$setupName = 'VODKA-Setup.exe'
+$setupName = 'VODKA-Boreal-Setup.exe'
 $nrZipName = 'vodka-nr-win64.zip'
 $dist = Join-Path $repo 'dist'
 $release = Join-Path $dist $package
