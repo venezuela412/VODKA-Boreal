@@ -14,7 +14,7 @@ use ::windows::{
         Foundation::HANDLE,
         Storage::FileSystem::{
             DELETE, FILE_DISPOSITION_INFO, FILE_FLAG_OPEN_REPARSE_POINT, FILE_GENERIC_READ,
-            FILE_SHARE_READ, FileDispositionInfo, SetFileInformationByHandle,
+            FILE_SHARE_READ, FileDispositionInfo, GetLongPathNameW, SetFileInformationByHandle,
         },
         System::Com::{
             CLSCTX_INPROC_SERVER, COINIT_APARTMENTTHREADED, CoCreateInstance, CoInitializeEx,
@@ -56,6 +56,16 @@ fn string(buf: &[u16]) -> OsString {
     OsString::from_wide(&buf[..len])
 }
 
+// ShellLink can expand an 8.3 component (e.g. RUNNER~1) when it saves
+// the target, while retaining the original icon and working directory.
+// Expand only our own trusted path. Never resolve a path read from a link.
+fn expanded_exe(exe: &Path) -> Option<OsString> {
+    let mut buffer = vec![0u16; 32768];
+    // SAFETY: the UTF-16 input and output buffers live through the call.
+    let len = unsafe { GetLongPathNameW(&HSTRING::from(exe), Some(&mut buffer)) } as usize;
+    (len > 0 && len < buffer.len()).then(|| OsString::from_wide(&buffer[..len]))
+}
+
 pub(crate) fn inspect(path: &Path, exe: &Path) -> Result<Option<Entry>> {
     inspect_file(&File::open(path)?, exe)
 }
@@ -83,7 +93,12 @@ fn inspect_file(file: &File, exe: &Path) -> Result<Option<Entry>> {
             link.GetArguments(&mut args)?;
             link.GetDescription(&mut description)?;
         }
-        if Path::new(&string(&target)) != exe {
+        let expanded = expanded_exe(exe);
+        let long = expanded.as_deref().map(Path::new).unwrap_or(exe);
+        let matches_exe = |path: &Path| path == exe || path == long;
+        #[cfg(test)]
+        eprintln!("Shortcut target {:?}, expected {exe:?} or {long:?}", string(&target));
+        if !matches_exe(Path::new(&string(&target))) {
             return Ok(None);
         }
         let args = string(&args);
@@ -102,9 +117,13 @@ fn inspect_file(file: &File, exe: &Path) -> Result<Option<Entry>> {
             link.GetWorkingDirectory(&mut folder)?;
             link.GetIconLocation(&mut icon, &mut index)?;
             let flags = link.cast::<IShellLinkDataList>()?.GetFlags()?;
-            Ok((Path::new(&string(&icon)) == exe
+            let folder = string(&folder);
+            let dir = Some(Path::new(&folder));
+            #[cfg(test)]
+            eprintln!("Shortcut icon {:?}, directory {folder:?}, index {index}", string(&icon));
+            Ok((matches_exe(Path::new(&string(&icon)))
                 && index == 0
-                && Some(Path::new(&string(&folder))) == exe.parent()
+                && (dir == exe.parent() || dir == long.parent())
                 && link.GetHotkey()? == 0
                 && link.GetShowCmd()? == SW_SHOWNORMAL
                 && flags & SLDF_RUNAS_USER.0 as u32 == 0)
