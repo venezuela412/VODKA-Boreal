@@ -275,7 +275,11 @@ fn portable_play_and_preparation_agree_despite_stale_xess() {
                     ("LARP_TRAFFIC_DENSITY", density),
                     ("LARP_CROWD_DENSITY", density),
                 ] {
-                    assert_eq!(child_env(&command, key), Some(std::ffi::OsStr::new(value)), "{key}");
+                    assert_eq!(
+                        child_env(&command, key),
+                        Some(std::ffi::OsStr::new(value)),
+                        "{key}"
+                    );
                 }
                 let args: Vec<_> = command.get_args().collect();
                 assert!(

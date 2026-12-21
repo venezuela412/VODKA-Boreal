@@ -621,7 +621,6 @@ pub(super) fn build_for_adapter(
     child
         .env(
             "LARP_LAZY_PIPELINES",
-    "LARP_BOREAL_TARGET_FPS",
             if launch.lazy_pipelines { "1" } else { "0" },
         )
         .env(
