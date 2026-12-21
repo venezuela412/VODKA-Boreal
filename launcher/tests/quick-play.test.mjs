@@ -24,6 +24,11 @@ async function open(startupStatus, duringLoad = []) {
       for (const payload of duringLoad) listeners.get('process-status')({ payload })
     },
     tab: 'Play', telemetry: {}, window: { addEventListener() {}, setTimeout() {} },
+    mountBoreal(commands) {
+      assert.ok(mounted)
+      for (const action of ['folder','play','apply','check','install']) assert.equal(typeof commands[action], 'function')
+    },
+    runAction() {}, changeLanguage() {},
     mountShell() {}, startBootSplash() {}, playBrandIntro() {}, wireEvents() {}, applyThemeToDocument() {}, applyUiScale() {},
     renderPane() { mounted = true }, syncWindowMaxState() {}, drawUpdateUi() {},
     refreshReady() {}, refreshSettings() {}, refreshBindings() {}, refreshSetup() {},

@@ -40,6 +40,16 @@ static FRAME: AtomicU64 = AtomicU64::new(0);
 // Port of LarpCity d61fde2856d0 / Zelbrad VIda-LARP 6426a77.
 static LAST_BEGIN: Mutex<Option<Instant>> = Mutex::new(None);
 
+/// Set by portable profiles only. Other launch modes keep the original policy.
+pub fn boreal_target_fps() -> Option<u32> {
+    static FPS: std::sync::OnceLock<Option<u32>> = std::sync::OnceLock::new();
+    *FPS.get_or_init(|| match std::env::var("LARP_BOREAL_TARGET_FPS").as_deref() {
+        Ok("45") => Some(45),
+        Ok("60") => Some(60),
+        _ => None,
+    })
+}
+
 pub(crate) fn even_pacing() -> bool {
     static ON: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
     *ON.get_or_init(|| {

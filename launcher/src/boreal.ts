@@ -79,7 +79,7 @@ export function mountBoreal(commands: Commands) {
   const btn = (id: string) => get<HTMLButtonElement>(`[data-b="${id}"]`)
   const text = (e: HTMLElement, value: string) => { if (e.textContent !== value) e.textContent = value }
   const label = (id: string, value: string) => text(btn(id).querySelector('span')!, value)
-  const t = (es: string, en: string) => getLanguage() === 'es' ? es : en
+  const bilingual = (es: string, en: string) => getLanguage() === 'es' ? es : en
   let working = false, recommendedSet = false, pad = false, sheet = false
   let approved = read('game') || ''
   let automatic = read('install') === 'yes'
@@ -98,7 +98,7 @@ export function mountBoreal(commands: Commands) {
   }
   async function apply(id: string, automatic: boolean) {
     if (!await commands.apply(id)) {
-      issue = state.notice?.text || t('No se pudo guardar el perfil.', 'Could not save this preset.')
+      issue = state.notice?.text || bilingual('No se pudo guardar el perfil.', 'Could not save this preset.')
       return false
     }
     autoPreset = automatic
@@ -157,36 +157,36 @@ export function mountBoreal(commands: Commands) {
     }
     const blockedPath = !missing && !pending && (!state.ready || (!hw && !state.hardwarePending))
     const detail = Object.values(state.pathStates).find(x => x.state === 'error')?.detail
-    const status = state.updateInstalling ? t('Actualizando','Updating')
-      : preparing ? t('Preparando shaders','Preparing shaders')
-      : running ? t('Juego en marcha','Game running')
-      : pending ? t('Detectando equipo','Detecting hardware')
-      : missing ? t('Elige tu juego','Choose your game')
-      : confirm ? t('Confirma la carpeta','Confirm game folder')
-      : driver ? t('Revisa el controlador','Check your driver')
-      : blockedPath || state.coreMismatch ? t('Revisa las rutas','Check your folders')
-      : loading ? t('Preparando el inicio','Getting ready')
-      : t('Listo para jugar','Ready to play')
+    const status = state.updateInstalling ? bilingual('Actualizando','Updating')
+      : preparing ? bilingual('Preparando shaders','Preparing shaders')
+      : running ? bilingual('Juego en marcha','Game running')
+      : pending ? bilingual('Detectando equipo','Detecting hardware')
+      : missing ? bilingual('Elige tu juego','Choose your game')
+      : confirm ? bilingual('Confirma la carpeta','Confirm game folder')
+      : driver ? bilingual('Revisa el controlador','Check your driver')
+      : blockedPath || state.coreMismatch ? bilingual('Revisa las rutas','Check your folders')
+      : loading ? bilingual('Preparando el inicio','Getting ready')
+      : bilingual('Listo para jugar','Ready to play')
     text(get('#bo-device'), hw?.gpu || 'AMD Radeon')
     text(get('#bo-head'),status)
     const path = cfg.paths.gameDir
     const desc = state.updateInstalling ? state.updateProgress?.message || v
       : preparing ? (measure != null ? done + ' / ' + total : job.message)
       : running ? job.message
-      : missing ? t('Selecciona la carpeta que contiene MicrosoftGame.config.', 'Select the folder containing MicrosoftGame.config.')
+      : missing ? bilingual('Selecciona la carpeta que contiene MicrosoftGame.config.', 'Select the folder containing MicrosoftGame.config.')
       : confirm ? path
       : driver ? 'AMD Adrenalin ' + hw?.minAmdDriver + '+'
-      : blockedPath ? detail ?? t('Comprueba las carpetas en Ajustes.', 'Check your folders in Settings.')
-      : loading ? state.runtimeProgress?.message || t('Comprobando componentes…','Checking components…')
+      : blockedPath ? detail ?? bilingual('Comprueba las carpetas en Ajustes.', 'Check your folders in Settings.')
+      : loading ? state.runtimeProgress?.message || bilingual('Comprobando componentes…','Checking components…')
       : selected && !cfg.launch.graphicsOverride ? 'Xbox Series X   ·   ' + (selected.size === 720 ? 'FSR 3.1' : 'TAA 1:1') + '   ·   ' + selected.limit + ' FPS'
-      : t('Ajustes personalizados','Custom settings')
+      : bilingual('Ajustes personalizados','Custom settings')
     text(get('#bo-info'), desc)
     get('#bo-info').title = desc
     get('.bo-bar').hidden = measure == null
     if (measure != null) get('.bo-bar > div').style.width = measure*100+'%'
     const delayed = preparing && Date.now() - progressAt > 45000
     text(get('#bo-alert'), issue || (state.notice?.error ? state.notice.text : '') ||
-      (delayed ? t('Sin progreso desde hace 45 s. Puedes detener y revisar el registro.', 'No progress for 45 s. Stop and review the log.') :
+      (delayed ? bilingual('Sin progreso desde hace 45 s. Puedes detener y revisar el registro.', 'No progress for 45 s. Stop and review the log.') :
       job?.failed && !running ? job.message : missing && path ? state.pathStates.gameDir.detail : ''))
     const main = btn('main')
     const symbol = running ? 'stop' : missing ? 'folder' : 'play'
@@ -194,17 +194,17 @@ export function mountBoreal(commands: Commands) {
       main.dataset.symbol = symbol
       main.querySelector('svg')!.outerHTML = icon(symbol)
     }
-    label('main', running ? (preparing ? t('Cancelar','Cancel') : t('Detener','Stop'))
-      : missing ? t('Elegir carpeta','Choose folder') : confirm ? t('Usar esta carpeta','Use this folder')
-      : blockedPath || driver || state.coreMismatch ? t('Revisar','Review') : t('Jugar','Play'))
+    label('main', running ? (preparing ? bilingual('Cancelar','Cancel') : bilingual('Detener','Stop'))
+      : missing ? bilingual('Elegir carpeta','Choose folder') : confirm ? bilingual('Usar esta carpeta','Use this folder')
+      : blockedPath || driver || state.coreMismatch ? bilingual('Revisar','Review') : bilingual('Jugar','Play'))
     main.disabled = running ? state.stopping || working : blocked || pending || (!missing && !confirm && !blockedPath && !driver && !state.coreMismatch && !ready())
-    label('folder',t('Cambiar carpeta','Change folder'))
+    label('folder',bilingual('Cambiar carpeta','Change folder'))
     btn('folder').title = path
     btn('folder').hidden = missing || running
     btn('folder').disabled = blocked
-    text(get('#bo-res'), t('Resolución','Resolution'))
-    text(get('#bo-rate'),t('Límite de FPS','FPS cap'))
-    text(get('#bo-profile'), t('Perfil','Preset'))
+    text(get('#bo-res'), bilingual('Resolución','Resolution'))
+    text(get('#bo-rate'),bilingual('Límite de FPS','FPS cap'))
+    text(get('#bo-profile'), bilingual('Perfil','Preset'))
     for (const n of [720,1080,1200,45,60]) {
       const b = btn((n > 60 ? 'size':'fps') + n)
       b.disabled = blocked || !hw || !state.settingsLoaded
@@ -212,27 +212,27 @@ export function mountBoreal(commands: Commands) {
     }
     btn('auto').disabled = blocked || !hw || !state.settingsLoaded
     btn('auto').setAttribute('aria-pressed',String(autoPreset && !!hw && !cfg.launch.graphicsOverride && cfg.launch.graphicsPreset === recommended(hw)))
-    label('auto',t('Recomendado','Recommended'))
-    label('lang',t('EN','ES'))
-    label('advanced',t('Ajustes','Settings'))
-    label('logs', t('Registro','Logs'))
-    label('updates',update ? t('Actualizar a ','Update to ') + 'v' + update : v + '   ·   ' + t('Actualizaciones','Updates'))
+    label('auto',bilingual('Recomendado','Recommended'))
+    label('lang',bilingual('EN','ES'))
+    label('advanced',bilingual('Ajustes','Settings'))
+    label('logs', bilingual('Registro','Logs'))
+    label('updates',update ? bilingual('Actualizar a ','Update to ') + 'v' + update : v + '   ·   ' + bilingual('Actualizaciones','Updates'))
     btn('updates').classList.toggle('bo-highlight', !!update)
-    text(get('#bo-pad span'),pad ? t('Mando conectado','Controller connected') : t('Sin mando','No controller'))
+    text(get('#bo-pad span'),pad ? bilingual('Mando conectado','Controller connected') : bilingual('Sin mando','No controller'))
     get('#bo-pad').classList.toggle('bo-on', pad)
-    for (const [id, title] of [['win-close',t('Cerrar','Close')],['win-max',t('Maximizar','Maximize')],['win-min',t('Minimizar','Minimize')]]) btn(id).setAttribute('aria-label',title)
+    for (const [id, title] of [['win-close',bilingual('Cerrar','Close')],['win-max',bilingual('Maximizar','Maximize')],['win-min',bilingual('Minimizar','Minimize')]]) btn(id).setAttribute('aria-label',title)
     for (const id of ['advanced','lang','updates','logs','win-close']) btn(id).disabled = state.updateInstalling || working
-    text(back, t('‹  Volver a Boreal','‹  Back to Boreal'))
+    text(back, bilingual('‹  Volver a Boreal','‹  Back to Boreal'))
     if (sheet) {
-      text(get('#bo-sheet-head'),t('Actualizaciones','Updates'))
+      text(get('#bo-sheet-head'),bilingual('Actualizaciones','Updates'))
       text(get('#bo-sheet-text'),issue || (state.updateInstalling ? state.updateProgress?.message || '…'
-        : state.updateChecking ? t('Buscando…','Checking…') : update ? v + '  →  v' + update
-        : checked && state.updateInfo ? t('Estás al día. ','Up to date. ')+v : 'VODKA Boreal  '+v))
-      label('automatic',t('Instalar al abrir','Install on startup')+'   ·   '+(automatic ? t('Sí','On') : t('No','Off')))
+        : state.updateChecking ? bilingual('Buscando…','Checking…') : update ? v + '  →  v' + update
+        : checked && state.updateInfo ? bilingual('Estás al día. ','Up to date. ')+v : 'VODKA Boreal  '+v))
+      label('automatic',bilingual('Instalar al abrir','Install on startup')+'   ·   '+(automatic ? bilingual('Sí','On') : bilingual('No','Off')))
       btn('automatic').setAttribute('aria-pressed',String(automatic))
-      label('check',t('Buscar actualizaciones','Check for updates'))
-      label('install',t('Actualizar y reiniciar','Update and restart'))
-      label('back', t('Volver','Back'))
+      label('check',bilingual('Buscar actualizaciones','Check for updates'))
+      label('install',bilingual('Actualizar y reiniciar','Update and restart'))
+      label('back', bilingual('Volver','Back'))
       btn('install').hidden = !update
       for (const id of ['check','automatic','install']) btn(id).disabled = blocked || state.updateChecking || !!state.runtimeAuto?.active
       btn('back').disabled = state.updateInstalling
@@ -253,7 +253,7 @@ export function mountBoreal(commands: Commands) {
     working = true
     try {
       if (id.startsWith('win-')) await commands.action(id)
-      else if (id === 'lang') await commands.changeLanguage(t('en','es'))
+      else if (id === 'lang') await commands.changeLanguage(bilingual('en','es'))
       else if (id === 'check') {
         checked = true
         await commands.check()
@@ -262,8 +262,8 @@ export function mountBoreal(commands: Commands) {
         await commands.install()
         if (state.notice?.error) issue = state.notice.text
       } else if (id === 'main' && state.process?.active) {
-        if (state.process.kind === 'shaders' || await confirmAction(t('¿Detener el juego?', 'Stop the game?'),
-          t('Se perderá el progreso sin guardar.', 'Unsaved progress will be lost.'), t('Detener', 'Stop'))) {
+        if (state.process.kind === 'shaders' || await confirmAction(bilingual('¿Detener el juego?', 'Stop the game?'),
+          bilingual('Se perderá el progreso sin guardar.', 'Unsaved progress will be lost.'), bilingual('Detener', 'Stop'))) {
           await commands.action('stop-process')
         }
       }

@@ -6,6 +6,8 @@
 //! scenario peds, active traffic vehicles, and parked vehicles without waiting
 //! for a restart or modifying assets.
 
+mod adaptive;
+
 use std::sync::OnceLock;
 use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
 
@@ -18,6 +20,7 @@ struct HookTargets {
 }
 
 struct PopulationState {
+    percent: AtomicU32,
     crowd_scale_bits: AtomicU32,
     crowd_cap_scale_bits: AtomicU32,
     traffic_scale_bits: AtomicU32,
@@ -38,6 +41,7 @@ fn clamp_scale(scale: Option<f32>) -> f32 {
 impl PopulationState {
     const fn new() -> Self {
         Self {
+            percent: AtomicU32::new(100),
             crowd_scale_bits: AtomicU32::new(1.0_f32.to_bits()),
             crowd_cap_scale_bits: AtomicU32::new(1.0_f32.to_bits()),
             traffic_scale_bits: AtomicU32::new(1.0_f32.to_bits()),
@@ -69,10 +73,23 @@ impl PopulationState {
 
     fn sync_targets(&self) {
         if let Some(t) = self.targets.get() {
-            t.crowd_cap.store(self.effective_crowd_cap().to_bits(), Ordering::Release);
-            t.crowd.store(self.effective_crowd().to_bits(), Ordering::Release);
-            t.traffic.store(self.effective_traffic().to_bits(), Ordering::Release);
+            t.crowd_cap
+                .store(self.effective_crowd_cap().to_bits(), Ordering::Release);
+            t.crowd
+                .store(self.effective_crowd().to_bits(), Ordering::Release);
+            t.traffic
+                .store(self.effective_traffic().to_bits(), Ordering::Release);
         }
+    }
+
+    fn adapt(&self, percent: u32) {
+        self.percent
+            .store(percent.clamp(50, 100), Ordering::Release);
+        self.sync_targets();
+    }
+
+    fn adjusted(&self, configured: f32) -> f32 {
+        configured * (self.percent.load(Ordering::Acquire) as f32 * 0.01)
     }
 
     fn set_crowd(&self, scale: Option<f32>) {
@@ -98,7 +115,7 @@ impl PopulationState {
 
     fn effective_crowd(&self) -> f32 {
         if self.is_crowd_hooked() {
-            self.crowd()
+            self.adjusted(self.crowd())
         } else {
             1.0
         }
@@ -106,7 +123,7 @@ impl PopulationState {
 
     fn effective_crowd_cap(&self) -> f32 {
         if self.is_crowd_hooked() {
-            self.crowd_cap()
+            self.adjusted(self.crowd_cap())
         } else {
             1.0
         }
@@ -128,7 +145,7 @@ impl PopulationState {
 
     fn effective_traffic(&self) -> f32 {
         if self.is_traffic_hooked() {
-            self.traffic()
+            self.adjusted(self.traffic())
         } else {
             1.0
         }
@@ -149,6 +166,49 @@ impl PopulationState {
             "Traffic density hooks are unavailable for this build.".to_owned()
         }
     }
+}
+
+/// Called on the present thread. Measure only continuous world rendering,
+/// after the first real game tick. No file I/O or allocations on the hot path.
+pub(crate) fn on_present() {
+    use std::{
+        cell::Cell,
+        time::{Duration, Instant},
+    };
+    let Some(fps) = larp_gpu::frame::boreal_target_fps() else {
+        return;
+    };
+    if !STATE.is_crowd_hooked() && !STATE.is_traffic_hooked() {
+        return;
+    }
+    thread_local! {
+        static SAMPLE: Cell<(Option<Instant>, adaptive::Load)> = Cell::default();
+    }
+    let playing = crate::world::since().is_some()
+        && larp_gpu::world_drawn_for().is_some_and(|age| age >= Duration::from_secs(2));
+    SAMPLE.with(|cell| {
+        let (last, mut load) = cell.get();
+        if !playing {
+            if last.is_some() {
+                load.pause();
+                cell.set((None, load));
+            }
+            return;
+        }
+        let now = Instant::now();
+        if let Some(last) = last {
+            let elapsed = now.saturating_duration_since(last).as_micros() as u64;
+            if let Some(percent) = load.record(elapsed, fps) {
+                STATE.adapt(percent);
+                tracing::info!(
+                    fps,
+                    percent,
+                    "Boreal: ambient population relative to preset"
+                );
+            }
+        }
+        cell.set((Some(now), load));
+    });
 }
 
 /// Registers local hook atomics in the binary crate so naked detours can
@@ -233,6 +293,24 @@ mod tests {
 
         set_crowd(None);
         set_traffic(None);
+    }
+
+    #[test]
+    fn adapting_does_not_overwrite_preferences_or_activate_unsupported_groups() {
+        let state = PopulationState::new();
+        state.set_crowd(Some(0.4));
+        state.set_traffic(Some(0.25));
+        state.mark_hooked(true, false);
+        state.adapt(50);
+        assert_eq!(state.effective_crowd(), 0.2);
+        assert_eq!(state.effective_crowd_cap(), 0.2);
+        assert_eq!(state.crowd(), 0.4);
+        assert_eq!(state.effective_traffic(), 1.0);
+        state.mark_hooked(true, true);
+        assert_eq!(state.effective_traffic(), 0.125);
+        state.adapt(100);
+        assert_eq!(state.effective_traffic(), 0.25);
+        assert_eq!(state.effective_crowd(), 0.4);
     }
 
     #[test]

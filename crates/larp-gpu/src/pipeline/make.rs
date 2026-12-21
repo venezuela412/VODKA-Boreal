@@ -1849,6 +1849,9 @@ fn in_world_worker_cap() -> usize {
     *CAP.get_or_init(|| {
         let logical = std::thread::available_parallelism().map_or(4, |n| n.get());
         let default = larp_core::cpu::tuning().in_world;
+        // A handheld shares power and memory bandwidth across CPU and GPU.
+        // Leave the startup burst and urgent, on-screen requests alone.
+        let default = if crate::frame::boreal_target_fps().is_some() { default.min(2) } else { default };
         let cap = std::env::var("LARP_IN_WORLD_PIPELINE_WORKERS")
             .ok()
             .and_then(|s| s.trim().parse::<usize>().ok())

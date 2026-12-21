@@ -797,7 +797,10 @@ impl Hub {
     fn start(source: Box<dyn Source>) -> &'static Hub {
         let hub = Hub::new(source);
         larp_gpu::on_every_report(stats::report);
-        larp_gpu::queue::on_present(stats::presented);
+        larp_gpu::queue::on_present(|| {
+            stats::presented();
+            crate::population::on_present();
+        });
         hub.poll();
         std::thread::spawn(move || {
             larp_tracy::thread_name("gameinput: poll");
