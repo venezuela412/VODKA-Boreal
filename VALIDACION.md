@@ -4,11 +4,14 @@
 
 | Comprobación | Resultado |
 |---|---|
-| [Windows x64 con MSVC](https://github.com/venezuela412/VODKA-Boreal/actions/runs/50913165289) | 437 pruebas del launcher aprobadas y cero fallos. Dos casos omitidos en la ejecución normal. La unión de carpetas en NTFS pasó por separado. El otro es un auxiliar que usa la prueba de búsqueda de DLL. Pasaron también los 10 casos de dibujo y ajuste de población. |
+| [Windows x64 con MSVC](https://github.com/venezuela412/VODKA-Boreal/actions/runs/50916383747) | 437 pruebas del launcher aprobadas y cero fallos. Dos casos omitidos en la ejecución normal. La unión de carpetas en NTFS pasó por separado. El otro es un auxiliar que usa la prueba de búsqueda de DLL. Pasaron también los 10 casos de dibujo y ajuste de población. |
 | Windows x64 en Wine | 435 aprobadas, dos omitidas y cero fallos. Los cinco casos del grabador se repitieron aparte. |
 | Interfaz | 352 pruebas aprobadas, comprobación de tipos y compilación de producción. En Chromium con el entorno de Windows simulado se probó cancelar el selector, recordar y cambiar la carpeta, abrirla, copiar el resumen, detener la partida y lanzar otra sin grabar. |
 | Salida del juego | Las pruebas simulan salida normal, parada, fallo de inicio y cierre con código `0xC0000005`. Comprueban informes independientes, rutas no válidas, ausencia de registros sin filtrar y recuperación si el ZIP ya existe. |
 | Captura simulada | El emisor del núcleo con contadores simulados produjo 120 intervalos y cuatro muestras de sistema. El grabador de Windows identificó una pausa de 74 ms con esperas simultáneas de GPU, pipelines y texturas. Se comprobaron los tres CSV, el resumen del ZIP y el TXT externo. Con la grabación apagada, el emisor no produjo ninguna fila. |
+| Interrupción del proceso | En Wine se terminó a la fuerza un programa de prueba que emitía fotogramas. El grabador pudo cerrar el ZIP. Al interrumpir también el grabador quedaron filas en los CSV temporales. |
+| Volumen | Se verificó el contenido de un ZIP de 108 000 intervalos y 1 800 muestras simuladas. El tamaño depende de los valores registrados. |
+| Arranque | Con y sin una GPU simulada, el grabador entregó tiempos y muestras de sistema. Sin dispositivo dejó en blanco los campos de memoria gráfica. El muestreo solo consulta un dispositivo ya creado por el juego. |
 
 Para repetir la prueba en una portátil, usa **Grabar y jugar**. Recorre una zona tranquila y otra con tráfico. Repite el trayecto con la misma potencia y los mismos ajustes. Revisa [los archivos del informe](AMD-PORTATIL.md#grabar-un-informe) y compara los intervalos largos con el momento del tirón.
 
