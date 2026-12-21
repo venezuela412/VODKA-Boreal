@@ -31,7 +31,7 @@ El launcher gráfico conserva el requisito del proyecto de AMD Adrenalin 26.11.2
 
 Los perfiles portátiles piden Series X con cinco hilos de grabación de comandos, trazado de rayos por hardware y generación de fotogramas desactivada. El launcher limita a ocho una selección manual superior de hilos de compilación. **Imagen** permite elegir la escala sin cambiar la salida.
 
-![Opciones de imagen con la configuración de una Radeon 8060S simulada](https://raw.githubusercontent.com/venezuela412/VODKA-Boreal/v1.0.0-pre.3/docs/boreal-imagen.png)
+![Opciones de imagen con la configuración de una Radeon 8060S simulada](https://raw.githubusercontent.com/venezuela412/VODKA-Boreal/v1.0.0-pre.4/docs/boreal-imagen.png)
 
 | Renderizado | Escala por eje antes del redondeo | Para qué sirve |
 |---|---|---|
@@ -55,7 +55,7 @@ Si el SDK enumera solo 3.1, se usa esa versión. Si rechaza 4 sin devolver un co
 
 Abre **F10 → Graphics → FSR version** y comprueba el campo `running`. El registro muestra el proveedor creado en `FSR: the title's upscaler context made`. El dato identifica la versión que devuelve el SDK. No distingue modelos internos ni garantiza el rendimiento.
 
-![Panel F10 generado por el núcleo con datos simulados. Los FPS son de ejemplo.](https://raw.githubusercontent.com/venezuela412/VODKA-Boreal/v1.0.0-pre.3/docs/boreal-f10.png)
+![Panel F10 generado por el núcleo con datos simulados. Los FPS son de ejemplo.](https://raw.githubusercontent.com/venezuela412/VODKA-Boreal/v1.0.0-pre.4/docs/boreal-f10.png)
 
 ### Texturas y formato de pantalla
 
@@ -83,11 +83,25 @@ El contador de pipelines mide trabajo de compilación. Puede terminar y aun así
 
 Durante la partida, el perfil portátil limita la compilación en segundo plano a dos trabajadores como máximo de forma predeterminada. Se mantiene la capacidad adicional para solicitudes en pantalla y para el arranque.
 
-Boreal mide intervalos entre presentaciones durante el juego. En ventanas de dos segundos, si al menos un 20 % de los fotogramas supera el presupuesto en más de un 10 % y el intervalo medio lo supera en más de un 6 %, reduce la densidad ambiental un paso. Los niveles son 100 %, 80 %, 65 % y 50 % del valor de partida. A 45 FPS el ajuste del 40 % puede bajar hasta el 20 %. Para recuperar un paso se necesitan cuatro ventanas consecutivas con un máximo del 5 % de fotogramas tardíos y una media dentro del 2,5 % del tiempo objetivo.
+A 60 FPS, Boreal busca caídas sostenidas en ventanas de medio segundo. Ante una caída fuerte puede actuar tras la primera ventana. Si el retraso es moderado necesita dos seguidas. La vía rápida requiere al menos 12 fotogramas por ventana y un 40 % de ellos con más de un 5 % de retraso. Se suspende si la GPU marca al menos un 95 % de ocupación en la mitad o más de las muestras.
+
+A 45 y 60 FPS también se evalúan ventanas de dos segundos. Si una espera de pipelines alcanza 2 ms o la creación de texturas alcanza 4 ms, esa muestra cuenta como neutra. Con un 20 % o más de esas muestras se evita reducir la población en esa ventana. Son señales aproximadas. El ajuste no identifica por sí solo si la CPU limita el juego.
+
+Cada paso aplica el 100 %, 80 %, 65 % o 50 % de la densidad inicial. A 60 FPS se parte del 25 % y se puede llegar al 12,5 %. A 45 FPS se pasa del 40 % al 20 %. Se necesitan cuatro ventanas estables de dos segundos para recuperar un paso.
 
 El cambio solo afecta a los grupos de peatones y tráfico que reconoce el núcleo en esa versión del juego. En el registro, `Boreal: ambient population relative to preset` indica un cambio. Si aparece `population hooks incomplete`, ese grupo queda a cargo del juego. El ajuste conserva la resolución y los valores guardados. La cantidad visible de NPC puede tardar en cambiar. El coste de los efectos, las físicas y los personajes de misión puede seguir provocando caídas.
 
-Para comparar, añade `-StaticProfile` a una pasada de `test-route.ps1` y repite la misma ruta sin esa opción. La pasada estática conserva el límite de FPS, la distancia y la densidad inicial. Desactiva la adaptación y devuelve al núcleo su límite habitual de compilación en segundo plano.
+### Analizar un registro
+
+Abre la carpeta de registros desde el launcher. En PowerShell, desde la carpeta extraída, sustituye la ruta por la de tu archivo.
+
+```powershell
+.\test-route.ps1 -AnalyzeLog 'D:\Registros\launcher.log' | Format-List
+```
+
+`LoggedHitches` cuenta los avisos del núcleo, cuyo umbral predeterminado es 65 ms. `LongestLoggedMs` indica el más largo. `WithPipelineWait`, `WithTextureCreation` y `WithGpuWait` cuentan avisos con al menos 2 ms de espera de pipelines, 4 ms de creación de texturas o 4 ms de espera de GPU. Pueden coincidir en un mismo fotograma. Evita sumar las tres columnas.
+
+`PopulationChanges` cuenta cambios de densidad y `LowestLoggedPercent` indica el porcentaje mínimo registrado respecto al perfil. `CrowdHookWarnings` y `TrafficHookWarnings` avisan de controles incompletos para esa versión del juego. El análisis lee todo el archivo, que puede contener varias sesiones. Para compartir el resumen basta con copiar los contadores.
 
 ## PowerShell
 
@@ -129,6 +143,17 @@ Busca la línea `console        Xbox Series X` en la salida del núcleo. `Consol
 El informe `compare.txt` solo promedia ejecuciones con `Result=done`. En el CSV, `NativeSettingsRead=True` confirma que el núcleo registró Series X, la escala 1/1, TAA, el escalador desactivado, la generación desactivada y la salida solicitada. Es una lectura de configuración. No mide el tamaño del búfer de la GPU. `Fallback=True` identifica el aviso de cambio de resolución. Las ejecuciones interrumpidas, sin tiempos, con registro de fallo, con cambio de resolución o sin confirmación de los ajustes nativos se conservan en el CSV y se excluyen del promedio. Si falta la confirmación, revisa `stdout.txt` y `log.txt` en la misma carpeta de la prueba.
 
 Si 60 presenta pausas repetidas o P99 supera con claridad 22,22 ms, usa 45. Si 1200p cae por debajo de 45, repite a 1080p con el mismo límite de potencia. Si mejora poco, revisa las alertas de memoria, compilación, temperatura y CPU antes de reducir más la calidad. Un P99 cercano al objetivo no garantiza que todos los fotogramas lo cumplan.
+
+### Comparar la densidad de población
+
+Con la ruta anterior ya grabada, usa la misma potencia y desactiva AFMF en Adrenalin. Ejecuta las dos series seguidas. Solo cambia el ajuste automático de población. Ambas limitan a dos los trabajadores de compilación en segundo plano durante la partida.
+
+```powershell
+.\test-route.ps1 -Pack D:\BorealPruebas -Scene ciudad -Native 1080p -FrameRate 60 -Population Fixed -Runs 3
+.\test-route.ps1 -Pack D:\BorealPruebas -Scene ciudad -Native 1080p -FrameRate 60 -Population Adaptive -Runs 3
+```
+
+En `compare.txt`, comprueba que `Workers` y `PrevWorkers` sean 2. Compara `P99Ms`, `Low1Fps` y `HitchesPerMin` con la tanda anterior. Revisa `PopulationChanges` y los avisos de cada `summary.txt` antes de atribuir una diferencia a los NPC. Para una prueba con escalado, sustituye `-Native 1080p` en ambas órdenes por `-Fsr 4 -FsrMode Quality -TextureDrop 1` si F10 confirma FSR 4. La opción antigua `-StaticProfile` también cambia la política de compilación, por eso se usa por separado.
 
 ### Comparar FSR 3.1 y 4 sin generar fotogramas
 

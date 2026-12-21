@@ -33,10 +33,10 @@ La receta compila el núcleo y la interfaz, comprueba el cargador de WebView2 de
 
 1. Cambia la versión en `launcher/package.json`, `launcher/src-tauri/Cargo.toml`, `launcher/src-tauri/tauri.conf.json` y `CHANGELOG.md`. Actualiza `Cargo.lock` y compila el núcleo y la interfaz con el mismo identificador.
 2. Genera el ZIP portátil y su SHA-256. Conserva el nombre `VODKA-Boreal-Win64.zip` y el directorio interno `VODKA-Boreal/`. Incluye los dos ejecutables. El actualizador valida que el cargador de WebView2 siga siendo el mismo. Un cambio de cargador requiere extraer el ZIP completo en una carpeta nueva.
-3. Crea una etiqueta de versión superior, por ejemplo `v1.0.0-pre.4`. Adjunta el ZIP, `SHA256SUMS.txt` y las fuentes correspondientes al borrador en GitHub. Comprueba los archivos y publica como **Latest**. Usa **Preview** en el título si es experimental.
+3. Crea una etiqueta de versión superior, por ejemplo `v1.0.0-pre.5`. Adjunta el ZIP, `SHA256SUMS.txt` y las fuentes correspondientes al borrador en GitHub. Comprueba los archivos y publica como **Latest**. Usa **Preview** en el título si es experimental.
 4. Comprueba que `https://api.github.com/repos/venezuela412/VODKA-Boreal/releases/latest` devuelve esa etiqueta y los dos archivos del actualizador. Un commit o una etiqueta sin publicación no activa la actualización.
 
-El usuario de pre.2 puede pulsar **Actualizaciones → Buscar actualizaciones → Actualizar y reiniciar** o activar **Instalar al abrir**. El programa comprueba la suma SHA-256, guarda una copia de las partidas antes de instalar e intenta reiniciarse desde la misma carpeta. El hash detecta descargas dañadas. Esta compilación carece de firma digital.
+El usuario de pre.2 o posterior puede pulsar **Actualizaciones → Buscar actualizaciones → Actualizar y reiniciar** o activar **Instalar al abrir**. El programa comprueba la suma SHA-256, guarda una copia de las partidas antes de instalar e intenta reiniciarse desde la misma carpeta. El hash detecta descargas dañadas. Esta compilación carece de firma digital.
 
 ## Comprobar los cambios
 
@@ -45,10 +45,17 @@ cargo test --locked -p larp-game -p larp-pipeline
 (cd launcher && corepack pnpm install --frozen-lockfile --ignore-scripts && corepack pnpm test && corepack pnpm build)
 ```
 
-En PowerShell, ejecuta `.\scripts\test-handheld.ps1`. Desde Windows puedes probar los perfiles y el comando de inicio con Cargo.
+Para probar los cambios de densidad y el recorrido de entradas de vértices sin compilar el núcleo, ejecuta estas órdenes en Windows desde la raíz de las fuentes.
 
 ```powershell
-cargo test --locked --manifest-path launcher/src-tauri/Cargo.toml -- presets::tests process::tests_launch::portable_play
+rustc --edition 2024 --test scripts/test-frame-pacing.rs -o "$env:TEMP/boreal-pacing.exe"
+& "$env:TEMP/boreal-pacing.exe"
+```
+
+En PowerShell, ejecuta `.\scripts\test-handheld.ps1`. Desde Windows, tras compilar la interfaz, ejecuta la batería completa del launcher con Cargo.
+
+```powershell
+cargo test --locked --manifest-path launcher/src-tauri/Cargo.toml -- --test-threads=2
 ```
 
 Consulta [VALIDACION.md](VALIDACION.md) para conocer el alcance de las pruebas. Las definiciones de automatización heredadas se conservan como referencia en `docs/upstream/workflows/`. El proyecto no replica las publicaciones en servidores de terceros.

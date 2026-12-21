@@ -1,12 +1,12 @@
 # VODKA Boreal
 
-[Español](README.md) · **English** · [v1.0.0-pre.3 (Preview)](https://github.com/venezuela412/VODKA-Boreal/releases/tag/v1.0.0-pre.3)
+[Español](README.md) · **English** · [v1.0.0-pre.4 (Preview)](https://github.com/venezuela412/VODKA-Boreal/releases/tag/v1.0.0-pre.4)
 
 Portable launcher for AMD handheld PCs running Windows. Choose your game folder and Boreal selects an Xbox Series X preset based on your GPU and display.
 
-**[Download the Windows x64 ZIP](https://github.com/venezuela412/VODKA-Boreal/releases/download/v1.0.0-pre.3/VODKA-Boreal-Win64.zip)** · [SHA-256](https://github.com/venezuela412/VODKA-Boreal/releases/download/v1.0.0-pre.3/SHA256SUMS.txt) · [Releases](https://github.com/venezuela412/VODKA-Boreal/releases)
+**[Download the Windows x64 ZIP](https://github.com/venezuela412/VODKA-Boreal/releases/download/v1.0.0-pre.4/VODKA-Boreal-Win64.zip)** · [SHA-256](https://github.com/venezuela412/VODKA-Boreal/releases/download/v1.0.0-pre.4/SHA256SUMS.txt) · [Releases](https://github.com/venezuela412/VODKA-Boreal/releases)
 
-![Boreal home screen with a simulated Radeon 8060S, 1200p and a 45 FPS cap.](https://raw.githubusercontent.com/venezuela412/VODKA-Boreal/v1.0.0-pre.3/docs/boreal-en.png)
+![Boreal home screen with a simulated Radeon 8060S, 1200p and a 45 FPS cap.](https://raw.githubusercontent.com/venezuela412/VODKA-Boreal/v1.0.0-pre.4/docs/boreal-en.png)
 
 ## Quick start
 
@@ -41,11 +41,23 @@ Open **Image** to change render scale, FSR version and textures. **TAA 1:1** req
 
 **Recommended** requests FSR 4 on supported APUs that Boreal recognizes, including Radeon 8050S and 8060S. [AMD SDK 2.4](https://github.com/GPUOpen-LibrariesAndSDKs/FidelityFX-SDK/releases/tag/v2.4.0) includes FSR 4.1.2. The Z1 Extreme starts on FSR 3.1. You can try **Image → FSR 4 · Experimental** on hardware without confirmed support.
 
-**Auto** uses the core default of FSR 3.1 on pre-RDNA 4 Radeon GPUs and FSR 4 on RX 9000 cards. Check **F10 → Graphics → FSR version → running** for the provider reported by the SDK. [Sample panel with simulated data](https://raw.githubusercontent.com/venezuela412/VODKA-Boreal/v1.0.0-pre.3/docs/boreal-f10.png). If FSR 4 runs slower, switch to 3.1 and compare the same route. Boreal retries 3.1 when available if 4 refuses to initialize without returning a handle. No FSR mods are bundled.
+**Auto** uses the core default of FSR 3.1 on pre-RDNA 4 Radeon GPUs and FSR 4 on RX 9000 cards. Check **F10 → Graphics → FSR version → running** for the provider reported by the SDK. [Sample panel with simulated data](https://raw.githubusercontent.com/venezuela412/VODKA-Boreal/v1.0.0-pre.4/docs/boreal-f10.png). If FSR 4 runs slower, switch to 3.1 and compare the same route. Boreal retries 3.1 when available if 4 refuses to initialize without returning a handle. No FSR mods are bundled.
 
 For late objects, try **Image → Wait for geometry**. New shaders may cause longer pauses. For white flashes, compare with **TAA 1:1** at the same spot and save the **Logs**. The Windows commit warning refers to remaining allocation capacity. Check **Task Manager → Performance → Memory → Committed** and the system page file. [Report an issue](https://github.com/venezuela412/VODKA-Boreal/issues/new?template=bug_report.yml)
 
 For a repeatable comparison, record a route with `test-route.ps1`. Run it once per provider with `-Fsr 3.1` and `-Fsr 4`, keeping `-FsrMode UltraQuality -StaticProfile` and the same cap. The CSV records the requested and running versions. Only confirmed runs enter the averages. See [the route commands](AMD-PORTATIL.md#comparar-fsr-31-y-4-sin-generar-fotogramas).
+
+### Frame drops in traffic
+
+For **60 FPS without frame generation**, select **Recommended**, then **1080p** and **60 FPS**. Turn off AFMF in Adrenalin. Drive through the same busy junction with a warm cache. At 60 FPS each frame has 16.67 ms. Use **F9** for performance and **F10** to check the active upscaler. For native rendering, choose **TAA 1:1**.
+
+If frames keep running late, Boreal gradually reduces ambient pedestrians and traffic where supported. It restores density as frame times settle. To check for pipeline, texture or GPU waits, open the logs folder in the launcher. From the extracted ZIP folder run the following command with the path to your log.
+
+```powershell
+.\test-route.ps1 -AnalyzeLog 'D:\Logs\launcher.log' | Format-List
+```
+
+The report covers the whole file. Several waits can overlap in one frame. A crowd or traffic warning means the game build did not expose all required controls for that group. For a recorded route, compare `-Population Fixed` with `-Population Adaptive` using the same `-Native 1080p -FrameRate 60` options. Both runs cap background pipeline workers at two.
 
 ## Update and keep your saves
 

@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.0.0-pre.4 · VODKA Boreal
+
+- Respuesta más rápida a caídas sostenidas a 60 FPS. Las esperas de compilación y creación de texturas se distinguen al ajustar la densidad de peatones y tráfico.
+- El renderizador recorre solo las entradas de vértices activas cuando cambia su disposición.
+- El launcher y el diagnóstico migran los perfiles antiguos del mismo modo. La preparación de shaders ya no aplica los controles de juego. Los perfiles sin generación de fotogramas omiten el complemento de generación de NVIDIA guardado en otro perfil.
+- Corrección del enlace de XInput al compilar con el SDK de Windows. Pruebas actualizadas para la preparación de shaders, los accesos directos y el entorno de ejecución.
+- `test-route.ps1 -AnalyzeLog` resume tirones y avisos. `-Population Fixed` y `-Population Adaptive` permiten comparar recorridos con el mismo límite de compilación.
+
 ## 1.0.0-pre.3 · VODKA Boreal
 
 - Recorridos comparables con FSR 3.1 y 4. El CSV separa la versión solicitada del proveedor que creó el contexto.

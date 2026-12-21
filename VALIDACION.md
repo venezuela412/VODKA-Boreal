@@ -1,3 +1,45 @@
+# Validación de VODKA Boreal 1.0.0-pre.4
+
+**Pendiente en hardware AMD** · Falta medir los FPS y los tirones en una partida real. Las pruebas siguientes no permiten garantizar 60 FPS ni descartar destellos, microcortes o cierres del juego.
+
+## Qué pasó con los 20 fallos
+
+Los 20 casos de pre.3 pertenecían al launcher. Había errores reales en la migración de ajustes, el inicio de procesos y la preparación de shaders. Otras pruebas aún esperaban modos retirados, opciones antiguas o la activación predeterminada de complementos de NVIDIA. Se corrigieron esas expectativas y se probaron por separado la selección explícita de esos complementos y el inicio de un perfil AMD sin generación de fotogramas.
+
+Dieciséis pruebas conservan el nombre. Tres cambiaron de nombre al sustituir el modo retirado `balanced` por la preparación actual. La cuarta comprueba los argumentos que acepta el núcleo y que el launcher solo reintenta ante un comando desconocido.
+
+Se amplió la prueba al launcher completo. También se corrigieron el enlace de XInput en MSVC y la comparación de accesos directos cuando Windows expande una ruta abreviada. Los resultados históricos de versiones anteriores figuran más abajo.
+
+| Prueba | Resultado |
+|---|---|
+| [Windows x64 con MSVC](https://github.com/venezuela412/VODKA-Boreal/actions/runs/50898428277) | 432 pruebas aprobadas y cero fallos. La ejecución normal omite dos casos. Uno es el proceso auxiliar que arranca la propia prueba de búsqueda de DLL. El otro [pasó por separado en NTFS](https://github.com/venezuela412/VODKA-Boreal/actions/runs/50899265631) al comprobar carpetas de partidas duplicadas por una unión de directorios. |
+| Windows x64 en Wine | 52 de 52 casos específicos y 190 de 190 en la selección ampliada, antes 169 de 189. La prueba adicional comprueba que un perfil sin generación de fotogramas no cargue un complemento de generación de NVIDIA guardado previamente |
+| Interfaz | 351 de 351 pruebas, comprobación de tipos y compilación de producción |
+| Perfiles en Chromium | Con una Radeon 8060S simulada, Recomendado y después 1080p a 60 seleccionaron FSR 4 Calidad. Al elegir TAA 1:1 y pasar a 1200p se mantuvieron TAA y el límite de 60 |
+| Población y dibujo | 10 de 10 en `scripts/test-frame-pacing.rs`. Incluye equivalencia del orden de las entradas de vértices para 262 144 máscaras. Otras tres pruebas verifican límites, ajustes guardados y grupos de población no disponibles |
+| Recorridos simulados | 11 tandas nativas y seis de FSR, de las que cuatro se excluyeron por errores o proveedores no válidos. Dos repeticiones con población fija y dos con adaptación, todas con límite de 60 FPS y dos trabajadores de compilación |
+| Registros | Las esperas simultáneas cuentan por separado. Se comprobaron los avisos de controles de población no disponibles y los registros sin datos de rendimiento |
+
+Los grupos de pruebas se solapan. Las capturas de la interfaz y del panel F10 utilizan datos simulados.
+
+La prueba de dibujo comprueba el orden y los índices de los búferes. En una comparación de CPU aislada, recorrer solo las entradas activas fue más rápido con una, tres o seis entradas. Con muchas entradas, el resultado dependió del trabajo simulado por entrada. Falta medir la distribución real de esas llamadas en el juego.
+
+## Tiempo hasta el primer ajuste de población
+
+Se ejecutó el código de pre.3 y pre.4 con las mismas secuencias de seis segundos a un objetivo de 60 FPS. En la primera reducción, el multiplicador pasa del 100 % al 80 % del valor inicial. Los tiempos se cuentan desde el primer intervalo válido, sin pantallas de carga.
+
+| Intervalo simulado | pre.3 | pre.4 |
+|---|---|---|
+| 25 ms constantes | 2 s | 0,5 s |
+| 18 ms constantes | Sin cambio | 1,008 s |
+| 16,667 ms constantes | Sin cambio | Sin cambio |
+| 25 ms con GPU saturada | 2 s | 2 s |
+| 25 ms con espera de compilación o texturas en cada fotograma | 2 s | Sin cambio |
+
+La tabla mide la reacción del ajuste. La aparición de nuevos vehículos y peatones depende del juego. Aún se desconoce cuánto cambia el tiempo de cada fotograma. Para medirlo, [repite la misma ruta con población fija y adaptativa](AMD-PORTATIL.md#comparar-la-densidad-de-población). Para reproducir las comprobaciones sin juego, consulta [Compilación y pruebas](COMPILAR.md#comprobar-los-cambios).
+
+---
+
 # Validación de VODKA Boreal 1.0.0-pre.3
 
 **Faltan pruebas con el juego en hardware AMD.** No se ha medido la estabilidad de 45 o 60 FPS en el mundo abierto. Tampoco se han podido reproducir los destellos blancos, los fallos de texturas o la desconexión de un mando físico. La solicitud experimental de FSR 4 no garantiza que el controlador ofrezca ese proveedor.

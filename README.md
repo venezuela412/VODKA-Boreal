@@ -1,12 +1,12 @@
 # VODKA Boreal
 
-**Español** · [English](README.en.md) · [v1.0.0-pre.3 (Preview)](https://github.com/venezuela412/VODKA-Boreal/releases/tag/v1.0.0-pre.3)
+**Español** · [English](README.en.md) · [v1.0.0-pre.4 (Preview)](https://github.com/venezuela412/VODKA-Boreal/releases/tag/v1.0.0-pre.4)
 
 Launcher portátil para consolas de mano con Windows y gráficos AMD Radeon. Elige la carpeta del juego y Boreal ajusta el perfil de Xbox Series X según la GPU y la pantalla.
 
-**[Descargar ZIP para Windows x64](https://github.com/venezuela412/VODKA-Boreal/releases/download/v1.0.0-pre.3/VODKA-Boreal-Win64.zip)** · [SHA-256](https://github.com/venezuela412/VODKA-Boreal/releases/download/v1.0.0-pre.3/SHA256SUMS.txt) · [Versiones](https://github.com/venezuela412/VODKA-Boreal/releases)
+**[Descargar ZIP para Windows x64](https://github.com/venezuela412/VODKA-Boreal/releases/download/v1.0.0-pre.4/VODKA-Boreal-Win64.zip)** · [SHA-256](https://github.com/venezuela412/VODKA-Boreal/releases/download/v1.0.0-pre.4/SHA256SUMS.txt) · [Versiones](https://github.com/venezuela412/VODKA-Boreal/releases)
 
-![Inicio de Boreal con la Radeon 8060S, 1200p y límite de 45 FPS. Datos simulados.](https://raw.githubusercontent.com/venezuela412/VODKA-Boreal/v1.0.0-pre.3/docs/boreal-es.png)
+![Inicio de Boreal con la Radeon 8060S, 1200p y límite de 45 FPS. Datos simulados.](https://raw.githubusercontent.com/venezuela412/VODKA-Boreal/v1.0.0-pre.4/docs/boreal-es.png)
 
 ## Empezar
 
@@ -41,11 +41,17 @@ Abre **Imagen** para cambiar la escala, la versión de FSR y las texturas. **TAA
 
 **Recomendado** pide FSR 4 en las APU que Boreal reconoce como compatibles, incluidas las Radeon 8050S y 8060S. El [SDK 2.4 de AMD](https://github.com/GPUOpen-LibrariesAndSDKs/FidelityFX-SDK/releases/tag/v2.4.0) incluye FSR 4.1.2. En un Z1 Extreme se mantiene FSR 3.1. Puedes probar **Imagen → FSR 4 · Experimental** en equipos sin soporte confirmado.
 
-**Auto** deja elegir al núcleo. Su valor predeterminado es FSR 3.1 en Radeon anteriores a RDNA 4 y FSR 4 en las RX 9000. Mira **F10 → Graphics → FSR version → running** para ver el proveedor que declara el SDK. [Ejemplo del panel con datos simulados](https://raw.githubusercontent.com/venezuela412/VODKA-Boreal/v1.0.0-pre.3/docs/boreal-f10.png). Si FSR 4 va más lento, cambia a 3.1 y compara el mismo recorrido.
+**Auto** deja elegir al núcleo. Su valor predeterminado es FSR 3.1 en Radeon anteriores a RDNA 4 y FSR 4 en las RX 9000. Mira **F10 → Graphics → FSR version → running** para ver el proveedor que declara el SDK. [Ejemplo del panel con datos simulados](https://raw.githubusercontent.com/venezuela412/VODKA-Boreal/v1.0.0-pre.4/docs/boreal-f10.png). Si FSR 4 va más lento, cambia a 3.1 y compara el mismo recorrido.
 
 Si aparecen objetos tarde, prueba **Imagen → Esperar a la geometría**. Puede introducir pausas al compilar algo nuevo. Si ves destellos blancos, compara con **TAA 1:1** en la misma escena y guarda el **Registro**. [Guía de diagnóstico](AMD-PORTATIL.md#tirones-en-el-mundo-abierto) · [Informar de un fallo](https://github.com/venezuela412/VODKA-Boreal/issues/new?template=bug_report.yml)
 
 Para medir el coste de cada versión, [compara el mismo recorrido con FSR 3.1 y 4](AMD-PORTATIL.md#comparar-fsr-31-y-4-sin-generar-fotogramas). El informe muestra el proveedor activo y descarta las pasadas que no puede confirmar.
+
+### Tráfico y caídas de FPS
+
+Para probar **60 FPS sin Frame Gen**, pulsa **Recomendado** y después selecciona **1080p** y **60 FPS**. Desactiva AFMF en Adrenalin. Compara el mismo cruce con la caché preparada. A 60 FPS cada fotograma tiene 16,67 ms. Usa **F9** para ver el rendimiento y **F10** para confirmar el escalador. Prueba **TAA 1:1** si quieres renderizado nativo.
+
+Si los fotogramas se retrasan de forma sostenida, Boreal reduce gradualmente los peatones y vehículos ambientales donde el juego lo permite. Con el ritmo recuperado vuelve a subir la densidad. [Medir el efecto de los NPC](AMD-PORTATIL.md#comparar-la-densidad-de-población) · [Analizar los tirones del registro](AMD-PORTATIL.md#analizar-un-registro)
 
 ## Actualizar sin perder partidas
 

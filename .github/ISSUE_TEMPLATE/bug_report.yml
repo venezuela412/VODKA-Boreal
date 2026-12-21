@@ -14,7 +14,7 @@ body:
     attributes:
       label: VODKA Boreal version
       description: Shown at the lower left of the home screen.
-      placeholder: v1.0.0-pre.2
+      placeholder: v1.0.0-pre.4
     validations:
       required: true
 
