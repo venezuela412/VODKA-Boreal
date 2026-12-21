@@ -638,7 +638,7 @@ async function main(): Promise<void> {
   mountBoreal({
     folder: () => pickPath('gameDir'),
     apply: preset => applyTier(preset, false, true),
-    play: () => launchProcess('play'),
+    play: recording => launchProcess('play', false, recording),
     action: runAction,
     changeLanguage,
     advanced: tab => selectTab(tab),

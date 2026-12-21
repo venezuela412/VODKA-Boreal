@@ -365,3 +365,16 @@ test('N14 a delayed background scan cannot reinstate an obsolete setup failure',
   assert.deepEqual(Array.from(s.setupChecks, row => row.status), ['ok'])
   assert.equal(s.setupReport.current.error, false)
 })
+
+test('recording is a single explicit Play, never saved in a configuration or carried to a second launch', async () => {
+  const s = fixture()
+  s.boot.platform.updateMode = 'automatic'
+  s.setPlayWhenDone = () => {}
+  const original = structuredClone(s.config)
+  const capture = { directory: 'D:/Mis informes', spanish: true }
+  await s.launchProcess('play', false, capture)
+  await s.launchProcess('play')
+  await s.launchProcess('shaders', false, capture)
+  assert.deepEqual(s.calls.filter(([name]) => name === 'start_process').map(([, args]) => args.capture), [capture, null, null])
+  assert.deepEqual(structuredClone(s.config), original)
+})

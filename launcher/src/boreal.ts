@@ -1,3 +1,4 @@
+import { open } from '@tauri-apps/plugin-dialog'
 import { invoke } from '@tauri-apps/api/core'
 import { confirmAction } from './confirm'
 import { saveConfig } from './persistence'
@@ -10,7 +11,7 @@ import './boreal.css'
 type Commands = {
   folder: () => Promise<boolean | undefined>
   apply: (preset: string) => Promise<boolean>
-  play: () => Promise<void>
+  play: (recording?: { directory: string, spanish: boolean }) => Promise<void>
   action: (name: string) => Promise<void>
   changeLanguage: (lang: string) => Promise<void>
   advanced: (tab: string) => void
@@ -19,6 +20,8 @@ type Commands = {
 }
 
 const paths = {
+  record: 'M12 3a9 9 0 1 1 0 18 9 9 0 1 1 0-18M12 9a3 3 0 1 1 0 6 3 3 0 1 1 0-6',
+  copy: 'M9 9h11v12H9zM5 15H3V3h11v2',
   mods: 'M3 7l9-5 9 5-9 5zM3 7v10l9 5 9-5V7m-9 5v10M8 5l9 5',
   image: 'M3 4h18v16H3zM3 17l6-6 4 4 3-3 5 5M16 8h.1',
   chart: 'M3 4v16h18M6 15l4-5 4 3 6-7',
@@ -65,8 +68,12 @@ export function mountBoreal(commands: Commands) {
         <div class="bo-eyebrow"><i></i><span id="bo-device"></span></div>
         <h1 id="bo-head"></h1>
         <p id="bo-info"></p>
-        <div class="bo-actions">${button('main','','play')}${button('folder','','folder')}</div>
+        <div class="bo-actions">${button('main','','play')}${button('record','','record')}${button('folder','','folder')}</div>
         <div class="bo-hints">${button('hud','','chart')}<span id="bo-guide"></span></div>
+        <div class="bo-receipt" hidden>
+          <div role="status"><strong id="bo-saved"></strong><small id="bo-file"></small></div>
+          ${button('reveal','','folder')}${button('copy-report','','copy')}
+        </div>
         <div class="bo-bar" hidden><div></div></div>
         <div id="bo-alert" role="status"></div>
       </section>
@@ -77,7 +84,7 @@ export function mountBoreal(commands: Commands) {
         <div class="bo-option"><h2 id="bo-profile"></h2>${button('auto')}</div>
       </section>
     </div>
-    <footer>${button('updates','','update')}<div class="bo-space"></div>${button('logs')}<div id="bo-pad">${icon('pad')}<span></span></div></footer>
+    <footer>${button('updates','','update')}${button('destination','','folder')}<div class="bo-space"></div>${button('logs')}<div id="bo-pad">${icon('pad')}<span></span></div></footer>
     <section class="bo-sheet bo-update" hidden>
       <h2 id="bo-sheet-head"></h2>
       <p id="bo-sheet-text" role="status"></p>
@@ -103,6 +110,18 @@ export function mountBoreal(commands: Commands) {
   const presence = controllerPresence()
   let approved = read('game') || ''
   let automatic = read('install') === 'yes'
+  let captureDir = read('captureDir') || ''
+  let copiedUntil = 0
+  async function pickDestination() {
+    const folder = await open({
+      title: bilingual('Guardar informes de rendimiento', 'Save performance reports'),
+      directory: true, multiple: false,
+    })
+    if (!folder || typeof folder !== 'string') return false
+    captureDir = folder
+    store('captureDir',folder)
+    return true
+  }
   let triedAuto = false
   let autoPreset = read('manual') !== 'yes' && !state.config.launch.graphicsOverride
   let issue = '', checked = false, lastProgress = '', progressAt = Date.now()
@@ -210,6 +229,9 @@ export function mountBoreal(commands: Commands) {
     const running = !!job?.active
     if (running) triedAuto = true
     const preparing = running && job.kind === 'shaders'
+    const capturing = running && !!job.capture
+    const saving = capturing && job?.message === 'Saving performance report'
+    const receipt = !running ? job?.capture : undefined
     const missing = !valid()
     const pending = state.hardwarePending || state.pathStates.gameDir.detail === 'Checking…'
     const confirm = !missing && !confirmed()
@@ -232,6 +254,8 @@ export function mountBoreal(commands: Commands) {
     const detail = Object.values(state.pathStates).find(x => x.state === 'error')?.detail
     const status = state.updateInstalling ? bilingual('Actualizando','Updating')
       : preparing ? bilingual('Preparando shaders','Preparing shaders')
+      : saving ? bilingual('Guardando informe','Saving report')
+      : capturing ? bilingual('Grabando rendimiento','Recording performance')
       : running ? bilingual('Juego en marcha','Game running')
       : pending ? bilingual('Detectando equipo','Detecting hardware')
       : missing ? bilingual('Elige tu juego','Choose your game')
@@ -245,6 +269,8 @@ export function mountBoreal(commands: Commands) {
     const path = cfg.paths.gameDir
     const desc = state.updateInstalling ? state.updateProgress?.message || v
       : preparing ? (measure != null ? done + ' / ' + total : job.message)
+      : saving ? bilingual('Creando el ZIP y el resumen…','Creating the ZIP and summary…')
+      : capturing ? bilingual('El informe se guarda al cerrar el juego.', 'The report is saved when the game closes.')
       : running ? job.message
       : missing ? bilingual('Selecciona la carpeta que contiene MicrosoftGame.config.', 'Select the folder containing MicrosoftGame.config.')
       : confirm ? path
@@ -271,7 +297,27 @@ export function mountBoreal(commands: Commands) {
       : missing ? bilingual('Elegir carpeta','Choose folder') : confirm ? bilingual('Usar esta carpeta','Use this folder')
       : blockedPath || driver || state.coreMismatch ? bilingual('Revisar','Review') : bilingual('Jugar','Play'))
     main.disabled = running ? state.stopping || working : blocked || pending || (!missing && !confirm && !blockedPath && !driver && !state.coreMismatch && !ready())
-    label('folder',bilingual('Cambiar carpeta','Change folder'))
+    if (saving) main.disabled = true
+    label('record',bilingual('Grabar y jugar','Record & play'))
+    btn('record').hidden = missing || confirm || running
+    btn('record').disabled = main.disabled || !ready() || driver
+    btn('record').title = bilingual('Graba datos de rendimiento sin vídeo ni audio.', 'Record performance data without video or audio.')
+    label('destination',bilingual('Carpeta de informes','Report folder'))
+    btn('destination').disabled = blocked
+    btn('destination').title = bilingual('Elegir dónde guardar los informes','Choose where to save reports') + (captureDir ? ' · ' + captureDir : '')
+    get('.bo-receipt').hidden = !receipt
+    if (receipt) {
+      get('.bo-receipt').classList.toggle('bo-partial',receipt.partial)
+      text(get('#bo-saved'), !receipt.archive ? bilingual('Sin ZIP · Revisa los archivos','No ZIP · Check files')
+        : receipt.partial ? bilingual('Informe parcial','Partial report') : bilingual('Informe guardado','Report saved'))
+      const file = receipt.archive || receipt.directory
+      text(get('#bo-file'),file.split(/[\\/]/).pop() || file)
+      get('#bo-file').title = file
+      label('reveal',bilingual('Abrir carpeta','Open folder'))
+      label('copy-report',copiedUntil > Date.now() ? bilingual('Copiado','Copied') : bilingual('Copiar resumen','Copy summary'))
+      btn('copy-report').disabled = !receipt.summary
+    }
+    label('folder',bilingual('Cambiar juego','Change game'))
     btn('folder').title = path
     btn('folder').hidden = missing || running
     btn('folder').disabled = blocked
@@ -350,7 +396,17 @@ export function mountBoreal(commands: Commands) {
     }
     working = true
     try {
-      if (id === 'save') {
+      if (id === 'destination') {
+        await pickDestination()
+      } else if (id === 'reveal' || id === 'copy-report') {
+        const receipt = state.process?.capture
+        if (!receipt || state.process?.active) return
+        if (id === 'reveal') await invoke('open_folder', { path: receipt.directory })
+        else {
+          await navigator.clipboard.writeText(receipt.summary)
+          copiedUntil = Date.now()+1800
+        }
+      } else if (id === 'save') {
         if (await apply(state.config.launch.graphicsPreset, false, draft)) showSheet(false,true)
       } else if (id === 'hud') {
         const before = state.config.launch.perfOverlay
@@ -374,17 +430,19 @@ export function mountBoreal(commands: Commands) {
       }
       else if (id === 'folder' || (id === 'main' && !valid())) {
         if (await commands.folder() && valid()) approve()
-      } else if (id === 'main') {
+      } else if (id === 'main' || id === 'record') {
         if (!confirmed()) approve()
         else if (!ready() || state.hardware?.amdDriverOk === false) showAdvanced('System')
         else {
+          if (id === 'record' && !captureDir && !await pickDestination()) return
+          copiedUntil = 0
           triedAuto = true
           if (needsRecommendation() && state.hardware) {
             const id = recommended(state.hardware)
             const { size, limit } = decodeTier(id)!
             if (!await apply(id,true,recommendedImage(state.hardware,size,limit))) return
           }
-          await commands.play()
+          await commands.play(id === 'record' ? { directory: captureDir, spanish: getLanguage() === 'es' } : undefined)
         }
       } else if (state.hardware) {
         const profile = decodeTier(state.config.launch.graphicsPreset) || decodeTier(recommended(state.hardware))!

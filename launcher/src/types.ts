@@ -284,6 +284,7 @@ export interface Hardware {
 }
 
 export interface ProcessStatus {
+  capture?: { directory: string, archive: string | null, summary: string, partial: boolean }
   kind: ProcessKind
   active: boolean
   message: string

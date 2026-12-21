@@ -190,3 +190,26 @@
   #app.bo-workspace .settings-shell .tabs .search-wrap{max-width:none}
   #app.bo-workspace .settings-shell .tabs{gap:5px}
 }
+
+/* A recording is a single launch. Keep the report actions beside the result. */
+#boreal [data-b=record] svg{color:#ff998b}
+#boreal [data-b=record]{border-color:#ffae9f70;background:#172839f5}
+#boreal [data-b=record]:hover:not(:disabled){background:#393141;border-color:#ffc9bb}
+#boreal .bo-receipt{margin-top:14px;display:flex;align-items:center;gap:12px;padding:12px 14px;
+  max-width:690px;border-radius:14px;background:#071929f5;border:1px solid #85ffdb52}
+#boreal .bo-receipt>div{flex:1;min-width:0}
+#boreal .bo-receipt strong{color:var(--bo-mint);font-size:16px}
+#boreal .bo-receipt.bo-partial strong{color:#ffcdab}
+#boreal .bo-receipt small{display:block;color:var(--bo-dim);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-top:3px}
+#boreal .bo-receipt button{background:#18354a;padding-inline:12px;min-height:44px;font-size:15px}
+#boreal footer [data-b=destination]{font-size:inherit;gap:8px}
+@media (max-width:900px){
+  #boreal .bo-actions button{padding-inline:15px}
+  #boreal footer{gap:4px;padding-inline:2vw}
+  #boreal footer button{font-size:14px}
+}
+@media (max-width:680px){
+  #boreal .bo-receipt{flex-wrap:wrap}
+  #boreal .bo-receipt>div{flex-basis:100%}
+  #boreal footer{flex-wrap:wrap}
+}
