@@ -13,6 +13,43 @@ foreach ($preset in $slow, $fast) {
 }
 if ($slow.LARP_UPSCALER_SCALE -ne '0.58' -or $fast.LARP_UPSCALER_SCALE -ne '0.5') { throw 'Unexpected render scale.' }
 if ($slow.LARP_TRAFFIC_DENSITY -ne '50%' -or $fast.LARP_CROWD_DENSITY -ne '40%') { throw 'Unexpected density.' }
+foreach ($h in '1080p', '1200p') {
+    foreach ($rate in 45, 60) {
+        $profile = Get-PortableLaunch '' $h @{ FrameRate = $rate }
+        if ($profile.Console -ne 'series-x' -or $profile.Resolution -ne ('1920x' + $h.TrimEnd('p')) -or $profile.Rate -ne $rate) { throw 'Wrong output or cap.' }
+        $opt = $profile.Options
+        if ($opt.LARP_UPSCALER -ne 'off' -or $opt.Contains('LARP_UPSCALER_SCALE') -or $opt.LARP_FRAME_GENERATION -ne 'off' -or $opt.LARP_XESS_FG -ne '0') { throw 'Native enabled a scaling or FG path.' }
+    }
+}
+if ((Get-PortableLaunch '' '1080p' @{}).Rate -ne 45) { throw 'Unsafe initial cap.' }
+foreach ($conflict in @(@{ FrameRate = 50 }, @{ Console = 'series-s' }, @{ Resolution = '1280x720' })) {
+    $rejected = $false
+    try { Get-PortableLaunch '' '1200p' $conflict } catch { $rejected = $_.Exception.Message -like 'Native requires*' }
+    if (-not $rejected) { throw 'Inconsistent native parameters accepted.' }
+}
+$dir = [IO.Path]::Combine([IO.Path]::GetTempPath(), [IO.Path]::GetRandomFileName())
+try {
+    Set-NativeTitleSettings $dir
+    $ini = [IO.Path]::Combine($dir, '7952987A', 'settings.ini')
+    if ([IO.File]::ReadAllText($ini) -notmatch '\[picture\]\s+scaling_mode = 1/1\s+taa = 1') { throw 'Missing native defaults.' }
+    $encoding = [Text.UTF8Encoding]::new($false, $true)
+    $original = "$([char]0xFEFF)[picture]`r`nscaling_mode = 1/2 ; old`r`nfirst_person = on`r`nscaling_mode=2/3`r`ntaa=0#keep"
+    $expected = $original.Replace('1/2', '1/1').Replace('2/3', '1/1').Replace('taa=0', 'taa=1')
+    [IO.File]::WriteAllText($ini, $original, $encoding)
+    Set-NativeTitleSettings $dir
+    Set-NativeTitleSettings $dir
+    if ($encoding.GetString([IO.File]::ReadAllBytes($ini)) -cne $expected) { throw 'INI rewrite lost unrelated settings, comments or formatting.' }
+    [IO.File]::WriteAllText($ini, "[picture]`nfirst_person = off`n", $encoding)
+    Set-NativeTitleSettings $dir
+    if ([IO.File]::ReadAllText($ini) -cne "[picture]`nscaling_mode = 1/1`ntaa = 1`nfirst_person = off`n") { throw 'Bad INI insertion.' }
+    if ($encoding.GetString([IO.File]::ReadAllBytes("$ini.before-native")) -cne $original) { throw 'Lost first backup.' }
+    [IO.File]::WriteAllBytes($ini, [byte[]]@(255, 254, 0))
+    $rejected = $false
+    try { Set-NativeTitleSettings $dir } catch { $rejected = $true }
+    if (-not $rejected -or [IO.File]::ReadAllBytes($ini).Length -ne 3) { throw 'Corrupt settings were overwritten.' }
+} finally {
+    if ([IO.Directory]::Exists($dir)) { [IO.Directory]::Delete($dir, $true) }
+}
 $path = [IO.Path]::GetTempFileName()
 try {
     $samples = @('1000000', '# city', 'NaN', 'Infinity', '-1', '0', 'invalid') + @('16667') * 98 + @('22222','51000')

@@ -4,8 +4,11 @@ Starts the game with vodka-rdna on an AMD Radeon card.
 .DESCRIPTION
 Run it from the folder vodka.exe is in (the extracted release). On every start it verifies the
 compatible VODKA v0.8.1 replacement shaders locally, and on first
-start it downloads Microsoft's Direct3D 12 runtime and AMD FidelityFX with get-runtimes.ps1.
+start it downloads Microsoft's Direct3D 12 runtime and, for non-native profiles, AMD FidelityFX with get-runtimes.ps1.
 Then it starts the game.
+.PARAMETER Native
+1080p or 1200p. Series X, the title's 1/1 scale with TAA and no frame generation.
+Use -FrameRate 45 (default) or 60. This writes scaling_mode and taa to the data folder.
 .PARAMETER Handheld
 45 or 60. Series S at 1280x720 with FSR 3.1 and frame generation off.
 Explicit Console, Resolution and FrameRate arguments override these defaults.
@@ -28,6 +31,7 @@ and \cache, or the folders its launcher-config.json names. LARP_DATA_DIR and LAR
 param(
     [string]$Game,
     [ValidateSet('45', '60')] [string]$Handheld,
+    [ValidateSet('1080p', '1200p')] [string]$Native,
     [ValidateSet('series-x', 'series-s')] [string]$Console = 'series-x',
     [string]$Resolution,
     [ValidateRange(20, 240)] [int]$FrameRate = 60
@@ -36,12 +40,15 @@ $ErrorActionPreference = 'Stop'
 $here = $PSScriptRoot
 $exe = Join-Path $here 'vodka.exe'
 $portable = @{}
-if ($Handheld) {
-    . (Join-Path $here 'scripts\handheld.ps1')
-    $portable = Get-HandheldOptions $Handheld
-    if (-not $PSBoundParameters.ContainsKey('Console')) { $Console = 'series-s' }
-    if (-not $PSBoundParameters.ContainsKey('Resolution')) { $Resolution = '1280x720' }
-    if (-not $PSBoundParameters.ContainsKey('FrameRate')) { $FrameRate = [int]$Handheld }
+if ($Handheld -or $Native) {
+    $helper = Join-Path $here 'scripts\handheld.ps1'
+    if (-not (Test-Path -LiteralPath $helper -PathType Leaf)) { $helper = Join-Path $here 'handheld.ps1' }
+    . $helper
+    $profileOptions = Get-PortableLaunch $Handheld $Native $PSBoundParameters
+    $portable = $profileOptions.Options
+    $Resolution = $profileOptions.Resolution
+    $Console = $profileOptions.Console
+    $FrameRate = $profileOptions.Rate
 }
 if (-not (Test-Path -LiteralPath $exe)) { throw "vodka.exe is not beside this script ($here)." }
 
@@ -57,6 +64,7 @@ if (Test-Path -LiteralPath $Game -PathType Container) {
     $Game = Join-Path $Game $named.Groups[1].Value
 }
 if (-not (Test-Path -LiteralPath $Game -PathType Leaf)) { throw "No game at '$Game'. Give the folder that holds MicrosoftGame.config and the executable it names." }
+$Game = (Get-Item -LiteralPath $Game).FullName
 Set-Content -LiteralPath $note -Value $Game -Encoding utf8
 
 # A single .dxil is not a usable pack. Only missing or damaged files need a download.
@@ -64,10 +72,12 @@ Set-Content -LiteralPath $note -Value $Game -Encoding utf8
 
 $need = @()
 if (-not (Test-Path -LiteralPath (Join-Path $here 'D3D12\D3D12Core.dll'))) { $need += 'D3D12' }
-foreach ($dll in 'loader', 'upscaler', 'framegeneration') {
-    if (-not (Test-Path -LiteralPath (Join-Path $here "fsr\amd_fidelityfx_${dll}_dx12.dll") -PathType Leaf)) {
-        $need += 'FSR'
-        break
+if (-not $Native) {
+    foreach ($dll in 'loader', 'upscaler', 'framegeneration') {
+        if (-not (Test-Path -LiteralPath (Join-Path $here "fsr\amd_fidelityfx_${dll}_dx12.dll") -PathType Leaf)) {
+            $need += 'FSR'
+            break
+        }
     }
 }
 if ($need) {
@@ -99,10 +109,15 @@ try {
     foreach ($k in $portable.Keys) { [Environment]::SetEnvironmentVariable($k, $portable[$k], 'Process') }
     if (-not $env:LARP_FSR_PATH) { $env:LARP_FSR_PATH = Join-Path $here 'fsr' }
     if ($Resolution) { $env:LARP_RESOLUTION = $Resolution }
-    if ($Handheld -or $PSBoundParameters.ContainsKey('FrameRate') -or -not $env:LARP_FRAME_RATE) { $env:LARP_FRAME_RATE = "$FrameRate" }
+    if ($Native -or $Handheld -or $PSBoundParameters.ContainsKey('FrameRate') -or -not $env:LARP_FRAME_RATE) { $env:LARP_FRAME_RATE = "$FrameRate" }
     if (-not $env:LARP_DATA_DIR) { $env:LARP_DATA_DIR = $dataDir }
     if (-not $env:LARP_CACHE_DIR) { $env:LARP_CACHE_DIR = $cacheDir }
     New-Item -ItemType Directory -Force -Path $env:LARP_DATA_DIR, $env:LARP_CACHE_DIR | Out-Null
+    if ($Native) {
+        if (Get-Process -Name 'vodka', 'vodka-znver5' -ErrorAction SilentlyContinue) { throw 'Close the game before changing native settings.' }
+        Set-NativeTitleSettings $env:LARP_DATA_DIR
+        Write-Host "Requested $Resolution, title scale 1/1 with TAA, $FrameRate FPS cap."
+    }
     Write-Host "Saves and settings: $env:LARP_DATA_DIR"
     Write-Host 'Starting. The first start compiles shaders and pipelines: 10 to 25 minutes at the start screen.'
     Write-Host 'If the game closes during that first start, run this again: what was compiled is kept.'

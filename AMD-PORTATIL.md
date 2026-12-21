@@ -1,4 +1,4 @@
-# VODKA RDNA para ONEXFLY Apex
+# VODKA RDNA para ONEXFLY Apex a 1080p y 1200p
 
 Guía para Windows x64, Ryzen AI Max+ 395 y Radeon 8060S. Compilación experimental basada en [vodka-rdna 1.5.0-pre.2](https://github.com/VGLALALA/vodka-rdna/tree/d1d41b3c473be35acbacfb80e9831b65f4d375f6). **45 y 60 FPS son objetivos del limitador.** Falta medir la estabilidad en la consola con el juego. La tasa depende de la escena, la refrigeración, la potencia sostenida, el controlador y la presión de memoria.
 
@@ -6,39 +6,45 @@ Guía para Windows x64, Ryzen AI Max+ 395 y Radeon 8060S. Compilación experimen
 
 1. Extrae el ZIP de Windows completo en una carpeta nueva y escribible. Conserva la versión anterior y haz copia de los datos y ajustes antes de cambiar de versión. Las dos instalaciones pueden compartir la configuración en `%APPDATA%\app.vglalala.vodka-rdna` o usar la carpeta de datos del juego. En una instalación existente, comprueba las rutas en el launcher.
 2. Abre `vodka-launcher.exe`. Si pregunta qué núcleo utilizar, elige el `vodka.exe` incluido en esta misma carpeta. Elige la carpeta de tu copia del juego que contiene `MicrosoftGame.config`. Necesitarás acceso a Internet para los componentes que falten en la primera instalación. El paquete no contiene el juego. La interfaz requiere el [entorno de ejecución Microsoft Edge WebView2](https://developer.microsoft.com/microsoft-edge/webview2/). En el paquete compilado con LLVM MinGW, mantén la carpeta `webview2` que contiene el cargador del SDK de Microsoft junto a los ejecutables.
-3. En **Ajustes → Gráficos → Perfil gráfico** selecciona **Portátil 45**. Es el perfil inicial si se detecta una Radeon 8060S y no había una selección guardada. Si vienes de otra versión, vuelve al modo automático y elige el perfil explícitamente. Comprueba que no tengas variables personalizadas que fuercen otro escalador o la generación de fotogramas.
+3. En **Ajustes → Gráficos → Perfil gráfico** selecciona **1080p · 45 FPS**. En la tarjeta deben aparecer **Series X**, **1920×1080** y **TAA 1:1**. Es el perfil inicial si se detecta una Radeon 8060S y no había una selección guardada. Si vienes de otra versión, vuelve al modo automático y elige el perfil explícitamente. Comprueba que no tengas variables personalizadas que fuercen otro escalador o la generación de fotogramas.
 4. Deja que termine la preparación de shaders. Evita juzgar el rendimiento durante la compilación inicial. Si aún no hay lista de pipelines, juega una vez, cierra normalmente y vuelve a preparar los shaders. Conserva la caché entre pasadas con el mismo controlador.
 5. Regula la potencia con la utilidad de la Apex. Empieza por 40 W. Prueba después 55–65 W con alimentación y refrigeración adecuadas. Este launcher no cambia el TDP, el voltaje, las frecuencias, la BIOS, la reserva UMA ni los límites térmicos. Comprueba que la potencia elegida se mantiene durante la partida.
 
 El launcher gráfico conserva el requisito del proyecto de AMD Adrenalin 26.11.2 o posterior. Si Windows no comunica una versión reconocible, la interfaz puede bloquear el inicio. Comprueba el controlador compatible con tu equipo en el fabricante. El núcleo requiere Direct3D 12, Shader Model 6.6, mesh shaders y trazado de rayos por hardware. El proyecto de origen recomienda al menos 8 GB de memoria gráfica. En una APU, CPU y GPU comparten memoria y ancho de banda. No sumes la reserva UMA a la RAM física ni fijes presupuestos de VRAM sin observar el uso real.
 
-## Perfiles de prueba
+## Qué perfil elegir
 
-| Opción | Portátil 45 | Portátil 60 |
-|---|---|---|
-| Potencia inicial orientativa | 40 W | 55–65 W |
-| Límite y presupuesto por cuadro | 45 FPS · 22,22 ms | 60 FPS · 16,67 ms |
-| Perfil y salida | Series S · 1280 × 720 | Series S · 1280 × 720 |
-| FSR 3.1 | Equilibrado · 58 % por eje | Rendimiento · 50 % por eje |
-| Distancia de dibujado | 60 % | 50 % |
-| Peatones y tráfico | 50 % | 40 % |
-| Texturas | Dos niveles menos | Dos niveles menos |
-| Hilos de grabación de comandos del juego | 5 | 5 |
-| Generación de fotogramas, renderizado neuronal y reconstrucción de rayos | Desactivados | Desactivados |
+| Perfil | Salida solicitada | Tiempo por fotograma | Distancia de dibujado | Peatones y tráfico |
+|---|---|---|---|---|
+| **1080p · 45 FPS** | 1920 × 1080 | 22,22 ms | 60 % | 50 % |
+| 1080p · 60 FPS | 1920 × 1080 | 16,67 ms | 50 % | 40 % |
+| **1200p · 45 FPS** | 1920 × 1200 | 22,22 ms | 60 % | 50 % |
+| 1200p · 60 FPS | 1920 × 1200 | 16,67 ms | 50 % | 40 % |
 
-El coste visual de estas decisiones incluye menor nitidez, menos tráfico y aparición más cercana de objetos. La escala de FSR es la solicitada. El motor puede redondear las dimensiones internas. Se mantienen los límites automáticos del compilador AMD y los ajustes de mando, cámara y calibración. Desactiva temporalmente la interpolación del controlador, otros limitadores y las superposiciones de terceros durante las mediciones. Si se mantiene la fluidez, puedes probar 1600 × 900 con el mismo límite y comparar.
+Elige la resolución que Windows recomienda para tu pantalla. 1080p corresponde a 16:9 y 1200p a 16:10. Los cuatro perfiles piden un píxel interno por píxel de salida. Si el panel tiene otras dimensiones, el sistema puede volver a escalar la imagen para mostrarla. 1200p procesa un 11,1 % más de píxeles que 1080p. No se puede deducir la diferencia de FPS solo con ese porcentaje.
+
+Se usa el modo **Series X** del juego, con `upscaler=off`, `scaling_mode=1/1` y `taa=1`. TAA suaviza los bordes. Se desactivan la generación de fotogramas, el renderizado neuronal y la reconstrucción de rayos. Se mantienen cinco hilos de grabación de comandos, el trazado de rayos por hardware y las texturas dos niveles por debajo del ajuste original. Puede haber menos detalle en superficies, menos tráfico y objetos que aparecen más cerca. Los límites automáticos del compilador siguen activos si no hay una selección manual. Con los perfiles portátiles el launcher limita a ocho una selección superior de hilos de compilación.
+
+La ruta de FSR en Series S limita las peticiones de escala nativa a dos tercios por una comprobación interna del juego. En Series X esa ruta redondea las dimensiones a bloques de 16, por lo que 1080 líneas pueden quedar en 1072. El perfil 1:1 usa el control de escala del propio juego. La resolución efectiva del renderizado aún requiere verificación en el dispositivo.
+
+**Atención a 1200p.** El juego enumera 1080p entre sus modos originales. Para 1200p, el núcleo activa automáticamente el soporte 16:10 integrado de VI-Ultrawide. Deja apagado el interruptor de resolución automática ultrapanorámica. Si el ajuste de tamaño falla, el núcleo puede volver a 1920 × 1080. Busca `output 1920x1200 is not one of the title's sizes` en la salida o en el registro. Si aparece esa advertencia, usa 1080p y guarda el registro para revisar el motivo.
+
+Los perfiles anteriores **Portátil 45** y **Portátil 60** se mantienen como alternativa a 1280 × 720 con FSR 3.1. Una instalación con un perfil guardado conserva la elección. Desactiva temporalmente la interpolación del controlador, otros limitadores y las superposiciones de terceros cuando hagas las mediciones.
 
 ### PowerShell
 
-En la carpeta extraída y con los scripts permitidos por tu equipo, sustituye la ruta de ejemplo. `play.ps1` recuerda la ruta en `play.txt`. Los ajustes de entorno del perfil duran solo esa ejecución.
+En la carpeta extraída usa tu ruta del juego. `play.ps1` recuerda la ruta en `play.txt`. Con `-Native` el límite predeterminado es 45 FPS. Se rechazan combinaciones contradictorias con `-Handheld`, Series S u otro tamaño.
 
 ```powershell
-.\play.ps1 -Game 'D:\Juegos\MiCopia' -Handheld 45
-.\play.ps1 -Handheld 60
-.\play.ps1 -Handheld 45 -Resolution 1600x900
+.\play.ps1 -Game 'D:\Juegos\MiCopia' -Native 1080p
+.\play.ps1 -Native 1080p -FrameRate 60
+.\play.ps1 -Native 1200p -FrameRate 45
+.\play.ps1 -Native 1200p -FrameRate 60
 ```
 
-La ruta por PowerShell instala los shaders y los componentes de Direct3D y FSR que falten. La interfaz incluye además la comprobación de controlador y la preparación automática. Para una primera instalación usa la interfaz. Si una actualización del proyecto principal reemplaza los ejecutables, puede eliminar los perfiles de esta rama. Conserva el ZIP y usa el núcleo y la interfaz del mismo paquete.
+Cierra el juego antes de cambiar de perfil. Las variables del proceso solo duran esa ejecución. Dos parámetros se guardan en `7952987A\settings.ini` de la carpeta de datos porque el juego solo los lee de ese archivo. Son `scaling_mode` y `taa`. Si se modifica un archivo existente, el script conserva la primera versión en `settings.ini.before-native`. Para revertirlos, cierra el juego y recupera solo esas líneas de la copia. La interfaz escribe el perfil completo. El script de recorridos usa copias temporales de los datos.
+
+En modo nativo el script instala los shaders y Direct3D si faltan. Para una primera instalación usa la interfaz, que comprueba el controlador y prepara automáticamente la caché. Los ejecutables de esta compilación local carecen de firma digital. Una actualización de la distribución original puede reemplazar los perfiles. Conserva el ZIP y utiliza los dos ejecutables que vienen juntos.
 
 ## Cómo saber si mantiene el ritmo
 
@@ -46,19 +52,23 @@ Guarda en una zona exigente con tráfico y cierra el juego. Si solo usaste la in
 
 ```powershell
 .\test-route.ps1 -Pack D:\ApexPruebas -Scene ciudad -Freeze
-.\test-route.ps1 -Pack D:\ApexPruebas -Scene ciudad -Handheld 45 -Record
+.\test-route.ps1 -Pack D:\ApexPruebas -Scene ciudad -Native 1080p -Record
 ```
 
 Graba al menos dos minutos. En `D:\ApexPruebas\ciudad\route.txt`, añade la línea `w30 mark recorrido` en orden cronológico antes del primer evento posterior al segundo 30. Así se separan el arranque y el asentamiento del mundo de la parte comparable. Haz una pasada de calentamiento y tres medidas por combinación. Deja fija la potencia para comparar perfiles. Repite con otro límite de potencia y anota temperatura y vatios sostenidos.
 
 ```powershell
-.\test-route.ps1 -Pack D:\ApexPruebas -Scene ciudad -Handheld 45 -Runs 3
-.\test-route.ps1 -Pack D:\ApexPruebas -Scene ciudad -Handheld 60 -Runs 3
+.\test-route.ps1 -Pack D:\ApexPruebas -Scene ciudad -Native 1080p -FrameRate 45 -Runs 3
+.\test-route.ps1 -Pack D:\ApexPruebas -Scene ciudad -Native 1080p -FrameRate 60 -Runs 3
 ```
+
+Para probar 1200p sustituye `-Native 1080p` por `-Native 1200p`. Al cambiar de 45 a 60 también cambia el detalle de la escena. Para aislar la potencia, compara siempre el mismo perfil. Si `scene.ini` fuerza otra resolución u otro límite, quita esa opción del archivo antes de volver a probar.
 
 En `D:\ApexPruebas\results\<fecha-hora>\summary.csv` compara solo **recorrido** de pasadas completas. `AvgFps` es la media. `P99Ms` indica el tiempo que no supera el 99 % de los fotogramas. `Low1Fps` y `Low01Fps` son los recíprocos de P99 y P99,9. `Over45Pct` y `Over60Pct` cuentan qué porcentaje excedió 22 222 y 16 667 microsegundos. Son umbrales estrictos, sensibles a pequeñas desviaciones del limitador. `Over50ms` cuenta pausas de más de 50 ms y `LongestMs` es el peor intervalo. Los registros miden intervalos entre presentaciones, no latencia del panel.
 
-Si 60 presenta pausas repetidas o P99 supera con claridad 22,22 ms, usa 45. Si ambos perfiles caen por debajo de 45, repite el mismo tramo a menor resolución. Si mejora poco, revisa las alertas de memoria, compilación, temperatura y CPU antes de reducir más la calidad. Un P99 cercano al objetivo no garantiza que todos los fotogramas lo cumplan.
+El informe `compare.txt` solo promedia ejecuciones con `Result=done`. En el CSV, `NativeSettingsRead=True` confirma que el núcleo registró la escala 1/1, TAA, el escalador desactivado, la generación desactivada y la salida solicitada. Es una lectura de configuración. No mide el tamaño del búfer de la GPU. `Fallback=True` identifica el aviso de cambio de resolución. Las ejecuciones interrumpidas, sin tiempos, con registro de fallo, con cambio de resolución o sin confirmación de los ajustes nativos se conservan en el CSV y se excluyen del promedio. Si falta la confirmación, revisa `stdout.txt` y `log.txt` en la misma carpeta de la prueba.
+
+Si 60 presenta pausas repetidas o P99 supera con claridad 22,22 ms, usa 45. Si 1200p cae por debajo de 45, repite a 1080p con el mismo límite de potencia. Si mejora poco, revisa las alertas de memoria, compilación, temperatura y CPU antes de reducir más la calidad. Un P99 cercano al objetivo no garantiza que todos los fotogramas lo cumplan.
 
 Para analizar una captura existente sin abrir el juego, pasa su ruta al analizador.
 
@@ -67,6 +77,12 @@ Para analizar una captura existente sin abrir el juego, pasa su ruta al analizad
 ```
 
 Para comparar con el temporizador anterior en la misma escena, añade `LARP_FRAME_WAITABLE_TIMER=0` en `ciudad\scene.ini`, repite la medición y retira la línea. Si el temporizador de Windows no está disponible se usa automáticamente la espera anterior.
+
+## Si el juego se cierra
+
+1. Guarda los archivos de `logs` junto al launcher y el registro `crashes.log` si existe. En una ruta de prueba revisa también `summary.txt` y los dos archivos de salida. Evita compartir partidas o rutas personales.
+2. Si el proceso termina con los códigos DXGI `0x887A0005`, `0x887A0006`, `0x887A0007` o `0x887A0020`, la interfaz intenta un arranque de recuperación al siguiente inicio. Desactiva la generación y Anti-Lag y habilita el diagnóstico automático si no había otra selección. En estos perfiles ya están desactivados ambos efectos.
+3. Si la preparación se interrumpió, deja que el launcher vuelva a comprobar la caché. Examina la cabecera, los extremos del índice y una entrada reciente. No valida toda la caché en cada inicio. Una muestra inválida vuelve a habilitar la preparación sin borrar la carpeta desde el launcher. Si un fallo se repite en la misma escena, conserva los registros y evita repetir lanzamientos indefinidamente.
 
 ## Diagnóstico y fuentes
 

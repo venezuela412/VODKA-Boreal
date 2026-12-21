@@ -38,6 +38,9 @@ Seconds a run may take, start included, before it is closed. Default 1800 (the f
 compiles for a long time).
 .PARAMETER Analyze
 Read a saved frametimes.txt and return one timing report per marked segment. No launch or game files needed.
+.PARAMETER Native
+1080p or 1200p. Series X, the title's 1/1 scale with TAA and no frame generation.
+Use -FrameRate 45 (default) or 60. This writes scaling_mode and taa to the data folder.
 .PARAMETER Handheld
 45 or 60. Series S at 1280x720 with FSR 3.1 and frame generation off.
 Explicit Console, Resolution and FrameRate arguments override these defaults.
@@ -61,6 +64,7 @@ param(
     [ValidateRange(60, 86400)] [int]$TimeLimit = 1800,
     [string]$Game,
     [ValidateSet('45', '60')] [string]$Handheld,
+    [ValidateSet('1080p', '1200p')] [string]$Native,
     [ValidateSet('series-x', 'series-s')] [string]$Console = 'series-x',
     [string]$Resolution,
     [ValidateRange(20, 240)] [int]$FrameRate = 60
@@ -69,12 +73,15 @@ $ErrorActionPreference = 'Stop'
 $here = $PSScriptRoot
 $exe = Join-Path $here 'vodka.exe'
 $portable = @{}
-if ($Handheld) {
-    . (Join-Path $here 'scripts\handheld.ps1')
-    $portable = Get-HandheldOptions $Handheld
-    if (-not $PSBoundParameters.ContainsKey('Console')) { $Console = 'series-s' }
-    if (-not $PSBoundParameters.ContainsKey('Resolution')) { $Resolution = '1280x720' }
-    if (-not $PSBoundParameters.ContainsKey('FrameRate')) { $FrameRate = [int]$Handheld }
+if ($Handheld -or $Native) {
+    $helper = Join-Path $here 'scripts\handheld.ps1'
+    if (-not (Test-Path -LiteralPath $helper -PathType Leaf)) { $helper = Join-Path $here 'handheld.ps1' }
+    . $helper
+    $profileOptions = Get-PortableLaunch $Handheld $Native $PSBoundParameters
+    $portable = $profileOptions.Options
+    $Resolution = $profileOptions.Resolution
+    $Console = $profileOptions.Console
+    $FrameRate = $profileOptions.Rate
 }
 
 # --- Paths shared with play.ps1 -------------------------------------------------------------
@@ -91,7 +98,7 @@ function Resolve-Game([string]$given) {
         $given = Join-Path $given $named.Groups[1].Value
     }
     if (-not (Test-Path -LiteralPath $given -PathType Leaf)) { throw "No game at '$given'." }
-    $given
+    (Get-Item -LiteralPath $given).FullName
 }
 
 # The launcher's data and cache folders, as play.ps1 finds them.
@@ -108,12 +115,21 @@ function Get-LauncherFolders([string]$gameExe) {
     $gameData = Join-Path (Split-Path -LiteralPath $gameExe) 'data'
     $data = if ($paths -and $paths.dataDir) { $paths.dataDir } elseif (Test-Path -LiteralPath $gameData -PathType Container) { $gameData } else { Join-Path $base 'data' }
     $cache = if ($paths -and $paths.cacheDir) { $paths.cacheDir } else { Join-Path $base 'cache' }
+    if ($env:LARP_DATA_DIR) { $data = $env:LARP_DATA_DIR }
+    if ($env:LARP_CACHE_DIR) { $cache = $env:LARP_CACHE_DIR }
     [pscustomobject]@{ Data = $data; Cache = $cache }
 }
 
 # A copy of a data folder without what is not save or setting: the pass recorder's recordings
 # (record-toggle-*, up to a GiB each) and old crash logs.
 function Copy-DataFolder([string]$from, [string]$to) {
+    $sep = [IO.Path]::DirectorySeparatorChar
+    $srcPath = [IO.Path]::GetFullPath($from).TrimEnd($sep) + $sep
+    $dstPath = [IO.Path]::GetFullPath($to).TrimEnd($sep) + $sep
+    if ($srcPath.StartsWith($dstPath, [StringComparison]::OrdinalIgnoreCase) -or
+        $dstPath.StartsWith($srcPath, [StringComparison]::OrdinalIgnoreCase)) {
+        throw 'Keep the route pack and the live data folder separate.'
+    }
     if (Test-Path -LiteralPath $to) { Remove-Item -LiteralPath $to -Recurse -Force }
     New-Item -ItemType Directory -Force -Path $to | Out-Null
     foreach ($item in Get-ChildItem -LiteralPath $from -Force) {
@@ -214,6 +230,15 @@ function Read-SceneEnv([string]$dir) {
 function Join-Vars($base, $scene, $run) {
     $all = [ordered]@{}
     foreach ($table in @($base, $scene, $run)) { foreach ($e in $table.GetEnumerator()) { $all[$e.Key] = $e.Value } }
+    if ($Native) {
+        # A stale scene.ini must not silently change the tested resolution or cap.
+        foreach ($k in $base.Keys) {
+            if ($scene.Contains($k) -and $scene[$k] -ne $base[$k]) {
+                throw "scene.ini setting $k conflicts with -Native."
+            }
+        }
+        Set-NativeTitleSettings $run.LARP_DATA_DIR
+    }
     $all
 }
 
@@ -240,16 +265,25 @@ function Invoke-Game([string]$gameExe, [string]$out, [int]$limit, [bool]$waitFor
     $started = Get-Date
     $done = Join-Path $out 'done'
     while ($true) {
-        if ($p.HasExited) { return "exited ($($p.ExitCode))" }
+        if ($p.HasExited) {
+            $p.WaitForExit()
+            if ($p.ExitCode -eq 0 -and $waitForDone -and (Test-Path -LiteralPath $done)) { return 'done' }
+            return "exited ($($p.ExitCode))"
+        }
         if ($waitForDone -and (Test-Path -LiteralPath $done)) {
             Start-Sleep -Seconds 3
-            if (-not $p.HasExited) { Stop-Process -Id $p.Id -Force -ErrorAction SilentlyContinue }
-            $p.WaitForExit(15000) | Out-Null
+            if ($p.HasExited) {
+                $p.WaitForExit()
+                if ($p.ExitCode -ne 0) { return "exited ($($p.ExitCode))" }
+            } else {
+                Stop-Process -Id $p.Id -Force -ErrorAction SilentlyContinue
+                if (-not $p.WaitForExit(15000)) { throw 'Game still running after the route ended.' }
+            }
             return 'done'
         }
         if (((Get-Date) - $started).TotalSeconds -gt $limit) {
             Stop-Process -Id $p.Id -Force -ErrorAction SilentlyContinue
-            $p.WaitForExit(15000) | Out-Null
+            if (-not $p.WaitForExit(15000)) { throw 'Game still running after timeout.' }
             return 'timeout'
         }
         Start-Sleep -Milliseconds 500
@@ -260,10 +294,16 @@ function Invoke-Game([string]$gameExe, [string]$out, [int]$limit, [bool]$waitFor
 
 if ($Analyze) {
     if (-not (Test-Path -LiteralPath $Analyze -PathType Leaf)) { throw "Missing frame-time file '$Analyze'." }
-    $segments = @(Read-Segments $Analyze)
+    $segments = @(Read-Segments (Get-Item -LiteralPath $Analyze).FullName)
     if (-not $segments.Count) { throw 'No positive frame times were recorded.' }
     $segments | ForEach-Object { Measure-Segment $_ }
     return
+}
+$Pack = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($Pack)
+foreach ($name in $Scene) {
+    if (-not $name.Trim() -or $name -in '.', '..', 'results' -or $name -match '[\\/:]') {
+        throw 'Use a single folder name for each scene.'
+    }
 }
 if ($Record -and $Freeze) { throw 'Give -Record or -Freeze, not both.' }
 if (($Record -or $Freeze) -and ($Scene.Count -ne 1 -or $Scene[0] -eq 'all')) { throw '-Record and -Freeze take one -Scene name.' }
@@ -293,14 +333,14 @@ $base = [ordered]@{
 }
 foreach ($k in $portable.Keys) { $base[$k] = $portable[$k] }
 if ($Resolution) { $base['LARP_RESOLUTION'] = $Resolution }
-$work = Join-Path ([System.IO.Path]::GetTempPath()) 'vodka-test-route'
+$work = Join-Path ([System.IO.Path]::GetTempPath()) ("vodka-test-route-" + [guid]::NewGuid().ToString('N'))
 
 if ($Record) {
     $dir = Join-Path $Pack $Scene[0]
     if (-not (Test-Path -LiteralPath (Join-Path $dir 'data') -PathType Container)) { throw "Scene '$($Scene[0])' has no data\ yet: save at the start spot, close the game, then -Freeze." }
-    $route = Join-Path $dir 'route.txt'
-    if (Test-Path -LiteralPath $route) { Copy-Item -LiteralPath $route -Destination "$route.bak" -Force }
+    $destination = Join-Path $dir 'route.txt'
     $out = Join-Path $work 'record'
+    $route = Join-Path $out 'route.txt'
     if (Test-Path -LiteralPath $out) { Remove-Item -LiteralPath $out -Recurse -Force }
     New-Item -ItemType Directory -Force -Path $out | Out-Null
     $start = Join-Path $out 'start.txt'
@@ -314,6 +354,9 @@ if ($Record) {
     Write-Host "Recording '$($Scene[0])'. The start screen is passed for you; play the route with a controller, then quit the game."
     $saved = Set-Env $vars
     try { $how = Invoke-Game $gameExe $out 86400 $false } finally { Restore-Env $saved }
+    if ($how -ne 'exited (0)' -or -not (Test-Path -LiteralPath $route -PathType Leaf) -or (Get-Item -LiteralPath $route).Length -eq 0) {
+        throw "Recording failed ($how). See $out"
+    }
     # The recording ends with `done` a moment after its last step.
     $last = 0.0
     foreach ($line in Get-Content -LiteralPath $route) {
@@ -321,8 +364,11 @@ if ($Record) {
         if ($m.Success) { $last = [math]::Max($last, [double]::Parse($m.Groups[1].Value, [cultureinfo]::InvariantCulture)) }
     }
     Add-Content -LiteralPath $route -Value ('w{0} done' -f ([math]::Round($last + 2, 3)).ToString([cultureinfo]::InvariantCulture)) -Encoding ascii
-    Write-Host "Recorded to $route ($how). Add 'w<seconds> mark <label>' and 'w<seconds> shot <name>' lines where you want segments and screenshots."
+    if (Test-Path -LiteralPath $destination) { Copy-Item -LiteralPath $destination -Destination "$destination.bak" -Force }
+    Copy-Item -LiteralPath $route -Destination $destination -Force
+    Write-Host "Recorded to $destination ($how). Add 'w<seconds> mark <label>' and 'w<seconds> shot <name>' lines where you want segments and screenshots."
     Remove-Item -LiteralPath $out -Recurse -Force -ErrorAction SilentlyContinue
+    if (-not (Get-ChildItem -LiteralPath $work -Force)) { [IO.Directory]::Delete($work) }
     exit 0
 }
 
@@ -330,7 +376,7 @@ $scenes = @(Get-Scenes)
 $results = Join-Path $Pack 'results'
 $previous = Get-ChildItem -LiteralPath $results -Directory -ErrorAction SilentlyContinue |
     Where-Object { Test-Path -LiteralPath (Join-Path $_.FullName 'summary.csv') } | Sort-Object Name | Select-Object -Last 1
-$batch = Join-Path $results (Get-Date -Format 'yyyyMMdd-HHmmss')
+$batch = Join-Path $results (Get-Date -Format 'yyyyMMdd-HHmmss-fff')
 New-Item -ItemType Directory -Force -Path $batch | Out-Null
 $rows = [System.Collections.Generic.List[object]]::new()
 
@@ -358,11 +404,40 @@ foreach ($name in $scenes) {
         Remove-Item -LiteralPath $data -Recurse -Force -ErrorAction SilentlyContinue
         Remove-Item -LiteralPath (Join-Path $out 'done') -ErrorAction SilentlyContinue
         $measured = @(Read-Segments (Join-Path $out 'frametimes.txt') | ForEach-Object { Measure-Segment $_ })
+        # Confirm what the runtime parsed, even if the script was pointed at
+        # a different title data directory. This is not a GPU buffer readback.
+        $fallback = $false
+        $nativeRead = $null
+        if ($Native) {
+            $ratioRead = $false
+            $outputRead = $false
+            foreach ($file in 'stdout.txt', 'log.txt') {
+                $path = Join-Path $out $file
+                if (-not (Test-Path -LiteralPath $path -PathType Leaf)) { continue }
+                foreach ($line in [IO.File]::ReadLines($path)) {
+                    if ($line.Contains('output 1920x1200 is not one of the title')) { $fallback = $true }
+                    if ($line.Contains('settings.ini:') -and $line.Contains('scaling_mode=1/1') -and
+                        $line.Contains('taa=1') -and $line.Contains('upscaler=off') -and $line.Contains('frame_generation=off')) {
+                        $ratioRead = $true
+                    }
+                    if ($line.Contains("output size this run: $Resolution from ")) { $outputRead = $true }
+                }
+            }
+            $nativeRead = $ratioRead -and $outputRead
+        }
+        if ($how -eq 'done') {
+            if ((Get-Item -LiteralPath (Join-Path $out 'crashes.log') -ErrorAction SilentlyContinue).Length -gt 0) { $how = 'crash log' }
+            elseif ($fallback) { $how = 'resolution fallback' }
+            elseif (-not $measured.Count) { $how = 'no frame times' }
+            elseif ($Native -and -not $nativeRead) { $how = 'native settings unconfirmed' }
+        }
         $lines = @("scene $name, run ${run}: $how", ($measured | Format-Table -AutoSize | Out-String -Width 200).TrimEnd())
         Set-Content -LiteralPath (Join-Path $out 'summary.txt') -Value $lines -Encoding utf8
+        # Retain failures without manufacturing a zero-FPS measurement.
+        if (-not $measured.Count) { $measured = @([pscustomobject]@{ Frames = 0 }) }
         foreach ($m in $measured) {
             $rows.Add([pscustomobject]@{
-                    Scene = $name; Run = $run; Result = $how; Handheld = $Handheld
+                    Scene = $name; Run = $run; Result = $how; Handheld = $Handheld; Native = $Native; NativeSettingsRead = $nativeRead; Fallback = $fallback
                     Cap = $vars.LARP_FRAME_RATE; Output = $vars.LARP_RESOLUTION; Console = $Console
                     P99Ms = $m.P99Ms; Over45Pct = $m.Over45Pct; Over60Pct = $m.Over60Pct; Over50ms = $m.Over50ms
                     Segment = $m.Segment; Frames = $m.Frames
@@ -374,6 +449,9 @@ foreach ($name in $scenes) {
     }
 }
 
+if (Test-Path -LiteralPath $work -PathType Container) {
+    if (-not (Get-ChildItem -LiteralPath $work -Force)) { [IO.Directory]::Delete($work) }
+}
 $csv = Join-Path $batch 'summary.csv'
 # Windows PowerShell 5.1 writes a type line without -NoTypeInformation; 7 warns that it is obsolete.
 $noType = if ($PSVersionTable.PSVersion.Major -lt 6) { @{ NoTypeInformation = $true } } else { @{} }
@@ -383,6 +461,7 @@ $rows | Export-Csv -LiteralPath $csv -Encoding utf8 @noType
 function Get-Means($table) {
     $groups = [ordered]@{}
     foreach ($r in $table) {
+        if ($r.Result -ne 'done' -or [int]$r.Frames -le 0) { continue }
         $key = "$($r.Scene)|$($r.Segment)"
         if (-not $groups.Contains($key)) { $groups[$key] = [System.Collections.Generic.List[object]]::new() }
         $groups[$key].Add($r)
@@ -391,6 +470,7 @@ function Get-Means($table) {
         $g = $groups[$key]
         [pscustomobject]@{
             Key       = $key; Scene = $g[0].Scene; Segment = $g[0].Segment
+            Profile   = "$($g[0].Output) / $($g[0].Cap)"
             AvgFps    = [math]::Round(($g | ForEach-Object { [double]$_.AvgFps } | Measure-Object -Average).Average, 1)
             Low1Fps   = [math]::Round(($g | ForEach-Object { [double]$_.Low1Fps } | Measure-Object -Average).Average, 1)
             LongestMs = ($g | ForEach-Object { [double]$_.LongestMs } | Measure-Object -Maximum).Maximum
@@ -405,6 +485,8 @@ $compare = $now | ForEach-Object {
     [pscustomobject]@{
         Scene         = $_.Scene
         Segment       = $_.Segment
+        Profile       = $_.Profile
+        ProfileBefore = if ($b) { $b.Profile } else { '' }
         AvgFps        = $_.AvgFps
         AvgBefore     = if ($b) { $b.AvgFps } else { '' }
         Low1Fps       = $_.Low1Fps
@@ -414,7 +496,8 @@ $compare = $now | ForEach-Object {
     }
 }
 $title = if ($previous) { "This batch ($(Split-Path -Leaf $batch)) and the one before ($($previous.Name)):" } else { "This batch ($(Split-Path -Leaf $batch)); no earlier batch to compare with:" }
-$text = @($title, ($compare | Format-Table -AutoSize | Out-String -Width 200).TrimEnd())
+$excluded = @($rows | Where-Object { $_.Result -ne 'done' } | Group-Object Scene, Run).Count
+$text = @($title, "Excluded incomplete or invalid runs: $excluded", ($compare | Format-Table -AutoSize | Out-String -Width 200).TrimEnd())
 Set-Content -LiteralPath (Join-Path $batch 'compare.txt') -Value $text -Encoding utf8
 $text | Write-Host
 Write-Host "Results: $batch"
