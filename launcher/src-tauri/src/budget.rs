@@ -290,7 +290,7 @@ mod tests {
         config.launch.console = "series-x".into();
         for (width, height, clamped) in [
             (1920, 1200, "1920x1200"),
-            (3840, 1600, "3840x1600"),
+            (3840, 1600, "3440x1440"),
             (5120, 2160, "3840x2160"),
         ] {
             (hw.display_width, hw.display_height) = (Some(width), Some(height));

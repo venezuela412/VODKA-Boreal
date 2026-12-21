@@ -931,7 +931,7 @@ mod tests {
         let mut config: Config =
             serde_json::from_str(r#"{"launch": {"lazyPipelines": true}}"#).unwrap();
         assert_eq!(config.launch.prepare_mode, "full");
-        for mode in ["fast", "balanced", "full"] {
+        for mode in ["fast", "full"] {
             config.launch.prepare_mode = mode.into();
             config.validate().unwrap();
             let saved = serde_json::to_value(&config).unwrap();
@@ -942,6 +942,16 @@ mod tests {
         }
         config.launch.prepare_mode = "unsupported".into();
         assert!(config.validate().is_err());
+        // This fork migrates an older balanced configuration to full.
+        let dir = tempfile::tempdir().unwrap();
+        let file = dir.path().join("launcher-config.json");
+        config.launch.prepare_mode = "balanced".into();
+        assert!(config.validate().is_err());
+        fs::write(file, serde_json::to_vec(&config).unwrap()).unwrap();
+        let migrated = Config::load(dir.path()).unwrap();
+        assert_eq!(migrated.launch.prepare_mode, "full");
+        assert!(migrated.launch.lazy_pipelines);
+        assert_eq!(Config::read_saved(dir.path()).unwrap(), Some(migrated));
     }
 
     #[test]

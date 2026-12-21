@@ -312,6 +312,10 @@ pub(crate) fn default_resolution(console: &str, display: Option<(u32, u32)>) -> 
         .unwrap()
         .choices
         .iter()
+        // Match resolutionChoices in controls.ts. These extra widescreen
+        // modes are offered explicitly, or selected by the Ultrawide toggle.
+        // Auto must budget and launch the same mode the user saw.
+        .filter(|choice| !matches!(choice.text, "5120x1440" | "3840x1600" | "2560x1080"))
         .filter_map(|choice| {
             let (w, h) = choice.text.split_once('x')?;
             let (w, h) = (w.parse::<u32>().ok()?, h.parse::<u32>().ok()?);
@@ -369,11 +373,11 @@ fn auto_ultrawide_output_is_the_display_size() {
         }
     }
     for (display, s, x) in [
-        // These modes are now explicitly supported by the resolution table.
         ((1920, 1200), "1920x1200", "1920x1200"),
-        ((3840, 1600), "2560x1440", "3840x1600"),
+        ((3840, 1600), "2560x1440", "3440x1440"),
         ((5120, 2160), "2560x1440", "3840x2160"),
-        ((2560, 1080), "2560x1080", "2560x1080"),
+        ((5120, 1440), "2560x1440", "3440x1440"),
+        ((2560, 1080), "1920x1080", "1920x1080"),
     ] {
         assert_eq!(auto_output("series-s", false, Some(display)), s);
         assert_eq!(auto_output("series-x", false, Some(display)), x);
@@ -442,6 +446,14 @@ mod tests {
         });
         let old: Hardware = serde_json::from_value(json.clone()).unwrap();
         assert!(old.driver_version.is_none());
+        // An older payload has no flattened RDNA facts. The UI now
+        // receives the full set of defaults even on non-AMD machines.
+        assert!(old.rdna.default_preset.is_none());
+        assert_eq!(old.rdna.max_preset, "low");
+        let facts = serde_json::to_value(RdnaFacts::default()).unwrap();
+        json.as_object_mut()
+            .unwrap()
+            .extend(facts.as_object().unwrap().clone());
         assert_eq!(serde_json::to_value(old).unwrap(), json);
 
         json["driverVersion"] = "32.0.15.7242 (NVIDIA 572.42)".into();
@@ -451,6 +463,15 @@ mod tests {
         ]);
         let current: Hardware = serde_json::from_value(json.clone()).unwrap();
         assert_eq!(serde_json::to_value(current).unwrap(), json);
+
+        json["vendorId"] = 0x1002.into();
+        json["gpu"] = "AMD Radeon 8060S Graphics".into();
+        json["arch"] = "unknown".into();
+        json["defaultPreset"] = "native-1080p-45".into();
+        json["amdDriver"] = MIN_AMD_DRIVER_STR.into();
+        let apu: Hardware = serde_json::from_value(json.clone()).unwrap();
+        assert_eq!(apu.rdna.default_preset.as_deref(), Some("native-1080p-45"));
+        assert_eq!(serde_json::to_value(apu).unwrap(), json);
     }
 
     #[test]
