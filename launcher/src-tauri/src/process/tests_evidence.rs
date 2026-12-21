@@ -220,6 +220,7 @@ fn startup_recovery_is_separate_from_the_original_process_message() {
             done: None,
             total: None,
             startup_error: error,
+            capture: None,
             crash: None,
         })
         .unwrap();

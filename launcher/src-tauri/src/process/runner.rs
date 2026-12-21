@@ -294,6 +294,7 @@ impl Status {
             failed: false,
             cancelled: false,
             startup_error: None,
+            capture: None,
             crash: None,
         }
     }
@@ -360,7 +361,10 @@ impl Runner {
         kind: Kind,
         changes: Values,
         quick_play: bool,
+        capture: Option<CaptureRequest>,
     ) -> Result<()> {
+        ensure!(capture.is_none() || (kind == Kind::Play && !quick_play && !crate::platform::WRAPPED),
+            "Recording requires a Windows Play session");
         let operation = self.reserve(kind)?;
         config.validate()?;
         crate::platform::ready(base)?;
@@ -406,19 +410,35 @@ impl Runner {
         }
         let logs = base.join("logs");
         let safe_marker = base.join(SAFE_START_MARKER);
+        fs::create_dir_all(&logs)?;
+        first.env("LARP_CRASH_DUMP_DIR", &logs);
+        let log = open_launcher_log(&logs)?;
+        let mut status = Status::starting(kind);
+        let mut recording = capture.map(|req| {
+            let es = req.spanish;
+            recording::Recording::begin(req, &config, &hardware).context(if es {
+                "No se pudo crear el informe. Elige otra carpeta de informes con permiso de escritura."
+            } else {
+                "Could not start recording. Select a writable report folder."
+            })
+        }).transpose()?;
         let safe_start = kind == Kind::Play && take_safe_start(&safe_marker);
         if safe_start {
             apply_safe_start(&mut first);
         }
-        fs::create_dir_all(&logs)?;
-        first.env("LARP_CRASH_DUMP_DIR", &logs);
-        let log = open_launcher_log(&logs)?;
+        if let Some(session) = &mut recording {
+            status.capture = Some(recording::Receipt::default());
+            session.configure(&mut first, safe_start);
+        } else {
+            first.env_remove(larp_core::capture::ENABLE);
+        }
         let mut output = Output {
             installation,
             app,
             log,
+            recording,
             history: self.history.clone(),
-            status: Status::starting(kind),
+            status,
         };
         let runner = self.clone();
         output.message(format!("Starting {}", kind.label()));
@@ -540,6 +560,7 @@ impl Runner {
             // A signal delivery or wait error is a failure even after Stop.
             output.status.cancelled =
                 cancelled && result.as_ref().err().is_none_or(|e| e.is::<Cancelled>());
+            let exit_code = result.as_ref().ok().and_then(|report| report.exit.code());
             let message = if output.status.cancelled {
                 if kind == Kind::Play {
                     "Game stopped".into()
@@ -641,6 +662,13 @@ impl Runner {
             } else {
                 message
             };
+            if let Some(session) = output.recording.take() {
+                output.message("Saving performance report");
+                output.status.capture = Some(session.finish(
+                    exit_code, output.status.cancelled, output.status.failed,
+                    output.status.crash.as_ref().map(|crash| crash.id),
+                ));
+            }
             output.note(&message);
             operation.finish(output.status, message, |status| {
                 let _ = output.app.emit("process-status", status);
@@ -866,9 +894,17 @@ impl Runner {
                     Err(mpsc::TryRecvError::Empty) => break,
                 }
             }
+            // Capture rows are private IPC. Never send them through the
+            // WebView or the historical launcher log on the frame path.
+            if output.status.kind == Kind::Play && let Some(session) = &mut output.recording {
+                lines.retain(|line| line.source != "stderr" || !session.consume(&line.text));
+            }
             let mut update = None;
             for line in &lines {
                 let lower = line.text.to_ascii_lowercase();
+                if output.status.kind == Kind::Play && let Some(session) = &mut output.recording {
+                    session.observe(&lower);
+                }
                 if crate::platform::WRAPPED
                     && !guest_started
                     && output.status.kind == Kind::Play

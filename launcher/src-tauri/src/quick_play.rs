@@ -131,6 +131,7 @@ fn play_saved(app: &AppHandle) -> Reply<()> {
         None,
         Kind::Play,
         Values::new(),
+        None,
     )
 }
 

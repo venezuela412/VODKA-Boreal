@@ -554,9 +554,10 @@ async fn start_process(
     config: Config,
     kind: process::Kind,
     changes: Values,
+    capture: Option<process::CaptureRequest>,
 ) -> Reply<()> {
     let state = state.inner().clone();
-    async_runtime::spawn_blocking(move || launch_process(app, &state, Some(config), kind, changes))
+    async_runtime::spawn_blocking(move || launch_process(app, &state, Some(config), kind, changes, capture))
         .await
         .map_err(|e| e.to_string())?
 }
@@ -567,13 +568,14 @@ fn launch_process(
     config: Option<Config>,
     kind: process::Kind,
     changes: Values,
+    capture: Option<process::CaptureRequest>,
 ) -> Reply<()> {
     let quick_play = config.is_none();
     guarded_start(state, config, |config| {
         reply(
             state
                 .runner
-                .start(app, &state.base, config, kind, changes, quick_play),
+                .start(app, &state.base, config, kind, changes, quick_play, capture),
         )
     })
 }

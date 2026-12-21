@@ -560,6 +560,7 @@ fn process_status_and_batched_log_payloads() {
         failed: false,
         cancelled: false,
         startup_error: None,
+        capture: None,
         crash: None,
     };
     assert_eq!(

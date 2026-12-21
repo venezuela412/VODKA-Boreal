@@ -13,6 +13,8 @@ use serde::{Deserialize, Serialize};
 use tauri::{AppHandle, Emitter, Manager};
 
 pub(crate) mod crash;
+mod recording;
+pub(crate) use recording::Request as CaptureRequest;
 
 use crate::{
     config::{self, Config, PlayStationInput},
@@ -78,6 +80,8 @@ struct Status {
     cancelled: bool,
     startup_error: Option<StartupError>,
     crash: Option<crash::Crash>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    capture: Option<recording::Receipt>,
 }
 
 #[derive(Serialize, Clone)]
