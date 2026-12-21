@@ -1946,6 +1946,11 @@ mod dred_gate_tests {
 
 static HOST: OnceLock<Option<Host>> = OnceLock::new();
 
+/// Observers must never start D3D12 or wait on the title's device creation.
+pub(crate) fn existing_host() -> Option<&'static Host> {
+    HOST.get().and_then(Option::as_ref)
+}
+
 /// The host GPU, created on first use; `None` without one (a run then
 /// behaves as before: nothing executes).
 pub(crate) fn host() -> Option<&'static Host> {
