@@ -120,3 +120,10 @@ try {
         $summary.LowestLoggedPercent -ne 65) { throw 'Log wait signals or population changes are wrong.' }
 } finally { [IO.File]::Delete($sample) }
 Write-Host 'Hitch log and population checks passed.'
+
+foreach ($extra in @(@{}, @{ Native = '1080p'; StaticProfile = $true }, @{ Fsr = '4'; Record = $true }, @{ Native = '1200p'; Freeze = $true })) {
+    $rejected = $false
+    try { & $route -Pack 'unused' -Population Fixed @extra } catch { $rejected = $_.Exception.Message -like 'Population comparison requires*' }
+    if (-not $rejected) { throw 'Inconsistent population comparison options accepted.' }
+}
+'Population comparison option checks passed.'

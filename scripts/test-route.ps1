@@ -41,6 +41,9 @@ Read a saved frametimes.txt and return one timing report per marked segment. No 
 .PARAMETER AnalyzeLog
 Read an exported text log without running the game. Count overlapping wait signals
 and population changes across the whole file, including loading and menus.
+.PARAMETER Population
+Fixed or Adaptive. Compare population scaling with the same two background
+pipeline workers on both runs. Requires -Native or -Fsr, without -StaticProfile.
 .PARAMETER StaticProfile
 Disable adaptive population and the handheld background compilation cap for A/B runs.
 .PARAMETER Fsr
@@ -73,6 +76,7 @@ param(
     [switch]$Record,
     [switch]$Freeze,
     [switch]$StaticProfile,
+    [Parameter(ParameterSetName = 'Run')] [ValidateSet('Fixed','Adaptive')] [string]$Population,
     [ValidateRange(60, 86400)] [int]$TimeLimit = 1800,
     [string]$Game,
     [ValidateSet('45', '60')] [string]$Handheld,
@@ -90,6 +94,9 @@ $exe = Join-Path $here 'vodka.exe'
 $portable = @{}
 if (-not $Fsr -and ($PSBoundParameters.ContainsKey('FsrMode') -or $PSBoundParameters.ContainsKey('TextureDrop'))) {
     throw 'Specify -Fsr 3.1 or -Fsr 4 for this benchmark.'
+}
+if ($Population -and ($StaticProfile -or $Freeze -or $Record -or (-not $Native -and -not $Fsr))) {
+    throw 'Population comparison requires a replay with -Native or -Fsr. Omit -StaticProfile, -Freeze and -Record.'
 }
 if ($Handheld -or $Native -or $Fsr) {
     $helper = Join-Path $here 'scripts\handheld.ps1'
@@ -109,7 +116,11 @@ if ($Handheld -or $Native -or $Fsr) {
         $Console = $profileOptions.Console
         $FrameRate = $profileOptions.Rate
     }
-    if ($StaticProfile) { $portable.LARP_BOREAL_TARGET_FPS = '0' }
+    if ($Population) {
+        # The portable target also changes concurrency. Pin it in both runs.
+        $portable['LARP_IN_WORLD_PIPELINE_WORKERS'] = '2'
+    }
+    if ($StaticProfile -or $Population -eq 'Fixed') { $portable.LARP_BOREAL_TARGET_FPS = '0' }
 }
 
 # --- Paths shared with play.ps1 -------------------------------------------------------------
@@ -324,8 +335,8 @@ function Invoke-Game([string]$gameExe, [string]$out, [int]$limit, [bool]$waitFor
 
 # --- Main -----------------------------------------------------------------------------------
 
-if ($AnalyzeLog) {
-    if (-not (Test-Path -LiteralPath $AnalyzeLog -PathType Leaf)) { throw "Missing log '$AnalyzeLog'." }
+function Measure-BorealLog([string]$Path) {
+    if (-not (Test-Path -LiteralPath $Path -PathType Leaf)) { throw "Missing log '$Path'." }
     # Keep no file paths, game data or raw lines in the report. These timings
     # can overlap on several threads. Do not assign each stall to a single cause.
     $counts = [ordered]@{
@@ -335,7 +346,7 @@ if ($AnalyzeLog) {
         CrowdHookWarnings = 0; TrafficHookWarnings = 0
     }
     $culture = [Globalization.CultureInfo]::InvariantCulture
-    foreach ($raw in [IO.File]::ReadLines((Get-Item -LiteralPath $AnalyzeLog).FullName)) {
+    foreach ($raw in [IO.File]::ReadLines((Get-Item -LiteralPath $Path).FullName)) {
         if ($raw.Contains('none for this build (population)')) {
             $counts.CrowdHookWarnings++
             $counts.TrafficHookWarnings++
@@ -368,6 +379,10 @@ if ($AnalyzeLog) {
         }
     }
     [pscustomobject]$counts
+}
+
+if ($AnalyzeLog) {
+    Measure-BorealLog $AnalyzeLog
     return
 }
 if ($Analyze) {
@@ -537,6 +552,17 @@ foreach ($name in $scenes) {
         }
         $lines = @("scene $name, run ${run}: $how", ($measured | Format-Table -AutoSize | Out-String -Width 200).TrimEnd())
         if ($Fsr) { $lines += "FSR requested $Fsr, observed $provider, mode $FsrMode, texture drop $TextureDrop" }
+        if ($Population) {
+            $lines += "Population $Population, target $($vars.LARP_BOREAL_TARGET_FPS), in-world worker cap $($vars.LARP_IN_WORLD_PIPELINE_WORKERS)"
+            # Keep each stream separate. Its warnings and stalls cover the whole run.
+            foreach ($file in 'stdout.txt', 'log.txt') {
+                $path = Join-Path $out $file
+                if (Test-Path -LiteralPath $path -PathType Leaf) {
+                    $lines += "Whole run ($file)"
+                    $lines += (Measure-BorealLog $path | Format-List | Out-String).TrimEnd()
+                }
+            }
+        }
         Set-Content -LiteralPath (Join-Path $out 'summary.txt') -Value $lines -Encoding utf8
         # Retain failures without manufacturing a zero-FPS measurement.
         if (-not $measured.Count) { $measured = @([pscustomobject]@{ Frames = 0 }) }
@@ -546,6 +572,7 @@ foreach ($name in $scenes) {
                     FsrRequested = $Fsr; FsrRunning = $provider; FsrMode = if ($Fsr) { $FsrMode }; TextureDrop = $vars.LARP_TEXTURE_DETAIL
                     Cap = $vars.LARP_FRAME_RATE; Output = $vars.LARP_RESOLUTION; Console = $Console; ReportedConsole = $reportedConsole
                     P99Ms = $m.P99Ms; Over45Pct = $m.Over45Pct; Over60Pct = $m.Over60Pct; Over50ms = $m.Over50ms
+                    Population = $Population; InWorldWorkerCap = $vars.LARP_IN_WORLD_PIPELINE_WORKERS
                     AdaptiveTarget = $vars.LARP_BOREAL_TARGET_FPS; LatePct = $m.LatePct; HitchesPerMin = $m.HitchesPerMin
                     Segment = $m.Segment; Frames = $m.Frames
                     AvgFps = $m.AvgFps; Low1Fps = $m.Low1Fps; Low01Fps = $m.Low01Fps; LongestMs = $m.LongestMs
@@ -579,6 +606,8 @@ function Get-Means($table) {
             Key       = $key; Scene = $g[0].Scene; Segment = $g[0].Segment
             Profile   = if ($g[0].FsrRequested) { "$($g[0].Output) / $($g[0].Cap) / FSR $($g[0].FsrRunning) $($g[0].FsrMode) / -$($g[0].TextureDrop)" } else { "$($g[0].Output) / $($g[0].Cap)" }
             Adaptive  = $g[0].AdaptiveTarget
+            Workers   = $g[0].InWorldWorkerCap
+            HitchesPerMin = if ($null -ne $g[0].HitchesPerMin) { [math]::Round(($g | ForEach-Object { [double]$_.HitchesPerMin } | Measure-Object -Average).Average, 2) }
             P99Ms     = [math]::Round(($g | ForEach-Object { [double]$_.P99Ms } | Measure-Object -Average).Average, 2)
             LatePct   = if ($null -ne $g[0].LatePct) { [math]::Round(($g | ForEach-Object { [double]$_.LatePct } | Measure-Object -Average).Average, 2) }
             AvgFps    = [math]::Round(($g | ForEach-Object { [double]$_.AvgFps } | Measure-Object -Average).Average, 1)
@@ -599,6 +628,10 @@ $compare = $now | ForEach-Object {
         ProfileBefore = if ($b) { $b.Profile } else { '' }
         Adaptive      = $_.Adaptive
         PrevAdaptive  = if ($b) { $b.Adaptive } else { '' }
+        Workers       = $_.Workers
+        PrevWorkers   = if ($b) { $b.Workers } else { '' }
+        HitchesPerMin = $_.HitchesPerMin
+        PrevHitches   = if ($b) { $b.HitchesPerMin } else { '' }
         P99Ms         = $_.P99Ms
         PrevP99Ms     = if ($b) { $b.P99Ms } else { '' }
         LatePct       = $_.LatePct
