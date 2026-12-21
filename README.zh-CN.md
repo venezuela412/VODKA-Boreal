@@ -2,6 +2,7 @@
 
 [![Discord](https://img.shields.io/badge/Discord-加入-5865F2?logo=discord&logoColor=white)](https://discord.gg/UbvZsSkxz)
 [![QQ 群](https://img.shields.io/badge/QQ%20群-1137057759-12B7F5?logo=tencentqq&logoColor=white)](#社区)
+[![Ko-fi](https://img.shields.io/badge/Ko--fi-赞助-FF5E5B?logo=kofi&logoColor=white)](https://ko-fi.com/VGLALALA)
 
 [English](README.md) · **简体中文**
 
@@ -122,6 +123,7 @@ $env:LARP_FG_PACING = 'adaptive'
 
 - Discord：[discord.gg/UbvZsSkxz](https://discord.gg/UbvZsSkxz)
 - QQ 群：**1137057759**
+- 在 Ko-fi 上赞助本项目：[ko-fi.com/VGLALALA](https://ko-fi.com/VGLALALA)
 
 ## AMD 上的性能
 

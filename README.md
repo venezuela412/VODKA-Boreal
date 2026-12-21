@@ -2,6 +2,7 @@
 
 [![Discord](https://img.shields.io/badge/Discord-join-5865F2?logo=discord&logoColor=white)](https://discord.gg/UbvZsSkxz)
 [![QQ group](https://img.shields.io/badge/QQ%20group-1137057759-12B7F5?logo=tencentqq&logoColor=white)](#community)
+[![Ko-fi](https://img.shields.io/badge/Ko--fi-support-FF5E5B?logo=kofi&logoColor=white)](https://ko-fi.com/VGLALALA)
 
 **English** · [简体中文](README.zh-CN.md)
 
@@ -59,6 +60,7 @@ Upscaling, frame generation and the other settings are in the in-game **F10** me
 
 - Discord: [discord.gg/UbvZsSkxz](https://discord.gg/UbvZsSkxz)
 - QQ group: **1137057759**
+- Support the project on Ko-fi: [ko-fi.com/VGLALALA](https://ko-fi.com/VGLALALA)
 
 ## Performance on AMD
 
