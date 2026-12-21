@@ -978,7 +978,8 @@ function mountShell(): void {
   listenForClose()
   window.addEventListener('resize', fitShell)
   void document.fonts.ready.then(fitShell)
-  const brandMark = `<svg class="brand-mark" xmlns="http://www.w3.org/2000/svg" viewBox="588 545 360 363" width="30" height="30" aria-hidden="true" data-tauri-drag-region><g class="mark" fill="var(--accent, #ff7412)"><mask id="dawn-brand-cut" maskUnits="userSpaceOnUse" x="588" y="545" width="360" height="363"><rect x="588" y="545" width="360" height="363" fill="white"/><path fill="black" class="ink" d="M622 644Q615 621 636 621H690Q708 621 715 640L766 780L825 655Q852 585 916 612Q929 619 922 632Q858 618 835 671Q882 637 907 666Q868 655 814 716Q865 681 893 696Q853 696 798 766Q830 734 875 732L818 841Q807 861 790 861H749Q721 861 708 831Z"/></mask><path mask="url(#dawn-brand-cut)" d="M588 630Q588 545 673 545H863Q948 545 948 630V823Q948 908 863 908H673Q588 908 588 823Z"/></g></svg>`
+  const brandMark = '<img class="brand-mark" src="/brand/boreal.svg" width="40" height="40" alt="" data-tauri-drag-region>'
+  const marks: Partial<Record<Tab,string>> = { Settings: icons.settings, Mods: icons.mods, System: icons.shaders, Saves: icons.folder }
   app.innerHTML = `
     <div class="app-frame" id="app-frame">
       <div class="titlebar" data-tauri-drag-region>
@@ -994,7 +995,7 @@ function mountShell(): void {
         <nav class="nav" role="tablist" aria-label="${tx('Primary views')}">
           <span class="slab"></span>
           ${primary.map(id => `<button class="nv" id="tab-${id}" role="tab" data-tab="${id}" aria-controls="pane"
-            aria-selected="${id === primaryTab()}">${tx(id)}
+            aria-selected="${id === primaryTab()}">${marks[id] || ''}${tx(id)}
             ${id === 'System' ? '<span class="badge" id="nav-badge-system" aria-hidden="true" hidden></span>' : ''}
           </button>`).join('')}
         </nav>

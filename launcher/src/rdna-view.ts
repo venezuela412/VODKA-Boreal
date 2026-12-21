@@ -2,7 +2,8 @@
 // the driver notice, custom environment variables and script hooks.
 // Pure renderers; src/rdna.ts holds their actions.
 import { icons } from './controls'
-import { t } from './i18n'
+import { t, getLanguage } from './i18n'
+import { decodeTier, imageLabel, imageOptions } from './boreal-model'
 import { state } from './state'
 import type { TierSpec } from './types'
 import { esc } from './ui'
@@ -35,9 +36,13 @@ export function displayToken(value: string): string {
 function summary(tier: TierSpec): string {
   const console = tier.console === 'series-x' ? 'Series X' : 'Series S'
   const resolution = tier.resolution === 'default' ? '4K' : tier.resolution.replace('x', '×')
-  const upscaler = tier.native ? 'TAA 1:1' : `FSR${tier.id.startsWith('handheld-') ? ' 3.1' : ''} ${t(displayToken(tier.upscalerMode))}`
+  const portable = decodeTier(tier.id)
+  const image = portable && imageOptions(state.config.launch, portable.size, portable.limit)
+  const upscaler = image ? imageLabel(image, getLanguage() === 'es') : `FSR ${t(displayToken(tier.upscalerMode))}`
   const fg = tier.frameGeneration === 'off' ? t('FG Off') : `FG ${tier.frameGeneration.replace('x', '×')}`
-  const textures = tier.textureDetail === 'default' ? '' : ` · ${t('Textures −2')}`
+  const detail = image?.borealTextures ?? tier.textureDetail
+  const textures = detail === '2 levels down' ? ` · ${t('Textures −2')}`
+    : detail === '1 level down' ? ' · ' + (getLanguage() === 'es' ? 'Texturas −1' : 'Textures −1') : ''
   return `${console} · ${resolution} · ${upscaler} · ${fg}${textures}`
 }
 

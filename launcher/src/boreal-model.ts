@@ -15,7 +15,10 @@ export function recommended(hw: Hardware): string {
   const w = hw.displayWidth ?? 1920
   const h = hw.displayHeight ?? 1080
   const suggested = decodeTier(hw.defaultPreset ?? '')
-  if (suggested?.size === 720 || w < 1920 || h < 1080) return tier(720, 45)
+  if (w < 1920 || h < 1080) return tier(720, 45)
+  const apu = (hw.gpu || '') + ' ' + (hw.cpu?.name || '')
+  if (/\b(?:780m|880m|890m|z[12]\s+extreme)\b/i.test(apu)) return tier(1080, 45)
+  if (suggested?.size === 720) return tier(720, 45)
   const capacity = (hw.vramBytes || 0) / 2 ** 30
   if (!suggested && (capacity < 6 || (hw.ramBytes != null && hw.ramBytes < 12 * 2 ** 30))) return tier(720, 45)
   return tier(h >= 1200 && w * 10 === h * 16 ? 1200 : 1080, 45)
@@ -62,4 +65,54 @@ export function move<T extends { getBoundingClientRect(): DOMRect }>(items: T[],
     if (score < distance) { best = item; distance = score }
   }
   return best
+}
+
+export type ImageOptions = {
+  borealScaler: string
+  borealTextures: string
+  borealFsr: string
+  borealWait: boolean
+}
+
+export function recommendedImage(hw: Hardware, size: Size, cap: Limit): ImageOptions {
+  const high = /\b80[56]0s\b/i.test(hw.gpu || '') || hw.arch === 'rdna4'
+  // The UMA reservation is a poor speed indicator. Only raise texture residency
+  // with enough reported physical RAM, and leave the full set a manual choice.
+  const room = (hw.ramBytes ?? 0) >= 24 * 2 ** 30
+  return {
+    borealScaler: size === 720 || (high && cap === 45) ? 'ultra quality' : 'quality',
+    borealTextures: room ? '1 level down' : '2 levels down',
+    borealFsr: '',
+    borealWait: true,
+  }
+}
+
+export function imageOptions(cfg: Partial<ImageOptions>, size: Size, cap: Limit): ImageOptions {
+  return {
+    borealScaler: cfg.borealScaler || (size === 720 ? (cap === 45 ? 'balanced' : 'performance') : 'taa'),
+    borealTextures: cfg.borealTextures || '2 levels down',
+    borealFsr: cfg.borealFsr || (!cfg.borealScaler && size === 720 ? '3.1' : ''),
+    borealWait: !!cfg.borealWait,
+  }
+}
+
+export function imageLabel(image: ImageOptions, es: boolean) {
+  const mode = image.borealScaler
+  if (mode === 'taa') return 'TAA 1:1'
+  const labels: Record<string, string> = {
+    native: 'Native AA', 'ultra quality': es ? 'Ultra calidad' : 'Ultra Quality',
+    quality: es ? 'Calidad' : 'Quality', balanced: es ? 'Equilibrado' : 'Balanced',
+    performance: es ? 'Rendimiento' : 'Performance',
+  }
+  return 'FSR' + (image.borealFsr ? ' ' + image.borealFsr : '') + ' · ' + labels[mode]
+}
+
+// Publish a single decision after both APIs have completed. A missing sample
+// can be a WebView focus change or XInput re-enumerating the handheld.
+export function controllerPresence() {
+  let seen = -Infinity
+  return (connected: boolean, now: number) => {
+    if (connected) seen = now
+    return now - seen < 1800
+  }
 }

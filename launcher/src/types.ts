@@ -78,6 +78,10 @@ export interface LaunchOptions {
   cpuOptimized: boolean
   graphicsPreset: string
   graphicsOverride: boolean
+  borealScaler: string
+  borealFsr: string
+  borealTextures: string
+  borealWait: boolean
   customEnv: Values
 }
 

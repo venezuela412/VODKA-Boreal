@@ -100,7 +100,7 @@ function relabel(row: HTMLElement, key: string, items: HTMLButtonElement[]): voi
   if (key === 'upscaler') {
     const taau = items.find((item) => item.dataset.segValue === 'off')
     if (taau) {
-      taau.textContent = 'TAAU'
+      taau.textContent = settingValue('scaling_mode') === '1/1' ? 'TAA 1:1' : 'TAAU'
       taau.parentElement!.append(taau)
       items.push(...items.splice(items.indexOf(taau), 1))
     }

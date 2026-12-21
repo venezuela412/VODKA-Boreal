@@ -196,7 +196,7 @@ export function graphicsSummary(): string {
   const mode = displayChoice('upscaler_mode')
   return [
     t(consoleField.choices!.find(([id]) => id === profile)![1]),
-    provider === 'off' ? 'TAAU' :
+    provider === 'off' ? (settingValue('scaling_mode') === '1/1' ? 'TAA 1:1' : 'TAAU') :
       formatChoiceLabel(provider) + ' ' + formatChoiceLabel(mode === 'default' ? defaultUpscalerMode(state.config.launch.console) : mode),
     formatChoiceLabel(outputSize(state.config.launch.console, state.config.launch.resolution, state.hardware, state.config.launch.ultrawide)),
   ].join(listSeparator())

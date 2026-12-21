@@ -69,3 +69,124 @@
   #boreal #bo-info{max-width:88%}
   #boreal header button{padding:0 7px}
 }
+
+/* Home, quick controls and the image sheet share the same touch targets. */
+#boreal .bo-options{gap:1.35vw;padding-inline:1.6vw}
+#boreal .bo-option:first-child{flex:1.55}
+#boreal .bo-quality{flex:1.32}
+#boreal .bo-options [data-b=image]{width:100%;min-height:clamp(60px,calc(7.5vh + 8px),80px);background:#071827;white-space:normal;line-height:1.3}
+#boreal .bo-options [data-b=image] svg{color:var(--bo-mint)}
+#boreal .bo-options button{font-size:clamp(14px,1.35vw,21px)}
+#boreal .bo-hints{display:flex;align-items:center;gap:14px;margin-top:16px}
+#boreal .bo-hints button{min-height:40px;padding-inline:13px;border:1px solid #fff3;background:#061623bb;font-size:15px}
+#boreal .bo-hints button[aria-pressed=true]{color:var(--bo-mint);border-color:#79f5d276}
+#boreal #bo-guide{white-space:pre-wrap;line-height:1.5;color:#e3f0f8;text-shadow:0 1px 5px #03131e;font-size:clamp(13px,1.35vw,18px)}
+#boreal .bo-picture{width:min(700px,94vw);padding:clamp(16px,3vh,28px);background:linear-gradient(135deg,#102b3e,#0a1828)}
+#boreal .bo-picture button{font-size:15px;min-height:44px;padding:4px 10px;margin:0;white-space:normal}
+#boreal .bo-picture .bo-pick>div,#boreal .bo-end{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+#boreal .bo-picture h3{font:inherit;color:var(--bo-dim);margin:14px 0 7px}
+#boreal .bo-picture [data-b=wait]{margin-top:14px}
+#boreal .bo-picture p{font-size:14px;min-height:2.7em;margin:12px 0}
+#boreal .bo-end{grid-template-columns:1fr 1fr}
+#boreal .bo-picture [data-b=save]{background:var(--bo-mint);color:var(--bo-ink);font-weight:650}
+@media (max-width:970px){
+  #boreal .bo-options [data-b=image] svg{display:none}
+  #boreal .bo-word{font-size:18px}
+  #boreal .bo-options button{padding-inline:3px}
+  #boreal header button{padding-inline:10px}
+  #boreal .bo-hero{padding-block:10px 14px}
+}
+@media (max-height:620px){
+  #boreal .bo-hints{margin-top:10px}
+  #boreal .bo-options{padding-block:11px}
+  #boreal header,#boreal footer{padding-block:4px}
+  #boreal .bo-actions{margin-top:13px}
+  #boreal .bo-picture h3,#boreal .bo-picture [data-b=wait]{margin-top:8px}
+  #boreal .bo-picture button{min-height:39px}
+  #boreal .bo-picture p{margin-block:8px}
+}
+
+/* The forms keep their existing IDs, accessibility and event handlers. */
+:root.bo-windows[data-theme=ember]{
+  --bg:#07131f;--bg-elevated:#102337;--surface:#1a3549;--surface-hover:#27465c;
+  --border:#254154;--border-strong:#456479;--fg:#f6fafc;--fg-muted:#b8cbd7;--fg-subtle:#9bb7c8;
+  --accent:#79f5d2;--accent-fg:#08241f;--ok:#93edbc;--warn:#ffbf89;--danger:#ff9297
+}
+#app.bo-workspace{
+  --sk:0deg;--slab:var(--accent);--inset:clamp(18px,2.4vw,36px);
+  --side:clamp(220px,24vw,310px);--bo-rail:clamp(142px,15vw,218px);
+  font:500 15px/1.45 "Segoe UI Variable","Segoe UI",sans-serif
+}
+#app.bo-workspace .app-frame{
+  padding-top:38px;padding-inline-start:var(--bo-rail);
+  background:linear-gradient(152deg,color-mix(in srgb,var(--panel),transparent 5%),var(--bg) 67%),url('/brand/polar.svg') center/cover
+}
+#app.bo-workspace .titlebar{height:38px;display:flex;align-items:center;justify-content:flex-end}
+#app.bo-workspace .win-btn{height:36px;width:46px}
+#app.bo-workspace .top{
+  display:flex;flex-direction:column;align-items:stretch;position:absolute;inset:0 auto 0 0;
+  width:var(--bo-rail);height:100%;padding:42px 12px 16px;gap:16px;border-inline-end:1px solid var(--border);
+  background:linear-gradient(180deg,var(--panel),color-mix(in srgb,var(--bg),transparent 9%) 80%),url('/brand/polar.svg') 62% bottom/auto 65% no-repeat
+}
+#app.bo-workspace .brand{margin:0;gap:8px;justify-content:center;flex-direction:column;padding:0 0 68px}
+#app.bo-workspace .brand .brand-mark{width:44px;height:44px}
+#app.bo-workspace .brand b{font:650 clamp(15px,1.4vw,20px)/1.2 "Segoe UI Variable","Segoe UI",sans-serif;letter-spacing:-.02em}
+#app.bo-workspace .nav{display:flex;flex-direction:column;align-items:stretch;height:auto;gap:7px;isolation:auto;padding:0}
+#app.bo-workspace :is(.slab,.tab-track .ul,.rail-link small,.nav::before){display:none}
+#app.bo-workspace .nav .nv,#boreal-back{
+  display:flex;align-items:center;justify-content:flex-start;gap:10px;text-align:start;
+  font:600 clamp(14px,1.22vw,18px)/1.25 "Segoe UI Variable","Segoe UI",sans-serif;
+  color:var(--fg-muted);padding:0 13px;border-radius:12px;min-height:48px;transform:none;letter-spacing:normal
+}
+#app.bo-workspace .nav .nv svg{width:19px;height:19px;flex-shrink:0}
+#app.bo-workspace .nav .nv:hover{background:var(--surface)}
+#app.bo-workspace .nav .nv[aria-selected=true]{color:var(--accent);background:color-mix(in srgb,var(--accent),transparent 89%);box-shadow:inset 3px 0 var(--accent)}
+#boreal-back{position:fixed;inset:136px auto auto 13px;width:calc(clamp(142px,15vw,218px) - 25px);background:var(--surface);color:var(--fg);border:1px solid var(--border-strong);box-shadow:none}
+#boreal-back[hidden]{display:none}
+#boreal-back:hover{background:var(--surface-hover)}
+#app.bo-workspace .rail-links{width:100%;justify-content:center;gap:0;overflow:hidden}
+#app.bo-workspace .rail-link{padding:10px;border:0;border-radius:12px}
+#app.bo-workspace .tabs{background:transparent;gap:9px;padding-block:6px;min-height:56px;height:auto;flex-wrap:wrap}
+#app.bo-workspace .tab-track{height:auto;max-width:100%;overflow-x:auto;gap:4px;scrollbar-width:thin}
+#app.bo-workspace .tab-track .tab{font:600 14px/1.2 "Segoe UI Variable","Segoe UI",sans-serif;min-height:40px;height:auto;padding:6px 12px;border-radius:11px;white-space:nowrap}
+#app.bo-workspace .tab-track .tab[aria-selected=true]{background:var(--surface);color:var(--accent)}
+#app.bo-workspace .tab-track .tab:hover{background:var(--surface-hover)}
+#app.bo-workspace :is(input,select,.btn,.pf,.seg,.setting-row,.callout,.notice){border-radius:11px}
+#app.bo-workspace :is(h1,h2,h3,b,.adv-section-title,.preset-card-name,.page-title,.setting-label,.btn,.seg-btn,#breadcrumb,.tab){font-family:"Segoe UI Variable","Segoe UI",sans-serif;font-style:normal;letter-spacing:normal}
+#app.bo-workspace .settings-scroll{padding-top:14px}
+#app.bo-workspace :is(.preset-panel,.inspector,.card,.panel){border-radius:16px;background:var(--panel);border:1px solid var(--border);box-shadow:none}
+#app.bo-workspace .inspector{padding:14px}
+#app.bo-workspace .preset-panel{padding:16px}
+#app.bo-workspace .preset-grid{grid-template-columns:repeat(auto-fit,minmax(168px,1fr));gap:9px}
+#app.bo-workspace .preset-card{background:var(--bg);border:1px solid var(--border);border-radius:12px;box-shadow:none;padding:12px}
+#app.bo-workspace .preset-card.is-selected{background:color-mix(in srgb,var(--accent),var(--bg) 91%);border-color:var(--accent)}
+#app.bo-workspace .setting-row{padding-inline:12px;margin-block:4px;background:color-mix(in srgb,var(--panel) 64%,transparent);border:none}
+#app.bo-workspace .setting-row:is(:hover,.focused){background:var(--surface);box-shadow:inset 3px 0 var(--accent)}
+#app.bo-workspace .actionbar{padding-block:10px;background:var(--panel);border-top:1px solid var(--border)}
+#app.bo-workspace .launch-group{border-radius:13px;overflow:visible;margin-inline-end:0}
+#app.bo-workspace .launch-group :is(.btn,.btn span){transform:none;font-style:normal}
+#app.bo-workspace :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+#boreal .bo-sheet{z-index:5}
+#boreal .bo-picture [data-b=save]:hover{background:#bdffeb;color:#07131f}
+#boreal .bo-hints button{white-space:nowrap;flex-shrink:0}
+#app.bo-workspace .nv{text-transform:none}
+#app.bo-workspace .looks:has(button:disabled):not(:has(button:enabled)){display:none}
+#app.bo-workspace .looks .look{font:600 15px/1.3 "Segoe UI Variable","Segoe UI",sans-serif;min-height:44px;padding:8px 12px}
+#app.bo-workspace .look span{font:inherit;letter-spacing:normal}
+#app.bo-workspace :is(.mods-page .page-head,.mod-group,.mod-folder,.mod-row-wrap,.inspector){border-radius:14px}
+#app.bo-workspace .mod-group:empty{display:none}
+#app.bo-workspace .mod-row-wrap{background:var(--panel);margin-block:5px}
+#app.bo-workspace .rail-links .rail-link{background:var(--surface);color:var(--fg)}
+#app.bo-workspace .rail-link-text strong{font:600 14px/1.2 "Segoe UI Variable","Segoe UI",sans-serif;text-transform:none}
+#app.bo-workspace .settings-shell .tabs .grow{display:none}
+#app.bo-workspace .settings-shell .tabs .search-wrap{flex:1;min-width:125px}
+#app.bo-workspace .settings-shell .tabs .pf{max-width:118px}
+#app.bo-workspace .settings-shell .tab-track{flex:1 1 auto}
+#app.bo-workspace .preset-panel-head{align-items:flex-start}
+#app.bo-workspace .preset-panel-head .btn{flex-shrink:0}
+#app.bo-workspace .actionbar .launch-group .btn{font-weight:650;text-transform:none}
+@media (max-width:1120px) {
+  #app.bo-workspace .settings-shell .tab-track{flex-basis:100%}
+  #app.bo-workspace .settings-shell .tabs .search-wrap{max-width:none}
+  #app.bo-workspace .settings-shell .tabs{gap:5px}
+}

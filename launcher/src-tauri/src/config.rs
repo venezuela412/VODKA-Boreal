@@ -205,6 +205,11 @@ pub struct LaunchOptions {
     pub graphics_preset: String,
     /// Unlocks every tier and the individual graphics settings.
     pub graphics_override: bool,
+    /// Empty keeps an existing profile's original scaling until the player changes it.
+    pub boreal_scaler: String,
+    pub boreal_fsr: String,
+    pub boreal_textures: String,
+    pub boreal_wait: bool,
     /// Extra environment variables for the game, after the launcher's own.
     pub custom_env: BTreeMap<String, String>,
 }
@@ -301,6 +306,10 @@ impl Default for LaunchOptions {
             cpu_optimized: true,
             graphics_preset: String::new(),
             graphics_override: false,
+            boreal_scaler: String::new(),
+            boreal_fsr: String::new(),
+            boreal_textures: String::new(),
+            boreal_wait: false,
             custom_env: BTreeMap::new(),
         }
     }
@@ -594,6 +603,12 @@ impl Config {
         ensure!(
             PREPARE_MODES.contains(&options.prepare_mode.as_str()),
             "Choose a supported shader preparation mode"
+        );
+        ensure!(
+            matches!(options.boreal_scaler.as_str(), "" | "taa" | "native" | "ultra quality" | "quality" | "balanced" | "performance")
+                && matches!(options.boreal_fsr.as_str(), "" | "3.1" | "4")
+                && matches!(options.boreal_textures.as_str(), "" | "full" | "1 level down" | "2 levels down"),
+            "Unsupported Boreal image settings"
         );
         ensure!(
             options.graphics_preset.is_empty()

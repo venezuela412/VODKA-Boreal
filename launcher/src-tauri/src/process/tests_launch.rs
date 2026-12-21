@@ -220,6 +220,29 @@ fn set_frame_generation(cfg: &Config, generator: &str, multiplier: &str) {
 }
 
 #[test]
+fn portable_play_fsr_uses_the_same_upscaler_in_preparation_without_fg() {
+    let temp = tempfile::tempdir().unwrap();
+    let root = temp.path();
+    let mut cfg = shader_config(root);
+    fs::write(&cfg.paths.larp_exe, b"fixture").unwrap();
+    cfg.launch.boreal_scaler = "ultra quality".into();
+    cfg.launch.boreal_fsr = "4".into();
+    cfg.launch.boreal_wait = true;
+    crate::presets::apply_to_launch(crate::presets::Tier::Native1200p60, &mut cfg.launch);
+    cfg.validate().unwrap();
+    for kind in [Kind::Play, Kind::Shaders] {
+        let command = prepare_command_for_gpu(&cfg, root, kind, None, || None).unwrap();
+        for (key, value) in [("LARP_UPSCALER", "fsr"), ("LARP_FRAME_GENERATION", "off"), ("LARP_XESS_FG", "0")] {
+            assert_eq!(child_env(&command, key), Some(std::ffi::OsStr::new(value)), "{key}");
+        }
+        if kind == Kind::Play {
+            assert_eq!(child_env(&command, "LARP_WAIT_PIPELINES"), Some(std::ffi::OsStr::new("1")));
+            assert_eq!(child_env(&command, "LARP_OVERLAY_THEME"), Some(std::ffi::OsStr::new("boreal")));
+        }
+    }
+}
+
+#[test]
 fn portable_play_and_preparation_agree_despite_stale_xess() {
     let temp = tempfile::tempdir().unwrap();
     let root = temp.path();

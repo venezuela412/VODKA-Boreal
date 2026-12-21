@@ -88,6 +88,7 @@ pub(super) const MANAGED_LARP_ENV_KEYS: &[&str] = &[
     "LARP_RT",
     "LARP_SUBRENDER_WORKERS",
     "LARP_LAZY_PIPELINES",
+    "LARP_WAIT_PIPELINES",
     "LARP_BOREAL_TARGET_FPS",
     "LARP_PERF_OVERLAY",
     "LARP_HIDE_PIPELINE_BANNER",
@@ -458,12 +459,20 @@ pub(super) fn build_for_adapter(
             child.env("LARP_BOREAL_TARGET_FPS", cap);
         }
     }
-    // A native profile owns the title's 1/1 rendering path. Match preparation
-    // and Play even before a newly selected profile reaches settings.ini.
-    if locked_tier.is_some_and(|t| t.native())
-        && saved_settings.get("upscaler").is_some_and(|v| v == "off")
-    {
-        child.env("LARP_UPSCALER", "off");
+    if locked_tier.is_some_and(|t| t.handheld()) {
+        // Both shader prep and Play must pick the same upscaler, even before
+        // the first INI write. Leave the scale and version live for F10.
+        if let Some(upscaler) = saved_settings.get("upscaler") {
+            child.env("LARP_UPSCALER", upscaler);
+        }
+        if play {
+            if config.theme.preset == "ember" && config.theme.colors.is_empty() {
+                child.env("LARP_OVERLAY_THEME", "boreal");
+            }
+            if launch.boreal_wait {
+                child.env("LARP_WAIT_PIPELINES", "1");
+            }
+        }
     }
     let fixed_off = locked_tier.is_some_and(|tier| tier.frame_generation() == "off")
         && ctx.inherited("LARP_FRAME_GENERATION").is_none()

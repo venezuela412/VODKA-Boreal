@@ -1,9 +1,10 @@
 import { invoke } from '@tauri-apps/api/core'
 import { confirmAction } from './confirm'
+import { saveConfig } from './persistence'
 import { state } from './state'
 import { getLanguage } from './i18n'
-import { decodeTier, move, padAction, recommended, tier, webPad } from './boreal-model'
-import type { Direction, Limit, PadAction, Size } from './boreal-model'
+import { controllerPresence, imageLabel, imageOptions, recommendedImage, decodeTier, move, padAction, recommended, tier, webPad } from './boreal-model'
+import type { ImageOptions, Direction, Limit, PadAction, Size } from './boreal-model'
 import './boreal.css'
 
 type Commands = {
@@ -18,6 +19,9 @@ type Commands = {
 }
 
 const paths = {
+  mods: 'M3 7l9-5 9 5-9 5zM3 7v10l9 5 9-5V7m-9 5v10M8 5l9 5',
+  image: 'M3 4h18v16H3zM3 17l6-6 4 4 3-3 5 5M16 8h.1',
+  chart: 'M3 4v16h18M6 15l4-5 4 3 6-7',
   folder: 'M2 7V5a1 1 0 0 1 1-1h6l3 3h9a1 1 0 0 1 1 1v11H2Zm0 3h20',
   update: 'M20 9a8 8 0 1 0-1 8M20 3v6h-6',
   settings: 'M3 6h5m4 0h9M3 18h10m4 0h4M10 4a2 2 0 1 0 .01 0M15 16a2 2 0 1 0 .01 0',
@@ -46,13 +50,15 @@ export function mountBoreal(commands: Commands) {
   back.hidden = true
   document.body.append(root, back)
   original.inert = true
+  original.classList.add('bo-workspace')
+  document.documentElement.classList.add('bo-windows')
   const button = (id: string, label = '', glyph?: keyof typeof paths) =>
     `<button type="button" data-b="${id}">${glyph ? icon(glyph) : ''}<span>${label}</span></button>`
   root.innerHTML = `
     <header data-tauri-drag-region>
       <div class="bo-word" data-tauri-drag-region><img src="/brand/boreal.svg" alt="">VODKA <b>Boreal</b></div>
       <div class="bo-space" data-tauri-drag-region></div>
-      ${button('lang')}${button('advanced', '', 'settings')}${button('win-min','','min')}${button('win-max','','max')}${button('win-close','','close')}
+      ${button('lang')}${button('mods','Mods','mods')}${button('advanced', '', 'settings')}${button('win-min','','min')}${button('win-max','','max')}${button('win-close','','close')}
     </header>
     <div class="bo-content">
       <section class="bo-hero">
@@ -60,20 +66,31 @@ export function mountBoreal(commands: Commands) {
         <h1 id="bo-head"></h1>
         <p id="bo-info"></p>
         <div class="bo-actions">${button('main','','play')}${button('folder','','folder')}</div>
+        <div class="bo-hints">${button('hud','','chart')}<span id="bo-guide"></span></div>
         <div class="bo-bar" hidden><div></div></div>
         <div id="bo-alert" role="status"></div>
       </section>
       <section class="bo-options">
         <div class="bo-option"><h2 id="bo-res"></h2><div class="bo-segment">${[720,1080,1200].map(n => button('size'+n,n+'p')).join('')}</div></div>
         <div class="bo-option"><h2 id="bo-rate"></h2><div class="bo-segment">${[45,60].map(n => button('fps'+n,String(n))).join('')}</div></div>
+        <div class="bo-option bo-quality"><h2 id="bo-image"></h2>${button('image','','image')}</div>
         <div class="bo-option"><h2 id="bo-profile"></h2>${button('auto')}</div>
       </section>
     </div>
     <footer>${button('updates','','update')}<div class="bo-space"></div>${button('logs')}<div id="bo-pad">${icon('pad')}<span></span></div></footer>
-    <section class="bo-sheet" hidden>
+    <section class="bo-sheet bo-update" hidden>
       <h2 id="bo-sheet-head"></h2>
       <p id="bo-sheet-text" role="status"></p>
       ${button('automatic')}${button('install')}${button('check')}${button('back','','back')}
+    </section>
+    <section class="bo-sheet bo-picture" role="dialog" aria-modal="true" aria-labelledby="bo-picture-title" hidden>
+      <h2 id="bo-picture-title"></h2>
+      <div class="bo-pick"><h3 id="bo-mode"></h3><div>${['taa','native','ultra quality','quality','balanced','performance'].map(v => button('mode-'+v)).join('')}</div></div>
+      <div class="bo-pick"><h3 id="bo-provider"></h3><div>${button('fsr-auto','Auto')}${button('fsr-3.1','FSR 3.1')}${button('fsr-4','FSR 4 · Experimental')}</div></div>
+      <div class="bo-pick"><h3 id="bo-textures"></h3><div>${button('texture-2')}${button('texture-1')}${button('texture-0')}</div></div>
+      ${button('wait')}
+      <p id="bo-picture-note" role="status"></p>
+      <div class="bo-end">${button('dismiss')}${button('save')}</div>
     </section>`
   const get = <E extends HTMLElement = HTMLElement>(q: string) => root.querySelector<E>(q)!
   const btn = (id: string) => get<HTMLButtonElement>(`[data-b="${id}"]`)
@@ -81,6 +98,9 @@ export function mountBoreal(commands: Commands) {
   const label = (id: string, value: string) => text(btn(id).querySelector('span')!, value)
   const bilingual = (es: string, en: string) => getLanguage() === 'es' ? es : en
   let working = false, recommendedSet = false, pad = false, sheet = false
+  let picture = false
+  let draft: ImageOptions
+  const presence = controllerPresence()
   let approved = read('game') || ''
   let automatic = read('install') === 'yes'
   let triedAuto = false
@@ -96,11 +116,18 @@ export function mountBoreal(commands: Commands) {
     approved = state.config.paths.gameDir
     store('game', approved)
   }
-  async function apply(id: string, automatic: boolean) {
-    if (!await commands.apply(id)) {
+  async function apply(id: string, automatic: boolean, image?: ImageOptions) {
+    const launch = state.config.launch
+    const before = { ...launch }
+    if (image) Object.assign(launch, image)
+    let saved = false
+    try { saved = await commands.apply(id) }
+    finally { if (!saved) Object.assign(launch, before) }
+    if (!saved) {
       issue = state.notice?.text || bilingual('No se pudo guardar el perfil.', 'Could not save this preset.')
       return false
     }
+    state.runtimeAuto?.changed()
     autoPreset = automatic
     store('manual', automatic ? 'no' : 'yes')
     return true
@@ -109,12 +136,14 @@ export function mountBoreal(commands: Commands) {
     original.inert = false
     root.hidden = true
     back.hidden = false
+    document.documentElement.classList.add('bo-advanced')
     commands.advanced(tab)
     back.focus()
   }
   back.onclick = () => {
     original.inert = true
     back.hidden = true
+    document.documentElement.classList.remove('bo-advanced')
     root.hidden = false
     if (state.hardware && (state.config.launch.graphicsOverride ||
         recommended(state.hardware) !== state.config.launch.graphicsPreset)) {
@@ -124,12 +153,50 @@ export function mountBoreal(commands: Commands) {
     draw()
     focus('main')
   }
-  function showSheet(value: boolean) {
+  function showSheet(value: boolean, image = false) {
     sheet = value
-    get('.bo-sheet').hidden = !value
+    picture = value && image
+    get('.bo-update').hidden = !value || picture
+    get('.bo-picture').hidden = !picture
     for (const selector of ['header','.bo-content','footer']) get(selector).inert = value
     draw()
-    focus(value ? 'back' : 'updates')
+    focus(value ? (image ? 'save' : 'back') : (image ? 'image' : 'updates'))
+  }
+  function drawPicture() {
+    text(get('#bo-picture-title'),bilingual('Calidad de imagen','Image quality'))
+    text(get('#bo-mode'),bilingual('Renderizado','Rendering'))
+    text(get('#bo-provider'),bilingual('Versión de FSR','FSR version'))
+    text(get('#bo-textures'),bilingual('Texturas','Textures'))
+    const pick = (id: string, selected: boolean, value?: string) => {
+      btn(id).setAttribute('aria-pressed',String(selected))
+      btn(id).disabled = busy()
+      if (value) label(id,value)
+    }
+    for (const mode of ['taa','native','ultra quality','quality','balanced','performance']) {
+      pick('mode-'+mode, draft.borealScaler === mode, imageLabel({...draft,borealFsr:'',borealScaler:mode},getLanguage() === 'es').replace('FSR · ','FSR '))
+    }
+    for (const v of ['auto','3.1','4']) {
+      const key = 'fsr-'+v
+      pick(key, (draft.borealFsr || 'auto') === v && draft.borealScaler !== 'taa')
+      btn(key).disabled ||= draft.borealScaler === 'taa'
+    }
+    pick('texture-2',draft.borealTextures === '2 levels down', bilingual('Ligeras  −2','Low  −2'))
+    pick('texture-1',draft.borealTextures === '1 level down', bilingual('Medias  −1','Medium  −1'))
+    pick('texture-0',draft.borealTextures === 'full', bilingual('Completas','Full'))
+    pick('wait',draft.borealWait,bilingual('Esperar a la geometría','Wait for geometry') + '  ·  ' +
+      (draft.borealWait ? bilingual('Sí','On') : bilingual('No','Off')))
+    const note = draft.borealWait
+      ? bilingual('Evita que falten objetos al compilar. Puede causar una pausa.', 'Reduces late objects. First-time compilation can pause a frame.')
+      : bilingual('Menos esperas. Algunos objetos pueden aparecer tarde.', 'Less waiting. Some objects may appear late.')
+    const caution = draft.borealFsr === '4' && draft.borealScaler !== 'taa'
+      ? bilingual('FSR 4 puede ser más lento o fallar. Comprueba la versión activa con F10.', 'FSR 4 can run slower or fail. Check the active version with F10.')
+      : draft.borealTextures === 'full' ? bilingual('Vigila la VRAM con F9.', 'Monitor VRAM with F9.')
+      : bilingual('Generación de fotogramas desactivada.', 'Frame generation is off.')
+    text(get('#bo-picture-note'),issue || note+' '+caution)
+    label('save',bilingual('Aplicar','Apply'))
+    label('dismiss',bilingual('Cancelar','Cancel'))
+    btn('save').disabled = busy()
+    btn('dismiss').disabled = working
   }
   function draw() {
     if (root.hidden) return
@@ -144,6 +211,8 @@ export function mountBoreal(commands: Commands) {
     const confirm = !missing && !confirmed()
     const blocked = busy()
     const selected = decodeTier(cfg.launch.graphicsPreset)
+    const image = imageOptions(cfg.launch,selected?.size || 1080,selected?.limit || 45)
+    const portable = selected && !cfg.launch.graphicsOverride
     const driver = hw?.amdDriverOk === false
     const update = state.updateInfo?.updateAvailable ? state.updateInfo.latestVersion : ''
     const v = 'v' + state.boot.appVersion
@@ -178,7 +247,7 @@ export function mountBoreal(commands: Commands) {
       : driver ? 'AMD Adrenalin ' + hw?.minAmdDriver + '+'
       : blockedPath ? detail ?? bilingual('Comprueba las carpetas en Ajustes.', 'Check your folders in Settings.')
       : loading ? state.runtimeProgress?.message || bilingual('Comprobando componentes…','Checking components…')
-      : selected && !cfg.launch.graphicsOverride ? 'Xbox Series X   ·   ' + (selected.size === 720 ? 'FSR 3.1' : 'TAA 1:1') + '   ·   ' + selected.limit + ' FPS'
+      : selected && !cfg.launch.graphicsOverride ? 'Xbox Series X   ·   ' + selected.size + 'p   ·   ' + bilingual('Sin FG','FG off') + '   ·   ' + selected.limit + ' FPS'
       : bilingual('Ajustes personalizados','Custom settings')
     text(get('#bo-info'), desc)
     get('#bo-info').title = desc
@@ -204,6 +273,15 @@ export function mountBoreal(commands: Commands) {
     btn('folder').disabled = blocked
     text(get('#bo-res'), bilingual('Resolución','Resolution'))
     text(get('#bo-rate'),bilingual('Límite de FPS','FPS cap'))
+    text(get('#bo-image'),bilingual('Imagen','Image'))
+    label('image',portable ? imageLabel(image,getLanguage() === 'es') : bilingual('Personalizada','Custom'))
+    btn('image').disabled = !hw || blocked || !state.settingsLoaded
+    label('hud',bilingual('FPS al iniciar · ','FPS at launch · ') + (cfg.launch.perfOverlay ? bilingual('Sí','On') : bilingual('No','Off')))
+    btn('hud').disabled = blocked
+    btn('hud').setAttribute('aria-pressed',String(!!cfg.launch.perfOverlay))
+    btn('hud').title = bilingual('Mostrar los FPS al iniciar','Show FPS on launch')
+    text(get('#bo-guide'),bilingual('FPS   F9 o View + R3      /      Ajustes   F10 o View + Menu',
+      'FPS   F9 or View + R3      /      Settings   F10 or View + Menu'))
     text(get('#bo-profile'), bilingual('Perfil','Preset'))
     for (const n of [720,1080,1200,45,60]) {
       const b = btn((n > 60 ? 'size':'fps') + n)
@@ -221,8 +299,9 @@ export function mountBoreal(commands: Commands) {
     text(get('#bo-pad span'),pad ? bilingual('Mando conectado','Controller connected') : bilingual('Sin mando','No controller'))
     get('#bo-pad').classList.toggle('bo-on', pad)
     for (const [id, title] of [['win-close',bilingual('Cerrar','Close')],['win-max',bilingual('Maximizar','Maximize')],['win-min',bilingual('Minimizar','Minimize')]]) btn(id).setAttribute('aria-label',title)
-    for (const id of ['advanced','lang','updates','logs','win-close']) btn(id).disabled = state.updateInstalling || working
-    text(back, bilingual('‹  Volver a Boreal','‹  Back to Boreal'))
+    for (const id of ['advanced','mods','lang','updates','logs','win-close']) btn(id).disabled = state.updateInstalling || working
+    text(back, bilingual('‹  Inicio','‹  Home'))
+    if (picture) return drawPicture()
     if (sheet) {
       text(get('#bo-sheet-head'),bilingual('Actualizaciones','Updates'))
       text(get('#bo-sheet-text'),issue || (state.updateInstalling ? state.updateProgress?.message || '…'
@@ -242,6 +321,21 @@ export function mountBoreal(commands: Commands) {
   async function run(id: string) {
     if (working || state.updateInstalling) return
     issue = ''
+    if (id === 'mods') return showAdvanced('Mods')
+    if (id === 'dismiss') return showSheet(false,true)
+    if (id === 'image') {
+      const profile = decodeTier(state.config.launch.graphicsPreset)
+      if (!profile || state.config.launch.graphicsOverride) return showAdvanced('Settings')
+      draft = imageOptions(state.config.launch,profile.size,profile.limit)
+      return showSheet(true,true)
+    }
+    if (picture && id !== 'save') {
+      if (id.startsWith('mode-')) draft.borealScaler = id.slice(5)
+      if (id.startsWith('fsr-')) draft.borealFsr = id === 'fsr-auto' ? '' : id.slice(4)
+      if (id.startsWith('texture-')) draft.borealTextures = ['full','1 level down','2 levels down'][Number(id.slice(8))]
+      if (id === 'wait') draft.borealWait = !draft.borealWait
+      return drawPicture()
+    }
     if (id === 'advanced' || id === 'logs') return showAdvanced(id === 'logs' ? 'Logs' : 'Settings')
     if (id === 'updates' || id === 'back') return showSheet(id === 'updates')
     if (id === 'automatic') {
@@ -252,7 +346,14 @@ export function mountBoreal(commands: Commands) {
     }
     working = true
     try {
-      if (id.startsWith('win-')) await commands.action(id)
+      if (id === 'save') {
+        if (await apply(state.config.launch.graphicsPreset, false, draft)) showSheet(false,true)
+      } else if (id === 'hud') {
+        const before = state.config.launch.perfOverlay
+        state.config.launch.perfOverlay = !before
+        try { await saveConfig() }
+        catch (error) { state.config.launch.perfOverlay = before; throw error }
+      } else if (id.startsWith('win-')) await commands.action(id)
       else if (id === 'lang') await commands.changeLanguage(bilingual('en','es'))
       else if (id === 'check') {
         checked = true
@@ -274,9 +375,11 @@ export function mountBoreal(commands: Commands) {
         else if (!ready() || state.hardware?.amdDriverOk === false) showAdvanced('System')
         else {
           triedAuto = true
-          if (autoPreset && state.hardware && !state.boot.notice && !state.config.launch.graphicsOverride &&
-              state.config.launch.graphicsPreset !== recommended(state.hardware) &&
-              !await apply(recommended(state.hardware), true)) return
+          if (needsRecommendation() && state.hardware) {
+            const id = recommended(state.hardware)
+            const { size, limit } = decodeTier(id)!
+            if (!await apply(id,true,recommendedImage(state.hardware,size,limit))) return
+          }
           await commands.play()
         }
       } else if (state.hardware) {
@@ -284,7 +387,13 @@ export function mountBoreal(commands: Commands) {
         const size = id.startsWith('size') ? Number(id.slice(4)) as Size : profile.size
         const fps = id.startsWith('fps') ? Number(id.slice(3)) as Limit : profile.limit
         recommendedSet = true
-        await apply(id === 'auto' ? recommended(state.hardware) : tier(size,fps),id === 'auto')
+        const next = id === 'auto' ? recommended(state.hardware) : tier(size,fps)
+        const target = decodeTier(next)!
+        const previous = recommendedImage(state.hardware,profile.size,profile.limit)
+        const follows = (Object.keys(previous) as (keyof ImageOptions)[])
+          .every(key => previous[key] === state.config.launch[key])
+        const autoImage = id === 'auto' || autoPreset || follows || !state.config.launch.borealScaler
+        await apply(next,id === 'auto',autoImage ? recommendedImage(state.hardware,target.size,target.limit) : undefined)
       }
     } catch (e) { issue = String(e) }
     finally { working = false; draw() }
@@ -294,12 +403,16 @@ export function mountBoreal(commands: Commands) {
     if (target && !target.disabled) void run(target.dataset.b!)
   })
 
+  function needsRecommendation() {
+    const launch = state.config.launch
+    return autoPreset && !!state.hardware && !state.boot.notice && !launch.graphicsOverride &&
+      (launch.graphicsPreset !== recommended(state.hardware) || !launch.borealScaler)
+  }
   function tick() {
     if (root.hidden || document.hidden) return
     if (!recommendedSet && !busy() && state.settingsLoaded && state.hardware) {
       recommendedSet = true
-      if (autoPreset && !state.boot.notice && !state.config.launch.graphicsOverride &&
-          state.config.launch.graphicsPreset !== recommended(state.hardware)) void run('auto')
+      if (needsRecommendation()) void run('auto')
     }
     if (automatic && !triedAuto && !sheet && !busy() && !state.runtimeAuto?.active &&
       !state.updateChecking && state.updateInfo?.updateAvailable && !state.editingProfile &&
@@ -315,10 +428,33 @@ export function mountBoreal(commands: Commands) {
   function navigate(action: PadAction) {
     const modal = document.querySelector<HTMLDialogElement>('dialog[open]')
     if (root.hidden && !modal) {
-      if (action === 'back' && !state.editingProfile && !busy()) back.click()
+      if (action === 'back') {
+        const pop = original.querySelector<HTMLElement>(':popover-open')
+        if (pop) pop.hidePopover()
+        else if (!state.editingProfile && !working && !state.updateInstalling) back.click()
+        return
+      }
+      const controls = [back,...original.querySelectorAll<HTMLElement>('button:enabled,input:enabled,select:enabled,summary,[role="switch"]')]
+        .filter(el => el.getClientRects().length && !el.closest('[inert]') && getComputedStyle(el).visibility !== 'hidden')
+      const current = controls.find(el => el === document.activeElement)
+      if (!current) back.focus()
+      else if (action === 'accept') current.click()
+      else if (action !== 'folder' && action !== 'options') {
+        if (current instanceof HTMLSelectElement && (action === 'left' || action === 'right')) {
+          const index = current.selectedIndex + (action === 'left' ? -1 : 1)
+          if (current.options[index] && !current.options[index].disabled) {
+            current.selectedIndex = index
+            current.dispatchEvent(new Event('change', {bubbles:true}))
+          }
+        } else {
+          const next = move(controls,current,action)
+          next.focus({preventScroll:true})
+          next.scrollIntoView({block:'nearest',inline:'nearest'})
+        }
+      }
       return
     }
-    const scope = modal ?? (sheet ? get('.bo-sheet') : root)
+    const scope = modal ?? (sheet ? get(picture ? '.bo-picture' : '.bo-update') : root)
     const buttons = Array.from(scope.querySelectorAll<HTMLButtonElement>('button:not(:disabled)'))
       .filter(el => !el.hidden && el.getClientRects().length && !el.closest('[inert]'))
     if (modal) {
@@ -331,18 +467,32 @@ export function mountBoreal(commands: Commands) {
       return
     }
     const current = buttons.find(el => el === document.activeElement)
-    if (action === 'back') { if (sheet) btn('back').click(); else focus('main'); return }
+    if (action === 'back') { if (sheet) btn(picture ? 'dismiss' : 'back').click(); else focus('main'); return }
     if (!sheet && (action === 'folder' || action === 'options')) {
       const b = btn(action === 'folder' ? (valid() ? 'folder' : 'main') : 'advanced')
       if (!b.hidden && !(action === 'folder' && state.process?.active)) b.click()
       return
     }
-    if (!current) { focus(sheet ? 'back' : 'main'); return }
+    if (!current) { focus(sheet ? (picture ? 'save' : 'back') : 'main'); return }
     if (action === 'accept') current.click()
     else if (action !== 'folder' && action !== 'options') move(buttons, current, action).focus()
   }
   window.addEventListener('keydown', e => {
-    if (root.hidden || document.querySelector('dialog[open]')) return
+    if (document.querySelector('dialog[open]')) return
+    if (root.hidden) {
+      if (e.key === 'F10' && !state.editingProfile && !working && !state.updateInstalling) {
+        e.preventDefault()
+        e.stopImmediatePropagation()
+        if (!e.repeat) back.click()
+      }
+      return
+    }
+    if (!sheet && (e.key === 'F9' || e.key === 'F10' || (e.ctrlKey && e.code === 'KeyM'))) {
+      e.stopImmediatePropagation()
+      e.preventDefault()
+      if (!e.repeat) btn(e.key === 'F9' ? 'hud' : e.key === 'F10' ? 'advanced' : 'mods').click()
+      return
+    }
     if (e.key.startsWith('Arrow') || e.key === 'Escape' || e.key === 'Enter' || e.key === ' ') {
       e.stopImmediatePropagation()
       e.preventDefault()
@@ -352,25 +502,30 @@ export function mountBoreal(commands: Commands) {
   }, true)
   let last: PadAction | undefined, pollAt = 0, held = false
   async function poll() {
-    if (!document.hasFocus() || document.hidden || (root.hidden && !pad)) {
+    if (!document.hasFocus() || document.hidden) {
       last = undefined
       held = true
       return
     }
-    const gamepads = Array.from(navigator.getGamepads?.() || []).filter((p): p is Gamepad => !!p?.connected && p.mapping === 'standard')
+    let gamepads: Gamepad[] = []
+    try {
+      gamepads = Array.from(navigator.getGamepads?.() || []).filter((p): p is Gamepad => !!p?.connected && p.mapping === 'standard')
+    } catch { /* Restricted WebViews may deny the Gamepad API. Use XInput. */ }
     let input = gamepads.map(webPad).find(Boolean)
     const connected = pad
-    pad = !!gamepads.length
-    if (!pad) {
+    let detected = !!gamepads.length
+    if (!detected) {
       const native = await invoke<[number,number,number] | null>('boreal_pad').catch(() => null)
-      pad = !!native
+      detected = !!native
       if (native) input = padAction(...native)
     }
+    pad = presence(detected,performance.now())
     if (pad !== connected) {
       root.classList.toggle('bo-controller',pad)
       if (pad && !root.hidden && !document.querySelector('dialog[open]') &&
-          !root.contains(document.activeElement) && !state.process?.active) focus(sheet ? 'back' : 'main')
+          !root.contains(document.activeElement) && !state.process?.active) focus(sheet ? (picture ? 'save' : 'back') : 'main')
     }
+    if (!document.hasFocus() || document.hidden) { last = undefined; held = true; return }
     if (!input) { last = undefined; held = false; return }
     if (held || (working && !document.querySelector('dialog[open]')) || !document.hasFocus()) return
     const now = performance.now()

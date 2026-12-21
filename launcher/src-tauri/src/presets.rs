@@ -360,15 +360,36 @@ pub fn enforced_settings(tier: Tier) -> Values {
 
 /// A Linux launch pin owns its setting without modifying the saved INI.
 pub fn tier_changes(config: &Config, tier: Tier) -> Values {
-    let changes = enforced_settings(tier);
+    let mut changes = enforced_settings(tier);
+    if tier.handheld() {
+        let launch = &config.launch;
+        let mode = launch.boreal_scaler.as_str();
+        if mode == "taa" {
+            changes.insert("upscaler".into(), "off".into());
+            changes.insert("scaling_mode".into(), "1/1".into());
+            changes.insert("taa".into(), "1".into());
+            changes.insert("upscaler_mode".into(), DEFAULT.into());
+            changes.insert("fsr_version".into(), DEFAULT.into());
+        } else if !mode.is_empty() {
+            changes.insert("upscaler".into(), "fsr".into());
+            changes.insert("upscaler_mode".into(), mode.into());
+            changes.insert("scaling_mode".into(), DEFAULT.into());
+            changes.insert("taa".into(), DEFAULT.into());
+            changes.insert("upscaler_sharpener".into(), "rcas".into());
+            changes.insert("upscaler_sharpening".into(), "0.2".into());
+            let version = launch.boreal_fsr.as_str();
+            changes.insert("fsr_version".into(), if version.is_empty() { DEFAULT } else { version }.into());
+        }
+        if !launch.boreal_textures.is_empty() {
+            changes.insert("texture_detail".into(), launch.boreal_textures.clone());
+        }
+    }
     #[cfg(target_os = "linux")]
     let changes = {
         let mut changes = changes;
         changes.retain(|key, _| !config.linux.pins.contains_key(key));
         changes
     };
-    #[cfg(not(target_os = "linux"))]
-    let _ = config;
     changes
 }
 
@@ -415,7 +436,7 @@ pub fn apply(
     let values = match config::data_dir(&config.paths.data_dir) {
         Ok(dir) if write => settings::save(&dir, &tier_changes(&config, tier))?,
         Ok(dir) => settings::load(&dir)?,
-        Err(_) => enforced_settings(tier),
+        Err(_) => tier_changes(&config, tier),
     };
     Ok((config, values))
 }
@@ -443,6 +464,36 @@ pub fn amd_driver_meets_minimum(raw: &str) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn portable_image_settings_cover_both_caps_and_reset_native_fields() {
+        let mut cfg = Config::default();
+        for tier in Tier::ALL.into_iter().filter(|t| t.handheld()) {
+            for mode in ["native", "ultra quality", "quality", "balanced", "taa"] {
+                for version in ["", "3.1", "4"] {
+                    cfg.launch.boreal_scaler = mode.into();
+                    cfg.launch.boreal_fsr = version.into();
+                    cfg.launch.boreal_textures = "1 level down".into();
+                    apply_to_launch(tier, &mut cfg.launch);
+                    let changes = tier_changes(&cfg, tier);
+                    assert_eq!(cfg.launch.console, "series-x");
+                    assert_eq!(changes["frame_generation"], "off");
+                    assert_eq!(changes["texture_detail"], "1 level down");
+                    if mode == "taa" {
+                        assert_eq!(changes["upscaler"], "off");
+                        assert_eq!(changes["scaling_mode"], "1/1");
+                        assert_eq!(changes["fsr_version"], DEFAULT);
+                    } else {
+                        assert_eq!(changes["upscaler"], "fsr");
+                        assert_eq!(changes["scaling_mode"], DEFAULT);
+                        assert_eq!(changes["upscaler_mode"], mode);
+                        assert_eq!(changes["fsr_version"], if version.is_empty() { DEFAULT } else { version });
+                    }
+                }
+            }
+        }
+        assert_eq!(tier_changes(&cfg, Tier::High), enforced_settings(Tier::High));
+    }
 
     #[test]
     fn recommendations_follow_adapter_and_panel() {
