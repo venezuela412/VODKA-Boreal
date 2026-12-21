@@ -1,0 +1,48 @@
+name: Pruebas de Boreal en Windows
+on:
+  push:
+    branches: [verificacion/v1.0.0-pre.4]
+permissions:
+  contents: read
+jobs:
+  launcher:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    env:
+      CARGO_PROFILE_TEST_DEBUG: '0'
+      CARGO_PROFILE_DEV_DEBUG: '0'
+      CARGO_INCREMENTAL: '0'
+      VODKA_BUILD_ID: '3fd726165359-20261221204008'
+    steps:
+      - name: Obtener la revisión exacta de Boreal
+        shell: pwsh
+        run: |
+          git init -q
+          git fetch -q --depth=1 "https://github.com/$env:GITHUB_REPOSITORY.git" "$env:GITHUB_SHA"
+          if ($LASTEXITCODE) { throw 'Fetch failed' }
+          git checkout -q --detach "$env:GITHUB_SHA"
+          if ($LASTEXITCODE) { throw 'Checkout failed' }
+          rustup default stable
+          rustc --version
+      - name: Comprobar perfiles, tiempos y registros
+        shell: pwsh
+        run: ./scripts/test-handheld.ps1
+      - name: Comprobar la lógica de densidad y dibujo
+        shell: pwsh
+        run: |
+          rustc --edition 2024 --test scripts/test-frame-pacing.rs -o "$env:TEMP/boreal-pacing.exe"
+          if ($LASTEXITCODE) { throw 'Tests failed to build' }
+          & "$env:TEMP/boreal-pacing.exe"
+      - name: Compilar la interfaz
+        shell: pwsh
+        working-directory: launcher
+        run: |
+          npx --yes pnpm@10.34.10 install --frozen-lockfile --ignore-scripts
+          if ($LASTEXITCODE) { throw 'Dependency installation failed' }
+          npx --yes pnpm@10.34.10 build
+      - name: Probar el launcher completo con Windows y MSVC
+        shell: pwsh
+        run: cargo test --locked --manifest-path launcher/src-tauri/Cargo.toml -- --test-threads=2
+      - name: Probar la detección de carpetas duplicadas con una unión NTFS
+        shell: pwsh
+        run: cargo test --locked --manifest-path launcher/src-tauri/Cargo.toml -- --exact --ignored pcsetup::sources::tests::picker_excludes_and_deduplicates_aliased_title_directories
