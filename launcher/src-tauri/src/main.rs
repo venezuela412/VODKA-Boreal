@@ -1206,6 +1206,17 @@ fn main() {
         }
         return;
     }
+    #[cfg(all(windows, target_env = "gnu", target_abi = "llvm", target_arch = "x86_64"))]
+    if let Err(error) = platform::dll_search::load_webview() {
+        use windows::Win32::UI::WindowsAndMessaging::{MB_ICONERROR, MB_OK, MessageBoxW};
+        use windows::core::{HSTRING, w};
+        let message = HSTRING::from(format!("Extract the complete launcher ZIP again.\n{error:#}"));
+        // SAFETY: both message strings live until this modal dialog returns.
+        unsafe {
+            let _ = MessageBoxW(None, &message, w!("VODKA RDNA"), MB_OK | MB_ICONERROR);
+        }
+        std::process::exit(1);
+    }
     #[cfg(all(target_os = "linux", not(test)))]
     if platform::lease::monitor_requested() {
         platform::lease::monitor().expect("Monitoring the runner lease");

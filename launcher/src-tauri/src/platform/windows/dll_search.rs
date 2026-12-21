@@ -26,6 +26,39 @@ pub(crate) fn restrict() {
     }
 }
 
+/// LLVM MinGW uses the dynamic loader from webview2-com-sys 0.39.1.
+/// Keep the process-wide System32 search rule for all other libraries.
+#[cfg(all(target_env = "gnu", target_abi = "llvm", target_arch = "x86_64"))]
+pub(crate) fn load_webview() -> anyhow::Result<()> {
+    use anyhow::{Context, ensure};
+    use sha2::{Digest, Sha256};
+    use std::{fs::OpenOptions, io::Read, os::windows::fs::OpenOptionsExt};
+    use windows::{Win32::System::LibraryLoader::LoadLibraryExW, core::HSTRING};
+
+    let exe = std::env::current_exe()?;
+    let path = exe.with_file_name("webview2").join("WebView2Loader.dll");
+    // Open for shared reads only until Windows has mapped the verified DLL.
+    let mut file = OpenOptions::new()
+        .read(true)
+        .share_mode(1) // FILE_SHARE_READ
+        .open(&path)
+        .with_context(|| format!("Opening {}", path.display()))?;
+    ensure!(file.metadata()?.len() == 160880, "Wrong WebView2 loader size");
+    let mut bytes = Vec::new();
+    file.read_to_end(&mut bytes)?;
+    ensure!(
+        format!("{:x}", Sha256::digest(&bytes))
+            == "86545b66cdb0603bc26b626fb9ad610cb6e71f28d468f5ea66df23b03dda96d5",
+        "WebView2 loader integrity check failed"
+    );
+    // SAFETY: `path` is absolute, the file has the pinned SDK hash, and
+    // the reference is kept for the life of the GUI's delay imports.
+    unsafe {
+        LoadLibraryExW(&HSTRING::from(path.as_os_str()), None, LOAD_LIBRARY_SEARCH_SYSTEM32)?;
+    }
+    Ok(())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

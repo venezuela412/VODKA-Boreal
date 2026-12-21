@@ -56,8 +56,17 @@ fn emit_shipped_shaders() {
 /// later loads itself (see src/platform/windows/dll_search.rs).
 fn limit_imports_to_system32() {
     let target = |key: &str| env::var(key).unwrap_or_default();
-    if target("CARGO_CFG_TARGET_OS") == "windows" && target("CARGO_CFG_TARGET_ENV") == "msvc" {
+    if target("CARGO_CFG_TARGET_OS") != "windows" {
+        return;
+    }
+    if target("CARGO_CFG_TARGET_ENV") == "msvc" {
         println!("cargo:rustc-link-arg-bin=larp-launcher=/DEPENDENTLOADFLAG:0x800");
+    } else if target("TARGET") == "x86_64-pc-windows-gnullvm" {
+        // webview2-com-sys links a DLL on MinGW. Preload only the verified
+        // SDK loader by absolute path in main, before calling Tauri.
+        for flag in ["--dependent-load-flag=2048", "--delayload=WebView2Loader.dll"] {
+            println!("cargo:rustc-link-arg=-Wl,{flag}");
+        }
     }
 }
 
