@@ -3,7 +3,7 @@ import { confirmAction } from './confirm'
 import { saveConfig } from './persistence'
 import { state } from './state'
 import { getLanguage } from './i18n'
-import { controllerPresence, imageLabel, imageOptions, recommendedImage, decodeTier, move, padAction, recommended, tier, webPad } from './boreal-model'
+import { controllerPresence, handheldFsr4, imageLabel, imageOptions, recommendedImage, decodeTier, move, padAction, recommended, tier, webPad } from './boreal-model'
 import type { ImageOptions, Direction, Limit, PadAction, Size } from './boreal-model'
 import './boreal.css'
 
@@ -175,6 +175,8 @@ export function mountBoreal(commands: Commands) {
     for (const mode of ['taa','native','ultra quality','quality','balanced','performance']) {
       pick('mode-'+mode, draft.borealScaler === mode, imageLabel({...draft,borealFsr:'',borealScaler:mode},getLanguage() === 'es').replace('FSR · ','FSR '))
     }
+    const supports4 = !!state.hardware && (handheldFsr4(state.hardware) || state.hardware.arch === 'rdna4')
+    label('fsr-4', supports4 ? 'FSR 4' : 'FSR 4 · Experimental')
     for (const v of ['auto','3.1','4']) {
       const key = 'fsr-'+v
       pick(key, (draft.borealFsr || 'auto') === v && draft.borealScaler !== 'taa')
@@ -186,10 +188,12 @@ export function mountBoreal(commands: Commands) {
     pick('wait',draft.borealWait,bilingual('Esperar a la geometría','Wait for geometry') + '  ·  ' +
       (draft.borealWait ? bilingual('Sí','On') : bilingual('No','Off')))
     const note = draft.borealWait
-      ? bilingual('Evita que falten objetos al compilar. Puede causar una pausa.', 'Reduces late objects. First-time compilation can pause a frame.')
+      ? bilingual('Puede reducir la aparición tardía de objetos. Puede causar una pausa.', 'Reduces late objects. First-time compilation can pause a frame.')
       : bilingual('Menos esperas. Algunos objetos pueden aparecer tarde.', 'Less waiting. Some objects may appear late.')
     const caution = draft.borealFsr === '4' && draft.borealScaler !== 'taa'
-      ? bilingual('FSR 4 puede ser más lento o fallar. Comprueba la versión activa con F10.', 'FSR 4 can run slower or fail. Check the active version with F10.')
+      ? supports4
+        ? bilingual('Comprueba FSR 4 en F10. Prueba 3.1 si baja el rendimiento.', 'Check FSR 4 in F10. Try 3.1 if performance drops.')
+        : bilingual('FSR 4 puede ser más lento o fallar. Comprueba la versión activa con F10.', 'FSR 4 can run slower or fail. Check the active version with F10.')
       : draft.borealTextures === 'full' ? bilingual('Vigila la VRAM con F9.', 'Monitor VRAM with F9.')
       : bilingual('Generación de fotogramas desactivada.', 'Frame generation is off.')
     text(get('#bo-picture-note'),issue || note+' '+caution)

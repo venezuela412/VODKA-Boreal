@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { controllerPresence, recommendedImage, imageLabel, imageOptions, tier, decodeTier, recommended, padAction, webPad, move } from '../src/boreal-model.ts'
+import { controllerPresence, handheldFsr4, recommendedImage, imageLabel, imageOptions, tier, decodeTier, recommended, padAction, webPad, move } from '../src/boreal-model.ts'
 
 test('Boreal preserves all portable size and cap combinations', () => {
   for (const size of [720,1080,1200]) for (const limit of [45,60]) {
@@ -57,7 +57,7 @@ test('A missed XInput response is not a disconnect, real disconnects expire', ()
   assert.equal(sample(true, 3445), true)
 })
 
-test('AMD quality recommendations cover generic Z1 and high-end UMA without forcing FSR 4', () => {
+test('AMD quality recommendations distinguish Z1 and supported high-end UMA', () => {
   const small = {gpu:'AMD Radeon Graphics',cpu:{name:'AMD Ryzen Z1 Extreme'},ramBytes:16*2**30}
   const large = {gpu:'AMD Radeon 8060S Graphics',ramBytes:48*2**30}
   assert.equal(recommended(small), 'native-1080p-45')
@@ -66,7 +66,28 @@ test('AMD quality recommendations cover generic Z1 and high-end UMA without forc
   assert.equal(recommendedImage(large,1200,45).borealTextures, '1 level down')
   assert.equal(recommendedImage(large,1200,45).borealScaler, 'ultra quality')
   assert.equal(recommendedImage(large,1200,60).borealScaler, 'quality')
-  assert.equal(recommendedImage(large,1200,60).borealFsr, '')
+  assert.equal(recommendedImage(large,1200,60).borealFsr, '4')
+  assert.equal(recommendedImage(small,1080,45).borealFsr, '')
   assert.equal(imageLabel(imageOptions({},1080,45),true), 'TAA 1:1')
   assert.equal(imageLabel(imageOptions({borealScaler:'native',borealFsr:'4'},1080,45),false), 'FSR 4 · Native AA')
+})
+
+test('FSR 4.1.2 handheld recommendations handle generic adapters without guessing from RDNA alone', () => {
+  const handheld = name => ({gpu:'AMD Radeon(TM) Graphics',cpu:{name},vendorId:0x1002})
+  for (const name of ['AMD Ryzen AI Max+ 395', 'AMD Ryzen AI Max+ PRO 395', 'AMD Ryzen AI 9 HX 370',
+      'AMD Ryzen Z2 Extreme', 'AMD Ryzen AI Z2 Extreme', 'AMD Ryzen Z2 A']) {
+    assert.equal(handheldFsr4(handheld(name)), true, name)
+  }
+  for (const name of ['AMD Ryzen Z1 Extreme', 'AMD Ryzen Z2', 'AMD Ryzen 7 7840U', 'AMD Ryzen AI 7 350']) {
+    assert.equal(handheldFsr4(handheld(name)), false, name)
+  }
+  for (const gpu of ['Radeon 8050S', 'AMD Radeon 8060S Graphics', 'AMD Radeon(TM) 890M']) {
+    assert.equal(handheldFsr4({gpu}), true, gpu)
+  }
+  const hw = handheld('AMD Ryzen AI Max+ 395')
+  for (const gpu of ['NVIDIA RTX 4080','AMD Radeon 780M','AMD Radeon RX 580','']) {
+    assert.equal(handheldFsr4({...hw,gpu}), false, gpu)
+  }
+  assert.equal(handheldFsr4({...hw, vendorId:0x10de}), false)
+  assert.equal(imageOptions({borealFsr:'3.1',borealScaler:'quality'},1080,45).borealFsr, '3.1')
 })

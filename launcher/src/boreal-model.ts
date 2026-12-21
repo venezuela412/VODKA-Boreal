@@ -74,6 +74,19 @@ export type ImageOptions = {
   borealWait: boolean
 }
 
+// AMD FSR SDK 2.4.0 adds 4.1.2 for Strix/Gorgon (including Halo), Z2 A
+// and Z2 Extreme. RDNA generation alone cannot distinguish Z1 from Z2.
+// Keep the core's Auto policy for unknown devices and for a discrete eGPU.
+export function handheldFsr4(hw: Hardware): boolean {
+  if (hw.vendorId != null && hw.vendorId !== 0x1002) return false
+  const gpu = hw.gpu || ''
+  if (/\b(?:80[456]0s|8[89]0m)\b/i.test(gpu)) return true
+  if (!/^(?:AMD\s+)?Radeon(?:\(TM\))?(?:\s+Graphics)?$/i.test(gpu.trim())) return false
+  const cpu = hw.cpu?.name || ''
+  return /\bZ2\s+(?:Extreme|A)\b/i.test(cpu) ||
+    /\bRyzen\s+AI\s+(?:Max\+?|9)\s+(?:(?:HX|PRO)\s+)*[34]\d\d\b/i.test(cpu)
+}
+
 export function recommendedImage(hw: Hardware, size: Size, cap: Limit): ImageOptions {
   const high = /\b80[56]0s\b/i.test(hw.gpu || '') || hw.arch === 'rdna4'
   // The UMA reservation is a poor speed indicator. Only raise texture residency
@@ -82,7 +95,7 @@ export function recommendedImage(hw: Hardware, size: Size, cap: Limit): ImageOpt
   return {
     borealScaler: size === 720 || (high && cap === 45) ? 'ultra quality' : 'quality',
     borealTextures: room ? '1 level down' : '2 levels down',
-    borealFsr: '',
+    borealFsr: handheldFsr4(hw) ? '4' : '',
     borealWait: true,
   }
 }
