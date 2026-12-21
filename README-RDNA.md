@@ -1,3 +1,5 @@
+> **Historical documentation** for the RDNA base. For Boreal downloads, support and current settings, start with the [Boreal README](README.md).
+
 # vodka-rdna
 
 [![Discord](https://img.shields.io/badge/Discord-join-5865F2?logo=discord&logoColor=white)](https://discord.gg/UbvZsSkxz)

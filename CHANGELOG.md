@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.0.0-pre.1 · VODKA Boreal
+
+- Primera versión experimental de Boreal para Windows x64 sobre vodka-rdna 1.5.0-pre.2.
+- Selección de Series X en los seis perfiles portátiles, con cuatro opciones de escala 1/1 a 1080p y 1200p.
+- Confirmación de la consola en cada recorrido nativo y exclusión de capturas incompletas o con cambio de resolución.
+- Comprobación de cachés dañadas, recuperación después de un reinicio de la GPU y coherencia de la resolución automática con la interfaz.
+- Actualización manual y enlaces de versiones e incidencias propios.
+
+## Historial de la base RDNA
+
 ## 1.5.0-pre.2 — upstream VODKA 0.8.1 shader GPU passes, experimental XeSS 6x frame generation, launcher fixes
 
 Ports upstream VODKA 0.8.1's shader translator GPU passes (#410), adds experimental 6x XeSS frame generation (#411), and fixes launcher diagnostic preset layout and shader pack checks (#392).

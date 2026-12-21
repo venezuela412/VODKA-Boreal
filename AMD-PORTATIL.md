@@ -1,4 +1,4 @@
-# VODKA RDNA para ONEXFLY Apex a 1080p y 1200p
+# VODKA Boreal para ONEXFLY Apex a 1080p y 1200p
 
 Guía para Windows x64, Ryzen AI Max+ 395 y Radeon 8060S. Compilación experimental basada en [vodka-rdna 1.5.0-pre.2](https://github.com/VGLALALA/vodka-rdna/tree/d1d41b3c473be35acbacfb80e9831b65f4d375f6). **45 y 60 FPS son objetivos del limitador.** Falta medir la estabilidad en la consola con el juego. La tasa depende de la escena, la refrigeración, la potencia sostenida, el controlador y la presión de memoria.
 
@@ -29,7 +29,7 @@ La ruta de FSR en Series S limita las peticiones de escala nativa a dos tercios 
 
 **Atención a 1200p.** El juego enumera 1080p entre sus modos originales. Para 1200p, el núcleo activa automáticamente el soporte 16:10 integrado de VI-Ultrawide. Deja apagado el interruptor de resolución automática ultrapanorámica. Si el ajuste de tamaño falla, el núcleo puede volver a 1920 × 1080. Busca `output 1920x1200 is not one of the title's sizes` en la salida o en el registro. Si aparece esa advertencia, usa 1080p y guarda el registro para revisar el motivo.
 
-Los perfiles anteriores **Portátil 45** y **Portátil 60** se mantienen como alternativa a 1280 × 720 con FSR 3.1. Una instalación con un perfil guardado conserva la elección. Desactiva temporalmente la interpolación del controlador, otros limitadores y las superposiciones de terceros cuando hagas las mediciones.
+Los perfiles **Portátil 45** y **Portátil 60** también arrancan con Series X por defecto y usan 1280 × 720 con FSR 3.1. Una instalación con un perfil guardado conserva la elección. Desactiva temporalmente la interpolación del controlador, otros limitadores y las superposiciones de terceros cuando hagas las mediciones.
 
 ### PowerShell
 
@@ -44,7 +44,7 @@ En la carpeta extraída usa tu ruta del juego. `play.ps1` recuerda la ruta en `p
 
 Cierra el juego antes de cambiar de perfil. Las variables del proceso solo duran esa ejecución. Dos parámetros se guardan en `7952987A\settings.ini` de la carpeta de datos porque el juego solo los lee de ese archivo. Son `scaling_mode` y `taa`. Si se modifica un archivo existente, el script conserva la primera versión en `settings.ini.before-native`. Para revertirlos, cierra el juego y recupera solo esas líneas de la copia. La interfaz escribe el perfil completo. El script de recorridos usa copias temporales de los datos.
 
-En modo nativo el script instala los shaders y Direct3D si faltan. Para una primera instalación usa la interfaz, que comprueba el controlador y prepara automáticamente la caché. Los ejecutables de esta compilación local carecen de firma digital. Una actualización de la distribución original puede reemplazar los perfiles. Conserva el ZIP y utiliza los dos ejecutables que vienen juntos.
+En modo nativo el script instala los shaders y Direct3D si faltan. Para una primera instalación usa la interfaz, que comprueba el controlador y prepara automáticamente la caché. Los ejecutables de esta compilación local carecen de firma digital. Boreal se actualiza manualmente desde sus versiones de GitHub. Conserva el ZIP y utiliza los dos ejecutables que vienen juntos.
 
 ## Cómo saber si mantiene el ritmo
 
@@ -66,7 +66,9 @@ Para probar 1200p sustituye `-Native 1080p` por `-Native 1200p`. Al cambiar de 4
 
 En `D:\ApexPruebas\results\<fecha-hora>\summary.csv` compara solo **recorrido** de pasadas completas. `AvgFps` es la media. `P99Ms` indica el tiempo que no supera el 99 % de los fotogramas. `Low1Fps` y `Low01Fps` son los recíprocos de P99 y P99,9. `Over45Pct` y `Over60Pct` cuentan qué porcentaje excedió 22 222 y 16 667 microsegundos. Son umbrales estrictos, sensibles a pequeñas desviaciones del limitador. `Over50ms` cuenta pausas de más de 50 ms y `LongestMs` es el peor intervalo. Los registros miden intervalos entre presentaciones, no latencia del panel.
 
-El informe `compare.txt` solo promedia ejecuciones con `Result=done`. En el CSV, `NativeSettingsRead=True` confirma que el núcleo registró la escala 1/1, TAA, el escalador desactivado, la generación desactivada y la salida solicitada. Es una lectura de configuración. No mide el tamaño del búfer de la GPU. `Fallback=True` identifica el aviso de cambio de resolución. Las ejecuciones interrumpidas, sin tiempos, con registro de fallo, con cambio de resolución o sin confirmación de los ajustes nativos se conservan en el CSV y se excluyen del promedio. Si falta la confirmación, revisa `stdout.txt` y `log.txt` en la misma carpeta de la prueba.
+Busca la línea `console        Xbox Series X` en la salida del núcleo. `Console` contiene la opción del launcher y `ReportedConsole` la que escribió el núcleo durante una prueba nativa. Si el CSV muestra `wrong console` o `console unconfirmed`, revisa `stdout.txt` antes de comparar el rendimiento.
+
+El informe `compare.txt` solo promedia ejecuciones con `Result=done`. En el CSV, `NativeSettingsRead=True` confirma que el núcleo registró Series X, la escala 1/1, TAA, el escalador desactivado, la generación desactivada y la salida solicitada. Es una lectura de configuración. No mide el tamaño del búfer de la GPU. `Fallback=True` identifica el aviso de cambio de resolución. Las ejecuciones interrumpidas, sin tiempos, con registro de fallo, con cambio de resolución o sin confirmación de los ajustes nativos se conservan en el CSV y se excluyen del promedio. Si falta la confirmación, revisa `stdout.txt` y `log.txt` en la misma carpeta de la prueba.
 
 Si 60 presenta pausas repetidas o P99 supera con claridad 22,22 ms, usa 45. Si 1200p cae por debajo de 45, repite a 1080p con el mismo límite de potencia. Si mejora poco, revisa las alertas de memoria, compilación, temperatura y CPU antes de reducir más la calidad. Un P99 cercano al objetivo no garantiza que todos los fotogramas lo cumplan.
 

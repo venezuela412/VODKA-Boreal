@@ -5,18 +5,16 @@ body:
   - type: markdown
     attributes:
       value: |
-        Thanks for reporting! Reports with **logs and specs** get fixed far faster; without them we usually can't do anything.
+        Puedes escribir en español o en inglés. Los informes son públicos. Revisa los registros y elimina nombres, rutas personales y datos privados antes de compartirlos.
 
-        **Before you post:** download the latest VODKA Boreal build from Releases and open **PC Setup** in the launcher; it fixes the most common causes of crashes (pagefile, GPU choice). Update your AMD driver (Adrenalin) too.
-
-        VODKA Boreal is made for **AMD Radeon** cards. On an NVIDIA card, use [VODKA](https://github.com/skuza-oss/vodka) itself.
+        Reports are public. Remove personal data from logs and screenshots. Include the Boreal version, driver, profile and steps to reproduce the issue. For handhelds, include the sustained power and whether the shader cache was warm.
 
   - type: input
     id: version
     attributes:
       label: VODKA Boreal version
       description: Shown at the bottom of the launcher sidebar.
-      placeholder: v1.1.0
+      placeholder: v1.0.0-pre.1
     validations:
       required: true
 
@@ -24,7 +22,7 @@ body:
     id: gpu
     attributes:
       label: Graphics card and VRAM
-      placeholder: RX 7900 XTX 24 GB
+      placeholder: Radeon 8060S, 16 GB UMA
     validations:
       required: true
 
@@ -41,7 +39,7 @@ body:
     id: cpu-ram
     attributes:
       label: CPU and RAM
-      placeholder: Ryzen 7 5800X, 32 GB
+      placeholder: Ryzen AI Max+ 395, 64 GB
     validations:
       required: true
 
@@ -58,8 +56,9 @@ body:
     attributes:
       label: Console profile
       options:
-        - Series S
         - Series X
+        - Series S
+        - Unknown
     validations:
       required: true
 
@@ -67,9 +66,15 @@ body:
     id: settings
     attributes:
       label: Resolution, upscaler and frame generation
-      placeholder: 1920x1080, DLSS Quality, Frame Gen off
+      placeholder: 1920x1080, TAA 1/1, 45 FPS, frame generation off
     validations:
       required: true
+
+  - type: input
+    id: handheld
+    attributes:
+      label: Handheld model, sustained power and temperature
+      placeholder: ONEXFLY Apex, 55 W, 75 °C
 
   - type: dropdown
     id: when
@@ -107,9 +112,9 @@ body:
   - type: textarea
     id: logs
     attributes:
-      label: Logs (required)
+      label: Logs and diagnostics
       description: |
-        **Drag and drop the files into this box** (zip them if GitHub refuses a file):
+        Paste the relevant redacted lines or attach a reviewed report. If startup failed before any log was written, describe the last step that worked.
         - `launcher.log`: launcher → **Console → Open Logs Folder**
         - `crashes.log` (if it crashed): `<your data folder>\7952987A\crashes.log` (data folder is in Settings → Game & Paths)
       placeholder: Drop launcher.log and crashes.log here

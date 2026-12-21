@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 246" width="1280" height="246" role="img" aria-labelledby="title description">
+  <title id="title">VODKA Boreal</title>
+  <desc id="description">Aurora verde y azul sobre una cordillera de noche. AMD Radeon y Xbox Series X.</desc>
+  <defs>
+    <linearGradient id="sky" x2="1" y2=".38">
+      <stop stop-color="#08131c"/><stop offset=".64" stop-color="#0b1c31"/><stop offset="1" stop-color="#123c43"/>
+    </linearGradient>
+    <linearGradient id="mist" x1="0" x2="0" y1="0" y2="1">
+      <stop stop-color="#19c9cf" stop-opacity="0"/><stop offset=".6" stop-color="#4cffdb" stop-opacity=".14"/>
+      <stop offset="1" stop-color="#6fffd4" stop-opacity=".58"/>
+    </linearGradient>
+    <linearGradient id="ribbon" x1=".2" x2="1" y1="0" y2=".3">
+      <stop stop-color="#7299ff" stop-opacity="0"/><stop offset=".35" stop-color="#56bfff"/>
+      <stop offset=".64" stop-color="#8ffadf"/><stop offset="1" stop-color="#50f8b5" stop-opacity=".3"/>
+    </linearGradient>
+    <linearGradient id="fade">
+      <stop stop-color="#08131c"/><stop offset=".42" stop-color="#08131c"/><stop offset=".62" stop-color="#08131c" stop-opacity="0"/>
+    </linearGradient>
+    <path id="arc" d="M518 199C693 131 888 158 865 92C848 42 1002 110 1127 47Q1213 7 1314 26"/>
+    <path id="light" d="M678 174C802 128 956 152 921 102C901 73 1115 142 1314 33"/>
+  </defs>
+  <path fill="url(#sky)" d="M0 0H1280V246H0Z"/>
+  <path fill="url(#mist)" d="M518 199C693 131 888 158 865 92C848 42 1002 110 1127 47Q1213 7 1314 26V-160H518Z"/>
+  <g fill="none" stroke="url(#ribbon)">
+    <use href="#arc" opacity=".8" stroke-width="1.5"/>
+    <use href="#arc" transform="translate(-13 -6)" opacity=".42"/>
+    <use href="#arc" transform="translate(-26 -13)" opacity=".27"/>
+    <use href="#arc" transform="translate(-39 -21)" opacity=".18"/>
+    <use href="#arc" transform="translate(-52 -30)" opacity=".12"/>
+    <use href="#light" stroke-width="13" opacity=".07"/>
+    <use href="#light" stroke-width="1.6" opacity=".6"/>
+    <use href="#light" transform="translate(22 7)" opacity=".24"/>
+    <use href="#light" transform="translate(44 15)" opacity=".11"/>
+  </g>
+  <path fill="#bedaff" d="M682 65h2v2h-2zm61 23h2v2h-2zm-15-57h1v1h-1zm86 24h2v2h-2zm167-26h2v2h-2zm53 24h1v1h-1zm176 22h2v2h-2zm-57-57h1v1h-1zm-61 111h2v2h-2zm-215 19h2v2h-2zm358-36h2v2h-2z"/>
+  <path fill="#c8fff2" d="M777 47l1 7 7 1-7 1-1 7-1-7-7-1 7-1zm365 39 1 5 5 1-5 1-1 5-1-5-5-1 5-1z"/>
+  <path fill="#1e465a" d="M526 223l139-49 61 19 89-24 32 10 92-17 83-30 52 13 42-5 47-20 42 14 75-23v135H526Z"/>
+  <path fill="#102c40" d="M577 232l190-47 50 22 68-48 21 5 53-36 19 14 19 10 61 40 95-36 27 5 54-22 46 7v100H577Z"/>
+  <path fill="#79b5c6" d="M905 166l54-38 19 14 19 10 28 20-40-18 6 8-32-24-13 18 2-12-27 21 7-11Z"/>
+  <path fill="#081725" d="M530 246l167-31 99-2 63-21 56 18 44-12 33-5 23 10 91-25 34 8 64-35 22 9 54-17v103Z"/>
+  <path fill="url(#fade)" d="M0 0H1280V246H0Z"/>
+  <g font-family="DejaVu Sans, Arial, sans-serif">
+    <text x="64" y="67" font-family="DejaVu Sans Mono, monospace" font-size="17" letter-spacing="3.2" fill="#8ce8ce">AMD RADEON  /  XBOX SERIES X</text>
+    <text x="58" y="151" font-size="79" font-weight="700" letter-spacing="-3.6" fill="#f3f9ff">VODKA<tspan fill="#87f3d9" font-weight="400" dx="26">Boreal</tspan></text>
+    <text x="65" y="196" font-family="DejaVu Sans Mono, monospace" font-size="17" letter-spacing="1.4" fill="#b0c6d6">WINDOWS x64    ·    1080p / 1200p    ·    TAA 1:1</text>
+  </g>
+</svg>

@@ -1,0 +1,75 @@
+# Validación de VODKA Boreal 1.0.0-pre.1
+
+**Compilación experimental para Windows x64.** El launcher puede pedir 1920 × 1080 y 1920 × 1200 a escala 1/1 con un límite de 45 o 60 FPS. Las pruebas verifican la configuración, los archivos y el comportamiento del lanzador. No se ejecutó el juego ni se midieron los FPS en una ONEXFLY Apex. Faltan la validación del búfer de imagen, el tiempo de fotograma, las temperaturas y la estabilidad bajo carga.
+
+## Qué cambió
+
+- La Radeon 8060S inicia en 1080p a 45 FPS cuando no hay un perfil guardado. Los seis perfiles portátiles solicitan Series X por defecto. Para actualizar una instalación anterior, elige explícitamente la tarjeta **1080p · 45 FPS** o **1200p · 45 FPS** con **TAA 1:1**.
+- El control de escala interno del juego permite pedir una relación 1/1 con Series X. Se evita la limitación de escala de Series S y el redondeo de FSR a múltiplos de 16. El juego admite 1080p directamente. 1200p requiere que funcione el soporte 16:10 integrado. Si falla, la salida puede bajar a 1080p.
+- Se revisaron las opciones que reciben la preparación de shaders y el juego. La comprobación de caché ahora distingue una carpeta vacía, un índice incompleto y una muestra de datos dañada. Se añadió el código de reinicio de GPU `0x887A0007` a los que solicitan un arranque de recuperación.
+- En algunos monitores ultrapanorámicos el modo automático enviaba una resolución distinta de la vista previa y del presupuesto de memoria de la interfaz. Ahora las dos selecciones coinciden y se conservan los tamaños explícitos.
+- El analizador lee la consola que notificó el núcleo. Identifica arranques de Series S, registros sin identificación, pruebas interrumpidas o sin tiempos, avisos de cambio de resolución y ajustes nativos sin confirmar. Las conserva en el CSV y las omite en las medias. `NativeSettingsRead` refleja el registro del juego y no garantiza que la GPU haya renderizado exactamente ese tamaño.
+
+## Comprobaciones
+
+| Prueba | Resultado | Alcance |
+|---|---|---|
+| Interfaz web | 344 de 344 | TypeScript, compilación web, tarjetas, estado bloqueado y selección previa. |
+| Módulo del juego en Linux | 64 de 64 | Incluye los tamaños admitidos y 16:10. Se corrigió la disponibilidad de la dependencia de registro en Linux. |
+| Caché de shaders en Linux | 9 de 9 y 1 adicional | Comprobación de índices truncados y datos dañados. La prueba opcional usó una carpeta de 93 archivos DXIL distintos para verificar importación y lectura. |
+| Comprobaciones aisladas en Linux | 38 de 38 | Código de perfiles, ajustes, presupuesto, temporización y preparación con adaptadores de plataforma simulados. |
+| Casos específicos de Windows en Wine | 37 de 37 | Perfiles, carga y guardado, comandos de las dos fases, resolución, reinicio de GPU y validación de shaders. Incluye una prueba del enlace para comunicar fallos. |
+| Selección ampliada de Windows en Wine | 167 de 187 | Los 20 fallos aparecen también al probar la base original. Se detallan al final. |
+| Base original en Wine | 152 de 179 | Misma selección por módulos. Se corrigió la selección automática de resolución. También se adaptaron pruebas para los datos AMD de la interfaz y la migración del antiguo modo de preparación. Los totales no miden mejoras de FPS ni cierres evitados. |
+| PowerShell | Correcto | Proceso simulado con rutas con espacios, cuatro combinaciones nativas, dos perfiles anteriores, copia de seguridad, duplicados, comentarios, archivos dañados, restauración del entorno y reparación de un shader alterado. |
+| Recorridos | Correcto | Capturas sintéticas con grabación y reproducción. Se comprobaron cierres con y sin tiempos, salida con fallo después de la marca final, registro de fallo, cambio a 1080p, falta de confirmación, consola incorrecta y dos perfiles de 720p. |
+| ZIP extraído | Correcto | Integridad SHA-256, arquitectura y dependencias, símbolos de Direct3D, importación diferida del cargador WebView2, identificadores coincidentes, comprobación incluida de PowerShell y arranque de diagnóstico en Wine. |
+
+Las pruebas se solapan. No se suman entre sí. Para revisar el analizador sin ejecutar el juego, usa `.\scripts\test-handheld.ps1` dentro del paquete. La guía `AMD-PORTATIL.md` describe las capturas reales a 40–65 W. Para comparar el mismo perfil recoge un recorrido tras el calentamiento, P99, pausas de más de 50 ms y la temperatura sostenida. Si hay un cierre, guarda los registros.
+
+## Procedencia y límites
+
+- Etiqueta `v1.0.0-pre.1` sobre [vodka-rdna d1d41b3](https://github.com/VGLALALA/vodka-rdna/tree/d1d41b3c473be35acbacfb80e9831b65f4d375f6). El ZIP de fuentes incluye la receta de compilación cruzada `build-llvm.sh`.
+- Interfaz de Windows compilada desde `3e89800`. Se reutilizó el núcleo x86-64-v3 de `3ad371f` enlazado con el ajuste de símbolos COM de `810f3ed`. Ambos ejecutables comparten el mismo identificador de compilación. El nuevo lector de caché solo se llama desde el launcher. La entrega carece de firma digital, del juego y de un ejecutable específico de Zen 5.
+- Linux con LLVM MinGW y Wine 10. El entorno no dispone de GPU Radeon, del juego ni del entorno completo de ejecución de WebView2. En la ayuda de `vodka.exe run --help` se verificó que el núcleo admite `--console series-x`. También se comprobó la respuesta esperada del launcher a una carpeta sin ajustes. La ventana gráfica, el controlador real, el mando y las sesiones largas quedan pendientes de comprobar en el equipo.
+
+## Fallos reproducidos en ambas versiones
+
+Hay diferencias entre el proyecto y las pruebas sobre migración de configuraciones, preparación de shaders, variables de entorno y funciones NVIDIA. Son fallos de pruebas automatizadas. Se desconoce su impacto en una partida real de la Apex. Algunas pruebas esperan opciones de una rama anterior, como la preparación `balanced`, mientras este núcleo ofrece `full` y `fast`. No se desactivaron los controles de integridad para hacer pasar esas pruebas.
+
+En particular, `default_play_command` espera un nombre de ejecutable fijo, aunque el manifiesto de prueba especifica `title.exe`. El ejecutable real se determina leyendo `MicrosoftGame.config`. Otros casos esperan valores de DLSS o del generador de fotogramas de NVIDIA, que los perfiles portátiles de AMD desactivan. Queda por comprobar en Windows la migración de configuraciones antiguas, las anulaciones por variables de entorno y las rutas de recuperación de shaders.
+
+### `budget::tests`
+
+- `trim_order_round_trips_through_the_real_settings_writer`
+
+### `config::tests`
+
+- `migrates_launch_or_ini_customizations_independently_and_skips_local_paths`
+
+### `process::tests_contract`
+
+- `configured_play_and_balanced_have_distinct_environment_contracts`
+- `default_play_command`
+- `every_action_removes_stale_managed_values_and_inherits_user_overrides`
+- `explicit_profile_and_play_probe_have_different_guards_and_environments`
+- `only_an_unsupported_failed_preparation_can_fall_back_and_never_balanced`
+- `preparation_can_omit_a_relative_profile_but_play_requires_absolute_data`
+- `prepare_and_legacy_translate_argv_and_environment`
+
+### `process::tests_launch`
+
+- `ada_uses_only_one_ngx_hook_when_int8_upscaling_is_selected`
+- `an_inherited_xess_rate_keeps_every_dlss_hook_out`
+- `balanced_matches_play_manifest_inputs_without_play_side_effects`
+- `balanced_respects_xess_and_tolerates_missing_play_only_files`
+- `mfg_unlocker_auto_resolves_and_requires_streamline`
+- `play_and_preparation_keep_dlss_frame_generation_ready_while_it_is_off`
+- `playtest_migrates_legacy_launch_settings_like_gui_without_saving`
+- `shader_preparation_forwards_the_profile_without_creating_it`
+- `unmanaged_larp_overrides_pass_through`
+- `unreadable_mfg_settings_are_left_alone`
+
+### `process::tests_preparation`
+
+- `shader_preparation_uses_legacy_flags_where_supported`
