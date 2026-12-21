@@ -332,10 +332,18 @@ if ($AnalyzeLog) {
         LoggedHitches = 0; LongestLoggedMs = $null
         WithPipelineWait = 0; WithTextureCreation = 0; WithGpuWait = 0
         PopulationChanges = 0; LowestLoggedPercent = $null
+        CrowdHookWarnings = 0; TrafficHookWarnings = 0
     }
     $culture = [Globalization.CultureInfo]::InvariantCulture
     foreach ($raw in [IO.File]::ReadLines((Get-Item -LiteralPath $AnalyzeLog).FullName)) {
-        if ($raw.Contains('hitch: frame interval exceeded threshold')) {
+        if ($raw.Contains('none for this build (population)')) {
+            $counts.CrowdHookWarnings++
+            $counts.TrafficHookWarnings++
+        } elseif ($raw.Contains('crowd population hooks incomplete')) {
+            $counts.CrowdHookWarnings++
+        } elseif ($raw.Contains('traffic population hooks incomplete')) {
+            $counts.TrafficHookWarnings++
+        } elseif ($raw.Contains('hitch: frame interval exceeded threshold')) {
             $line = $raw -replace '\x1b\[[0-9;]*m',''
             if ($line -notmatch '\bdt_ms\s*=\s*(\d+(?:\.\d+)?)(?:\s|$|,)') { continue }
             $dt = [double]::Parse($Matches[1], $culture)

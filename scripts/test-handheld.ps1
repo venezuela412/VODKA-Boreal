@@ -108,12 +108,15 @@ try {
         'WARN hitch: frame interval exceeded threshold dt_ms=unknown'
         'INFO Boreal: ambient population relative to preset fps=60 percent=65'
         'INFO Boreal: ambient population relative to preset fps=60 percent=80'
+        'WARN hook: none for this build (population): crowd/traffic sliders do nothing'
+        'WARN hook: traffic population hooks incomplete (1 of 2 placed)'
         'unrelated message dt_ms=300.0 percent=50'
     ))
     $summary = & $route -AnalyzeLog $sample
     if ($summary.LoggedHitches -ne 2 -or $summary.LongestLoggedMs -ne 90.2 -or
         $summary.WithPipelineWait -ne 1 -or $summary.WithTextureCreation -ne 1 -or
         $summary.WithGpuWait -ne 1 -or $summary.PopulationChanges -ne 2 -or
+        $summary.CrowdHookWarnings -ne 1 -or $summary.TrafficHookWarnings -ne 2 -or
         $summary.LowestLoggedPercent -ne 65) { throw 'Log wait signals or population changes are wrong.' }
 } finally { [IO.File]::Delete($sample) }
 Write-Host 'Hitch log and population checks passed.'

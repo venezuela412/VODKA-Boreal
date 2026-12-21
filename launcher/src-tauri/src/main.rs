@@ -883,7 +883,9 @@ fn boreal_pad() -> Option<(u16, i16, i16)> {
             rx: i16,
             ry: i16,
         }
-        #[link(name = "xinput1_4")]
+        // Windows SDK exports XInput 1.4 via XInput.lib. MinGW names it after the DLL.
+        #[cfg_attr(target_env = "msvc", link(name = "xinput"))]
+        #[cfg_attr(not(target_env = "msvc"), link(name = "xinput1_4"))]
         unsafe extern "system" {
             fn XInputGetState(index: u32, state: *mut PadState) -> u32;
         }
