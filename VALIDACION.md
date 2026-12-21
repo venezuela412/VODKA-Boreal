@@ -20,6 +20,8 @@ Se amplió la prueba al launcher completo. También se corrigieron el enlace de 
 | Recorridos simulados | 11 tandas nativas y seis de FSR, de las que cuatro se excluyeron por errores o proveedores no válidos. Dos repeticiones con población fija y dos con adaptación, todas con límite de 60 FPS y dos trabajadores de compilación |
 | Registros | Las esperas simultáneas cuentan por separado. Se comprobaron los avisos de controles de población no disponibles y los registros sin datos de rendimiento |
 
+En Wine, la batería completa pasó 430 casos y omitió dos con la configuración regional japonesa para conservar los caracteres de las rutas de prueba. Con otra página de códigos, Wine sustituyó esos caracteres por signos de interrogación. Esta comprobación fue anterior a la corrección de rutas abreviadas, que sí se probó en Windows nativo.
+
 Los grupos de pruebas se solapan. Las capturas de la interfaz y del panel F10 utilizan datos simulados.
 
 La prueba de dibujo comprueba el orden y los índices de los búferes. En una comparación de CPU aislada, recorrer solo las entradas activas fue más rápido con una, tres o seis entradas. Con muchas entradas, el resultado dependió del trabajo simulado por entrada. Falta medir la distribución real de esas llamadas en el juego.
