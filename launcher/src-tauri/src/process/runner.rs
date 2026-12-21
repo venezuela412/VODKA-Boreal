@@ -902,9 +902,6 @@ impl Runner {
             let mut update = None;
             for line in &lines {
                 let lower = line.text.to_ascii_lowercase();
-                if output.status.kind == Kind::Play && let Some(session) = &mut output.recording {
-                    session.observe(&lower);
-                }
                 if crate::platform::WRAPPED
                     && !guest_started
                     && output.status.kind == Kind::Play

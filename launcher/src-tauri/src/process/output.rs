@@ -76,6 +76,13 @@ impl Output {
     pub(super) fn lines(&mut self, lines: &[Line]) {
         let lines = plain_logs(lines);
         for line in lines.iter() {
+            // Tracing may style the field name and the equals sign separately.
+            // Read events here so the report sees the same plain text as the UI.
+            if self.status.kind == Kind::Play && line.source != "launcher"
+                && let Some(session) = &mut self.recording
+            {
+                session.observe(&line.text.to_ascii_lowercase());
+            }
             let _ = writeln!(self.log, "[{}] {}", line.source, line.text);
         }
         let events: Vec<_> = lines
@@ -123,12 +130,14 @@ mod tests {
         let lines = [
             line("\x1b[?25l🔎 \x1b[1;32mshader_misses\x1b[0m=\u{9b}38:5:2m0\x1b[m"),
             line("unchanged [31m"),
+            line("FSR: the title's upscaler context made \\x1b[3mruns\\x1b[0m=\\"4.1.2\\""),
         ];
         let plain = plain_logs(&lines);
         assert!(plain[0].text.contains("shader_misses=0"));
         assert_eq!(plain[0].text, "🔎 shader_misses=0");
         assert_eq!(plain[0].source, "stderr");
         assert_eq!(plain[1].text, lines[1].text);
+        assert!(plain[2].text.ends_with("runs=\\"4.1.2\\""));
         assert!(lines[0].text.contains('\x1b'));
         assert!(matches!(plain_logs(&plain), Cow::Borrowed(_)));
     }
