@@ -182,6 +182,19 @@ mod tests {
         }
     }
 
+    // Exercise the same replacement race on filesystems which allow moving an
+    // open link but reject replacing it in one rename. Both handles stay live.
+    fn swap_before_verify(replacement: &Path, path: &Path) {
+        if let Err(error) = fs::rename(replacement, path) {
+            assert_eq!(error.kind(), std::io::ErrorKind::PermissionDenied);
+            let original = (1..).map(|id| path.with_extension(format!("old-{id}")))
+                .find(|file| !file.exists()).unwrap();
+            fs::rename(path, &original).unwrap();
+            fs::rename(replacement, path).unwrap();
+            assert!(!same_file::is_same_file(&original, path).unwrap());
+        }
+    }
+
     #[test]
     fn a_replacement_during_removal_survives_even_with_identical_contents() {
         let (desktop, exe) = fixture();
@@ -197,7 +210,7 @@ mod tests {
             let expected = same_file::Handle::from_path(&replacement).unwrap();
             let (_, original) = inspect(&path, &exe).unwrap().unwrap();
             let result = remove_checked(&path, &exe, original, || {
-                fs::rename(&replacement, &path).unwrap()
+                swap_before_verify(&replacement, &path)
             });
             assert!(result.is_err());
             assert_eq!(same_file::Handle::from_path(&path).unwrap(), expected);
@@ -218,7 +231,7 @@ mod tests {
         let mut read_only = initial.clone();
         read_only.set_readonly(true);
         let result = remove_checked(&path, &exe, original, || {
-            fs::rename(&replacement, &path).unwrap();
+            swap_before_verify(&replacement, &path);
             fs::set_permissions(&path, read_only).unwrap();
         });
         assert!(result.is_err());
