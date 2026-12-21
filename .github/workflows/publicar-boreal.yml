@@ -1,32 +1,51 @@
-name: Adjuntar archivos de Boreal al borrador
+name: Probar el instalador de Boreal en Windows y adjuntarlo
 on:
   push:
     branches: [distribucion/v1.0.0-pre.1]
-permissions:
-  contents: write
+    paths:
+      - 'VODKA-Boreal-Setup.exe*'
+      - 'verify-boreal-install.ps1'
+      - '.github/workflows/publicar-boreal.yml'
+permissions: {}
+env:
+  INSTALLER_SHA256: '032eaad17dc3c578c09e3b44b0fef6363a209f1113393e443b535346db24b66d'
 jobs:
-  upload:
+  verify:
     if: github.repository == 'venezuela412/VODKA-Boreal'
+    runs-on: windows-latest
+    timeout-minutes: 8
+    steps:
+      - name: Verificar el paquete y probar instalación, reinstalación y desinstalación
+        shell: pwsh
+        env:
+          TEST_MACHINE: ${{ runner.environment }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          git init -q
+          git fetch -q --depth=1 "https://github.com/$env:GITHUB_REPOSITORY.git" "$env:GITHUB_SHA"
+          if ($LASTEXITCODE) { throw 'Fetch failed' }
+          git -c core.autocrlf=false checkout -q "$env:GITHUB_SHA" -- VODKA-Boreal-Win64.zip VODKA-Boreal-Setup.exe verify-boreal-install.ps1
+          if ($LASTEXITCODE) { throw 'Checkout failed' }
+          if ((Get-FileHash .\VODKA-Boreal-Setup.exe).Hash -ne $env:INSTALLER_SHA256) { throw 'Installer mismatch' }
+          if ((Get-FileHash .\VODKA-Boreal-Win64.zip).Hash -ne '6f46070ca44fd0400bc0ded5b626651ce287c8a1d3a8cb4fc8b97fea2cdd21a5') { throw 'ZIP mismatch' }
+          .\verify-boreal-install.ps1
+  upload:
+    needs: verify
+    permissions:
+      contents: write
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - name: Verificar la etiqueta y los ZIP sin ejecutar los binarios
-        shell: bash
-        run: |
-          set -euo pipefail
-          git init -q
-          git fetch -q --depth=1 "https://github.com/$GITHUB_REPOSITORY.git" "$GITHUB_SHA" refs/tags/v1.0.0-pre.1:refs/tags/v1.0.0-pre.1
-          test "$(git rev-parse refs/tags/v1.0.0-pre.1)" = e01d22a9354f53f095eb15030d2c26406b044c49
-          for file in VODKA-Boreal-Win64.zip VODKA-Boreal-Fuentes.zip SHA256SUMS.txt; do
-            git show "$GITHUB_SHA:$file" > "$file"
-          done
-          echo '225ec23faba281915d5db40c47dacda623c9f39738bbd64cf8a56be9d80fc034  SHA256SUMS.txt' | sha256sum --check --strict
-          sha256sum --check --strict SHA256SUMS.txt
-      - name: Adjuntar al borrador sin publicarlo ni sustituir archivos
+      - name: Comprobar la suma y adjuntar sin reemplazar archivos
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          gh api "repos/$GITHUB_REPOSITORY/releases/491472985" | jq -e '.draft and .prerelease and .tag_name == "v1.0.0-pre.1"'
-          gh release upload v1.0.0-pre.1 --repo "$GITHUB_REPOSITORY" VODKA-Boreal-Win64.zip VODKA-Boreal-Fuentes.zip SHA256SUMS.txt
+          git init -q
+          git fetch -q --depth=1 "https://github.com/$GITHUB_REPOSITORY.git" "$GITHUB_SHA"
+          git show "$GITHUB_SHA:VODKA-Boreal-Setup.exe" > VODKA-Boreal-Setup.exe
+          echo "$INSTALLER_SHA256  VODKA-Boreal-Setup.exe" > VODKA-Boreal-Setup.exe.sha256
+          sha256sum --check --strict VODKA-Boreal-Setup.exe.sha256
+          gh api "repos/$GITHUB_REPOSITORY/releases/491472985" | jq -e '(.draft|not) and .tag_name == "v1.0.0-pre.1"'
+          gh release upload v1.0.0-pre.1 --repo "$GITHUB_REPOSITORY" VODKA-Boreal-Setup.exe VODKA-Boreal-Setup.exe.sha256
