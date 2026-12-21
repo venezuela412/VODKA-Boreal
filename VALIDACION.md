@@ -6,7 +6,8 @@
 |---|---|
 | Interfaz | 351 de 351 pruebas, comprobación de tipos y compilación de producción. Incluye la selección de FSR para Z1 Extreme, Z2 Extreme y Ryzen AI Max |
 | Paneles y controles | 48 de 48 en `larp-overlay`. Tres pruebas aisladas de combinaciones de mando y selección de proveedores de FSR |
-| Chromium con respuestas de Windows simuladas | Carpeta, perfil recomendado, cambios de escalador y texturas, F9, F10, Mods, cambio de idioma y actualización. Con consultas de XInput de 85 ms y un corte de 750 ms el indicador se mantuvo conectado. Tras 2,5 s de ausencia ya indicaba desconexión |
+| Creación del contexto FSR | Nueve escenarios con la API de AMD simulada y la función de creación del núcleo. Se comprobó el intento único con 3.1 después de un rechazo limpio de 4, el caso sin versiones enumeradas y la ausencia de reintento tras un error con identificador devuelto |
+| Chromium con respuestas de Windows simuladas | Carpeta, selección de FSR 4 Ultra calidad en la 8060S, cambio manual a 3.1, texturas, F9, F10, Mods, cambio de idioma y actualización. Con consultas de XInput de 85 ms y un corte de 750 ms el indicador se mantuvo conectado. Tras 2,5 s de ausencia ya indicaba desconexión |
 | PowerShell | Comparación de seis recorridos simulados. Aceptó proveedores confirmados 4.1.2 y 3.1.10. Excluyó proveedor de reserva, versión sin confirmar, cambios de proveedor y fallo de FSR |
 | Launcher de Windows x64 en Wine | 52 de 52 casos específicos, entre ellos las seis combinaciones de salida y límite, el inicio con FSR sin generación y el actualizador |
 | Selección ampliada en Wine | 169 de 189. Coinciden los 20 fallos de pre.2 que se enumeran al final. Incluyen diferencias de migración, preparación, entorno del proceso y funciones NVIDIA |
