@@ -88,6 +88,7 @@ pub(super) const MANAGED_LARP_ENV_KEYS: &[&str] = &[
     "LARP_RT",
     "LARP_SUBRENDER_WORKERS",
     "LARP_LAZY_PIPELINES",
+    "LARP_BOREAL_TARGET_FPS",
     "LARP_PERF_OVERLAY",
     "LARP_HIDE_PIPELINE_BANNER",
     "LARP_GAME_LANGUAGE",
@@ -439,6 +440,24 @@ pub(super) fn build_for_adapter(
     } else {
         Values::new()
     };
+    // A saved setting can differ from what the running title accepted.
+    // Send the cap and scene limits as one unit, respecting any launch
+    // pins. Desktop and unlocked profiles retain their own settings.
+    if play && locked_tier.is_some_and(|t| t.handheld()) {
+        for (key, env) in [
+            ("frame_rate", "LARP_FRAME_RATE"),
+            ("draw_scale", "LARP_DRAW_SCALE"),
+            ("crowd_density", "LARP_CROWD_DENSITY"),
+            ("traffic_density", "LARP_TRAFFIC_DENSITY"),
+        ] {
+            if let Some(value) = saved_settings.get(key) {
+                child.env(env, value);
+            }
+        }
+        if let Some(cap) = saved_settings.get("frame_rate") {
+            child.env("LARP_BOREAL_TARGET_FPS", cap);
+        }
+    }
     // A native profile owns the title's 1/1 rendering path. Match preparation
     // and Play even before a newly selected profile reaches settings.ini.
     if locked_tier.is_some_and(|t| t.native())
@@ -602,6 +621,7 @@ pub(super) fn build_for_adapter(
     child
         .env(
             "LARP_LAZY_PIPELINES",
+    "LARP_BOREAL_TARGET_FPS",
             if launch.lazy_pipelines { "1" } else { "0" },
         )
         .env(

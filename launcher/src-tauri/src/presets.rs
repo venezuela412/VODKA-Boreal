@@ -342,9 +342,9 @@ pub fn enforced_settings(tier: Tier) -> Values {
     values.insert("texture_detail".into(), tier.texture_detail().into());
     if tier.handheld() {
         let (draw, density) = if tier.frame_rate() == "45" {
-            ("60%", "50%")
-        } else {
             ("50%", "40%")
+        } else {
+            ("40%", "25%")
         };
         values.insert("draw_scale".into(), draw.into());
         values.insert("crowd_density".into(), density.into());
@@ -498,6 +498,9 @@ mod tests {
                 let values = settings::load(dir.path()).unwrap();
                 for (key, value) in [
                     ("frame_rate", fps),
+                    ("draw_scale", if fps == "45" { "50%" } else { "40%" }),
+                    ("traffic_density", if fps == "45" { "40%" } else { "25%" }),
+                    ("crowd_density", if fps == "45" { "40%" } else { "25%" }),
                     ("upscaler", "off"),
                     ("scaling_mode", "1/1"),
                     ("taa", "1"),
@@ -520,8 +523,8 @@ mod tests {
     #[test]
     fn handheld_caps_survive_low_memory_and_round_trip_through_the_title_settings() {
         for (id, cap, mode, draw, density) in [
-            ("handheld-45", "45", "balanced", "60%", "50%"),
-            ("handheld-60", "60", "performance", "50%", "40%"),
+            ("handheld-45", "45", "balanced", "50%", "40%"),
+            ("handheld-60", "60", "performance", "40%", "25%"),
         ] {
             let tier = resolve_tier(id, max_unlocked_tier(0.0, 0.0), false);
             let mut launch = LaunchOptions::default();

@@ -17,12 +17,15 @@ foreach ($preset in $slow, $fast) {
     if ($preset.LARP_SUBRENDER_WORKERS -ne '5' -or $preset.LARP_UPSCALER -ne 'fsr' -or $preset.LARP_FSR_VERSION -ne '3.1') { throw 'Unexpected renderer.' }
 }
 if ($slow.LARP_UPSCALER_SCALE -ne '0.58' -or $fast.LARP_UPSCALER_SCALE -ne '0.5') { throw 'Unexpected render scale.' }
-if ($slow.LARP_TRAFFIC_DENSITY -ne '50%' -or $fast.LARP_CROWD_DENSITY -ne '40%') { throw 'Unexpected density.' }
+if ($slow.LARP_DRAW_SCALE -ne '50%' -or $fast.LARP_DRAW_SCALE -ne '40%') { throw 'Unexpected draw distance.' }
+if ($slow.LARP_BOREAL_TARGET_FPS -ne '45' -or $fast.LARP_BOREAL_TARGET_FPS -ne '60') { throw 'Population target mismatch.' }
+if ($slow.LARP_TRAFFIC_DENSITY -ne '40%' -or $fast.LARP_CROWD_DENSITY -ne '25%') { throw 'Unexpected density.' }
 foreach ($h in '1080p', '1200p') {
     foreach ($rate in 45, 60) {
         $profile = Get-PortableLaunch '' $h @{ FrameRate = $rate }
         if ($profile.Console -ne 'series-x' -or $profile.Resolution -ne ('1920x' + $h.TrimEnd('p')) -or $profile.Rate -ne $rate) { throw 'Wrong output or cap.' }
         $opt = $profile.Options
+        if ($opt.LARP_BOREAL_TARGET_FPS -ne [string]$rate) { throw 'Wrong native population target.' }
         if ($opt.LARP_LAZY_PIPELINES -ne '1') { throw 'Native profile compiles all pipelines.' }
         if ($opt.LARP_UPSCALER -ne 'off' -or $opt.Contains('LARP_UPSCALER_SCALE') -or $opt.LARP_FRAME_GENERATION -ne 'off' -or $opt.LARP_XESS_FG -ne '0') { throw 'Native enabled a scaling or FG path.' }
     }

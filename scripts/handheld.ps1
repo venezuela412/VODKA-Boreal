@@ -3,7 +3,7 @@
 function Get-HandheldOptions {
     param([Parameter(Mandatory)] [ValidateSet('45', '60')] [string]$Target, [switch]$Native)
     $fast = $Target -eq '60'
-    $density = if ($fast) { '40%' } else { '50%' }
+    $density = if ($fast) { '25%' } else { '40%' }
     $options = [ordered]@{
         LARP_UPSCALER          = 'fsr'
         LARP_UPSCALER_SCALE    = if ($fast) { '0.5' } else { '0.58' }
@@ -14,7 +14,8 @@ function Get-HandheldOptions {
         LARP_RR                = 'off'
         LARP_REFLEX            = 'off'
         LARP_ANTI_LAG          = 'off'
-        LARP_DRAW_SCALE        = if ($fast) { '50%' } else { '60%' }
+        LARP_DRAW_SCALE        = if ($fast) { '40%' } else { '50%' }
+        LARP_BOREAL_TARGET_FPS = $Target
         LARP_CROWD_DENSITY     = $density
         LARP_TRAFFIC_DENSITY   = $density
         LARP_TEXTURE_DETAIL    = '2'

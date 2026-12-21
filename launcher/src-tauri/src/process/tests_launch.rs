@@ -263,6 +263,20 @@ fn portable_play_and_preparation_agree_despite_stale_xess() {
                 );
             }
             if kind == Kind::Play {
+                let (draw, density) = if tier.frame_rate() == "45" {
+                    ("50%", "40%")
+                } else {
+                    ("40%", "25%")
+                };
+                for (key, value) in [
+                    ("LARP_FRAME_RATE", tier.frame_rate()),
+                    ("LARP_BOREAL_TARGET_FPS", tier.frame_rate()),
+                    ("LARP_DRAW_SCALE", draw),
+                    ("LARP_TRAFFIC_DENSITY", density),
+                    ("LARP_CROWD_DENSITY", density),
+                ] {
+                    assert_eq!(child_env(&command, key), Some(std::ffi::OsStr::new(value)), "{key}");
+                }
                 let args: Vec<_> = command.get_args().collect();
                 assert!(
                     args.windows(2)
@@ -279,6 +293,7 @@ fn portable_play_and_preparation_agree_despite_stale_xess() {
         Some(std::ffi::OsStr::new("4"))
     );
     assert!(child_env(&manual, "LARP_FRAME_GENERATION").is_none());
+    assert!(child_env(&manual, "LARP_BOREAL_TARGET_FPS").is_none());
     apply_safe_start(&mut manual);
     assert_eq!(
         child_env(&manual, "LARP_XESS_FG"),
