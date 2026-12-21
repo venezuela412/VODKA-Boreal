@@ -119,7 +119,7 @@ try {
         Write-Host "Requested $Resolution, title scale 1/1 with TAA, $FrameRate FPS cap."
     }
     Write-Host "Saves and settings: $env:LARP_DATA_DIR"
-    Write-Host 'Starting. The first start compiles shaders and pipelines: 10 to 25 minutes at the start screen.'
+    Write-Host 'Starting. The first run may compile shaders. Keep the cache for later runs.'
     Write-Host 'If the game closes during that first start, run this again: what was compiled is kept.'
     & $exe run $Game --execute --console $Console
     $code = $LASTEXITCODE

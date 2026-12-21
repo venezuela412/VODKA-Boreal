@@ -103,6 +103,18 @@ pub fn detect() -> Hardware {
     };
     let mut hw = describe(adapters(), os);
     (hw.display_width, hw.display_height) = primary_display().unzip();
+    if let Some(tier) = hw
+        .rdna
+        .default_preset
+        .as_deref()
+        .and_then(crate::presets::Tier::from_id)
+    {
+        hw.rdna.default_preset = Some(
+            crate::presets::panel_default(tier, hw.display_width, hw.display_height)
+                .id()
+                .to_owned(),
+        );
+    }
     hw
 }
 

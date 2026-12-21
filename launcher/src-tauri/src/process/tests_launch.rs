@@ -13,7 +13,7 @@ fn playtest_export_matches_full_and_play_without_writing() {
         assert!(!cfg.paths.data_dir.exists());
         assert!(!cfg.paths.game_dir.join("bindings.ini").exists());
         let mut normal = cfg.clone();
-        normal.launch.prepare_mode = "full".into();
+        normal.launch.prepare_mode = cfg.launch.prepare_mode.clone();
         configure_for_vendor(&mut normal, kind, Some(0x10de)).unwrap();
         let live = planned(&LaunchContext, &normal, root, kind, false).unwrap();
         assert_eq!(dry.get_program(), live.get_program());
@@ -247,6 +247,13 @@ fn portable_play_and_preparation_agree_despite_stale_xess() {
                     child_env(&command, key),
                     Some(std::ffi::OsStr::new(value)),
                     "{key}"
+                );
+            }
+            assert!(!command.get_args().any(|arg| arg == "--pipelines"));
+            if kind == Kind::Play {
+                assert_eq!(
+                    child_env(&command, "LARP_LAZY_PIPELINES"),
+                    Some(std::ffi::OsStr::new("1"))
                 );
             }
             if tier.native() {

@@ -22,8 +22,8 @@ const tx = (source: string, ...args: (string | number)[]) => esc(t(source, ...ar
  * Hardware-gated graphics tiers (`presets.rs`)
  * ------------------------------------------------------------------------- */
 
-async function applyTier(preset: string, overrideEnabled: boolean, applyPresetValues: boolean): Promise<void> {
-  if (presetUi.applying || state.starting || state.process?.active || state.stopping || state.updateInstalling || state.editingProfile) return
+export async function applyTier(preset: string, overrideEnabled: boolean, applyPresetValues: boolean): Promise<boolean> {
+  if (presetUi.applying || state.starting || state.process?.active || state.stopping || state.updateInstalling || state.editingProfile) return false
   presetUi.applying = true
   views.refreshSettingsViewPreservingFocus()
   try {
@@ -38,8 +38,10 @@ async function applyTier(preset: string, overrideEnabled: boolean, applyPresetVa
     flashSaved(overrideEnabled && !applyPresetValues
       ? t('Override enabled')
       : t('Preset: {0}', t(displayToken(reply.config.launch.graphicsPreset || preset))))
+    return true
   } catch (error) {
     setNotice(error, true)
+    return false
   } finally {
     presetUi.applying = false
     views.refreshSettingsViewPreservingFocus()

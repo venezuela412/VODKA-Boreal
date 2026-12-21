@@ -120,8 +120,10 @@ pub(super) fn playtest_command(mut config: Config, kind: Kind, vendor: u32) -> R
     }
     config.launch.rt = "hardware".into();
     config.validate()?;
-    if kind == Kind::Shaders {
-        config.launch.prepare_mode = "full".into();
+    if !config.launch.graphics_override
+        && let Some(tier) = crate::presets::Tier::from_id(&config.launch.graphics_preset)
+    {
+        crate::presets::apply_to_launch(tier, &mut config.launch);
     }
     let ctx = LaunchContext::new(&mut config, kind)?;
     let root = runtime_dir(&config.paths.larp_exe)?;

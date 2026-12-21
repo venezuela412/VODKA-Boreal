@@ -230,16 +230,34 @@ pub fn max_unlocked_tier(vram_gb: f64, ram_gb: f64) -> Tier {
     }
 }
 
-/// A large UMA reservation on a Max+ 395 can unlock desktop tiers. Start
-/// at 1080p/45 on a fresh install without hiding any unlocked options.
+/// UMA reservation is not a measure of GPU performance.
 pub fn apu_default(vendor: Option<u32>, gpu: Option<&str>) -> Option<Tier> {
     let name = gpu?.to_ascii_lowercase();
-    (vendor == Some(0x1002)
-        && name.contains("radeon")
-        && name
-            .split(|c: char| !c.is_ascii_alphanumeric())
-            .any(|part| part == "8060s"))
-    .then_some(Tier::Native1080p45)
+    if vendor != Some(0x1002) || !name.contains("radeon") {
+        return None;
+    }
+    for model in name.split(|c: char| !c.is_ascii_alphanumeric()) {
+        match model {
+            "8060s" | "8050s" => return Some(Tier::Native1080p45),
+            "890m" | "880m" | "860m" | "780m" | "760m" | "740m" | "680m" | "660m" | "z1" | "z2" => {
+                return Some(Tier::Handheld45);
+            }
+            _ => {}
+        }
+    }
+    None
+}
+
+pub fn panel_default(tier: Tier, width: Option<u32>, height: Option<u32>) -> Tier {
+    match (tier, width, height) {
+        (Tier::Native1080p45, Some(w), Some(h))
+            if w >= 1920 && h >= 1200 && u64::from(w) * 10 == u64::from(h) * 16 =>
+        {
+            Tier::Native1200p45
+        }
+        (Tier::Native1080p45, Some(w), Some(h)) if w < 1920 || h < 1080 => Tier::Handheld45,
+        _ => tier,
+    }
 }
 
 pub fn selected_tier(requested: &str, hw: &Hardware, override_enabled: bool) -> Tier {
@@ -279,7 +297,10 @@ pub fn apply_to_launch(tier: Tier, launch: &mut LaunchOptions) {
     if tier.handheld() {
         launch.pipeline_workers = launch.pipeline_workers.map(|workers| workers.min(8));
     }
-    launch.lazy_pipelines = false;
+    // The full creation list can exceed 100k PSOs. Keep compute and previously
+    // drawn pipelines in the startup queue and compile other graphics on demand.
+    launch.lazy_pipelines = true;
+    launch.prepare_mode = "fast".into();
     launch.ultrawide = false;
     launch.weather_fix = false;
     launch.stream_budget = None;
@@ -424,7 +445,7 @@ mod tests {
     use super::*;
 
     #[test]
-    fn only_the_radeon_8060s_gets_the_portable_default() {
+    fn recommendations_follow_adapter_and_panel() {
         let amd = Some(0x1002);
         for name in ["AMD Radeon(TM) 8060S Graphics", "Radeon 8060s"] {
             assert_eq!(apu_default(amd, Some(name)), Some(Tier::Native1080p45));
@@ -433,6 +454,22 @@ mod tests {
         assert_eq!(apu_default(amd, Some("Radeon 8060SX")), None);
         assert_eq!(apu_default(Some(0x10de), Some("Radeon 8060S")), None);
         assert_eq!(apu_default(amd, None), None);
+        assert_eq!(
+            apu_default(amd, Some("AMD Radeon 780M")),
+            Some(Tier::Handheld45)
+        );
+        assert_eq!(
+            panel_default(Tier::Native1080p45, Some(1920), Some(1200)),
+            Tier::Native1200p45
+        );
+        assert_eq!(
+            panel_default(Tier::Native1080p45, Some(1920), Some(1080)),
+            Tier::Native1080p45
+        );
+        assert_eq!(
+            panel_default(Tier::Native1080p45, Some(1280), Some(800)),
+            Tier::Handheld45
+        );
     }
 
     #[test]
@@ -493,7 +530,8 @@ mod tests {
             assert_eq!(launch.resolution, "1280x720");
             assert_eq!(launch.console, "series-x");
             assert_eq!(launch.subrender_workers, 5);
-            assert!(!launch.lazy_pipelines && !launch.use_mfg_unlocker);
+            assert!(launch.lazy_pipelines && !launch.use_mfg_unlocker);
+            assert_eq!(launch.prepare_mode, "fast");
             let dir = tempfile::tempdir().unwrap();
             let personal = Values::from([
                 ("swap_face_buttons".into(), "on".into()),

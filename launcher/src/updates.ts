@@ -297,7 +297,7 @@ async function showPreviousVersions(): Promise<void> {
   }
 }
 
-async function installUpdate(version?: string): Promise<void> {
+export async function installUpdate(version?: string): Promise<void> {
   if (state.boot?.platform?.updateMode === 'manual') return
   if (state.updateInstalling) return
   if (state.editingProfile || state.modsBusy || state.setupBusy) {

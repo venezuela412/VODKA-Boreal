@@ -12,6 +12,7 @@ foreach ($cap in '45', '60') {
 $slow = Get-HandheldOptions 45
 $fast = Get-HandheldOptions 60
 foreach ($preset in $slow, $fast) {
+    if ($preset.LARP_LAZY_PIPELINES -ne '1') { throw 'Eager pipeline compilation enabled.' }
     if ($preset.LARP_FRAME_GENERATION -ne 'off' -or $preset.LARP_XESS_FG -ne '0') { throw 'Frame generation was enabled.' }
     if ($preset.LARP_SUBRENDER_WORKERS -ne '5' -or $preset.LARP_UPSCALER -ne 'fsr' -or $preset.LARP_FSR_VERSION -ne '3.1') { throw 'Unexpected renderer.' }
 }
@@ -22,6 +23,7 @@ foreach ($h in '1080p', '1200p') {
         $profile = Get-PortableLaunch '' $h @{ FrameRate = $rate }
         if ($profile.Console -ne 'series-x' -or $profile.Resolution -ne ('1920x' + $h.TrimEnd('p')) -or $profile.Rate -ne $rate) { throw 'Wrong output or cap.' }
         $opt = $profile.Options
+        if ($opt.LARP_LAZY_PIPELINES -ne '1') { throw 'Native profile compiles all pipelines.' }
         if ($opt.LARP_UPSCALER -ne 'off' -or $opt.Contains('LARP_UPSCALER_SCALE') -or $opt.LARP_FRAME_GENERATION -ne 'off' -or $opt.LARP_XESS_FG -ne '0') { throw 'Native enabled a scaling or FG path.' }
     }
 }

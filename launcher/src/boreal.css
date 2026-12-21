@@ -1,0 +1,71 @@
+#boreal, #boreal-back {
+  --bo-ink:#07131f; --bo-mint:#8bf4d1; --bo-edge:#fff2; --bo-dim:#b8cbd7;
+  font:500 16px/1.35 "Segoe UI Variable", "Segoe UI", sans-serif;
+  color:#f6fafc; direction:ltr; text-align:left;
+}
+#boreal {
+  position:fixed; z-index:2000; inset:0; display:flex; flex-direction:column;
+  background:var(--bo-ink) url('/brand/polar.svg') center 18% / cover no-repeat;
+  overflow:auto; overscroll-behavior:contain;
+}
+#boreal [hidden],#boreal[hidden],#boreal-back[hidden]{display:none!important}
+#boreal *,#boreal-back{box-sizing:border-box}
+#boreal button,#boreal-back{
+  display:inline-flex; align-items:center; justify-content:center; gap:9px; font:inherit;
+  min-height:50px;min-width:50px; padding:0 16px; border:1px solid transparent;
+  background:transparent; color:inherit; border-radius:12px; cursor:pointer;
+  line-height:1.15;touch-action:manipulation;white-space:nowrap;letter-spacing:normal;
+}
+#boreal button:hover:not(:disabled),#boreal-back { background:#ffffff18 }
+#boreal button:active:not(:disabled){ transform:translateY(1px) }
+#boreal button:disabled{opacity:.55;cursor:default}
+#boreal button:focus-visible,#boreal.bo-controller button:focus,#boreal-back:focus-visible{outline:3px solid #fff;outline-offset:3px}
+#boreal :is(header,footer,.bo-word,.bo-actions,.bo-eyebrow,.bo-options,.bo-segment,#bo-pad){display:flex;align-items:center}
+#boreal header{padding:10px 2vw 8px 4vw;gap:4px;background:linear-gradient(#04121c91,transparent)}
+#boreal .bo-word{font-size:21px;font-weight:750;letter-spacing:1px;gap:7px;pointer-events:none}
+#boreal .bo-word img{width:37px;margin-right:5px}
+#boreal .bo-word b{font-weight:500;letter-spacing:0;color:var(--bo-mint)}
+#boreal .bo-space{flex:1;height:52px}
+#boreal button svg,#boreal #bo-pad svg{width:22px;height:22px;flex-shrink:0}
+#boreal header button{font-size:15px;font-weight:600; background:#05152642}
+#boreal [data-b^="win-"]{padding:0;gap:0}
+#boreal [data-b=win-close]:hover{background:#b84350}
+#boreal .bo-content{flex:1;display:flex;flex-direction:column;justify-content:center;padding:0 4vw}
+#boreal .bo-hero{margin:auto 0;padding:16px 0 22px}
+#boreal .bo-eyebrow{gap:10px;color:var(--bo-mint);font-size:clamp(14px,1.4vw,20px);font-weight:600}
+#boreal .bo-eyebrow i{width:8px;height:8px;border-radius:50%;background:currentColor;box-shadow:0 0 14px #61eac3}
+#boreal h1{font-size:clamp(32px,4.55vw,78px);font-weight:650;letter-spacing:-.043em;line-height:1.1;margin:13px 0;color:#f5fbff;text-shadow:0 2px 24px #08162688}
+#boreal #bo-info{font-size:clamp(16px,1.6vw,23px);line-height:1.4;color:#d4e5e9;white-space:pre-wrap;overflow-wrap:anywhere;max-width:60%;max-height:4.2em;overflow:auto;margin:0}
+#boreal .bo-actions{margin-top:clamp(18px,3.8vh,44px);gap:14px;flex-wrap:wrap}
+#boreal .bo-actions button{min-height:clamp(58px,8.5vh,80px);padding:0 24px;font-weight:650;font-size:clamp(16px,1.52vw,22px);background:#102438db;border-color:#fff3}
+#boreal .bo-actions [data-b=main],#boreal .bo-sheet [data-b=install]{background:var(--bo-mint);color:#08241f;min-width:clamp(172px,19vw,286px)}
+#boreal .bo-actions [data-b=main]:hover:not(:disabled),#boreal .bo-sheet [data-b=install]:hover:not(:disabled){background:#b2ffe5}
+#boreal .bo-actions [data-b=main][data-symbol=stop]{background:#ffd1bb}
+#boreal .bo-bar{max-width:490px;background:#325168;height:6px;border-radius:5px;margin-top:18px}
+#boreal .bo-bar>div{background:var(--bo-mint);height:100%;border-radius:5px}
+#boreal #bo-alert:not(:empty){margin-top:14px;padding:12px 16px;max-width:720px;max-height:95px;overflow:auto;background:#291e24ed;border-left:3px solid #ffb99b;color:#ffe1cc;overflow-wrap:anywhere}
+#boreal .bo-options{padding:clamp(16px,2.4vh,30px) 2vw;border-radius:19px;border:1px solid var(--bo-edge);background:#102337ed;gap:2.1vw}
+#boreal .bo-option{flex:1;min-width:0}
+#boreal .bo-option:first-child{flex:1.52}
+#boreal h2{color:var(--bo-dim);font-size:clamp(14px,1.35vw,19px);font-weight:500;line-height:1.25;margin:0 0 11px 2px}
+#boreal .bo-segment{border-radius:13px;background:#071827;padding:4px;gap:3px}
+#boreal .bo-options button{flex:1;font-size:clamp(15px,1.45vw,22px);font-weight:600;min-width:0;padding:0 8px;min-height:clamp(52px,7.5vh,72px);color:var(--bo-dim)}
+#boreal .bo-options button[aria-pressed=true]{color:#fff;background:#2c4b60;box-shadow:inset 0 0 0 1px #ffffff19}
+#boreal .bo-options [data-b=auto]{width:100%;border-color:#7293a3;min-height:clamp(60px,calc(7.5vh + 8px),80px)}
+#boreal .bo-options [data-b=auto][aria-pressed=true],#boreal .bo-sheet [aria-pressed=true]{background:#103937;border-color:#67dbb6;color:var(--bo-mint)}
+#boreal footer{gap:10px;padding:10px 4vw 13px;color:var(--bo-dim);font-size:clamp(14px,1.4vw,19px)}
+#boreal footer button{padding:0 8px}
+#boreal footer .bo-highlight,#boreal #bo-pad.bo-on{color:var(--bo-mint)}
+#boreal #bo-pad{gap:10px;padding-left:17px;border-left:1px solid var(--bo-edge)}
+#boreal .bo-sheet{position:fixed;max-height:95vh;overflow:auto;inset:50% auto auto 50%;transform:translate(-50%,-50%);width:min(440px,93vw);padding:28px;background:#102337;border:1px solid #4d697f;border-radius:20px;box-shadow:0 0 0 130vmax #031320cd}
+#boreal .bo-sheet h2{font-size:25px;font-weight:650;color:white}
+#boreal .bo-sheet p{color:var(--bo-dim);overflow-wrap:anywhere;margin:12px 0 20px}
+#boreal .bo-sheet button{border-color:var(--bo-edge);display:flex;width:100%;margin-top:10px}
+#boreal-back{position:fixed;z-index:2100;right:24px;bottom:80px;background:#13554f;color:#e3fff6;border-color:#9eead6;box-shadow:0 4px 18px #0005}
+@media (max-width:760px) {
+  #boreal .bo-options{flex-wrap:wrap}
+  #boreal .bo-option:first-child{min-width:100%}
+  #boreal #bo-pad span,#boreal .bo-word b,#boreal [data-b=win-max]{display:none}
+  #boreal #bo-info{max-width:88%}
+  #boreal header button{padding:0 7px}
+}

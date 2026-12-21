@@ -103,8 +103,8 @@ function scheduleSplashDismiss(): void {
     return
   }
   if (splashStartedAt === null) return
-  // Dissolve as soon as Dawn's 483ms animation completes (no extra hold).
-  const remaining = Math.max(0, 490 - (performance.now() - splashStartedAt))
+  // Yield to the handheld home screen as soon as bootstrap is ready.
+  const remaining = Math.max(0, 120 - (performance.now() - splashStartedAt))
   window.setTimeout(dismissSplashNow, remaining)
 }
 

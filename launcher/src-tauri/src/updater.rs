@@ -18,7 +18,7 @@ use crate::config::Config;
 
 // vodka-rdna: updates come from this fork's own releases only, never from
 // skuza-oss/vodka, whose builds do not run on AMD cards.
-pub const REPO: &str = "VGLALALA/vodka-rdna";
+pub const REPO: &str = "venezuela412/VODKA-Boreal";
 
 /// Where releases are published: this fork's GitHub releases.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -39,7 +39,7 @@ impl Source {
         }
     }
 }
-pub const ASSET_NAME: &str = "vodka-rdna-win64.zip";
+pub const ASSET_NAME: &str = "VODKA-Boreal-Win64.zip";
 /// The neural rendering library (`nr/vodka_nr.dll`), published beside the main
 /// archive; refreshed by an update only where its folder is installed.
 pub const NR_ASSET_NAME: &str = "vodka-nr-win64.zip";
@@ -223,7 +223,14 @@ fn http_client(timeout: Duration) -> Result<Client> {
     Client::builder()
         .connect_timeout(Duration::from_secs(15))
         .timeout(timeout)
-        .user_agent(format!("VODKA-Launcher/{CURRENT_VERSION}"))
+        .redirect(reqwest::redirect::Policy::custom(|attempt| {
+            if attempt.previous().len() < 5 && allowed_update_url(attempt.url().as_str()) {
+                attempt.follow()
+            } else {
+                attempt.stop()
+            }
+        }))
+        .user_agent(format!("VODKA-Boreal/{CURRENT_VERSION}"))
         .build()
         .context("Creating HTTP client for updater")
 }
@@ -249,18 +256,23 @@ fn append_suffix(path: &Path, suffix: &str) -> PathBuf {
     PathBuf::from(os)
 }
 
-/// The newest vodka-rdna release on GitHub (no mirror: it carries VODKA's builds).
+/// The newest Boreal release on GitHub (no mirror: it carries VODKA's builds).
 pub fn check() -> Result<UpdateInfo> {
     check_source(Source::GitHub)
         .map_err(|github| anyhow!("Could not check for updates. GitHub: {github:#}"))
 }
 
 fn check_source(source: Source) -> Result<UpdateInfo> {
-    let release = fetch_releases(source, "?per_page=1")?
-        .into_iter()
-        .next()
-        .context("vodka-rdna has no release yet")?;
-    Ok(release_info(source, release))
+    let json = fetch_json(
+        source,
+        &format!("https://api.github.com/repos/{REPO}/releases/latest"),
+    )?;
+    let info = release_info(source, serde_json::from_str(&json)?);
+    ensure!(
+        info.asset_url.is_some() && info.checksums_url.is_some(),
+        "The latest Boreal release is missing the verified portable ZIP"
+    );
+    Ok(info)
 }
 
 fn fetch_json(source: Source, url: &str) -> Result<String> {
@@ -298,16 +310,21 @@ fn release_info(source: Source, release: GitHubRelease) -> UpdateInfo {
         .trim()
         .trim_start_matches(['v', 'V'])
         .to_owned();
+    let prefix = format!(
+        "https://github.com/{REPO}/releases/download/{}/",
+        release.tag_name
+    );
     let find = |name: &str| {
         release
             .assets
             .iter()
-            .find(|a| a.name.eq_ignore_ascii_case(name))
+            .find(|a| a.name == name && a.browser_download_url == format!("{prefix}{name}"))
     };
     let asset = find(ASSET_NAME);
     let checksums = find(CHECKSUMS_NAME);
     let nr = find(NR_ASSET_NAME).map(|a| a.browser_download_url.clone());
-    let update_available = is_newer(CURRENT_VERSION, &latest_version) && asset.is_some();
+    let update_available =
+        is_newer(CURRENT_VERSION, &latest_version) && asset.is_some() && checksums.is_some();
     UpdateInfo {
         current_version: CURRENT_VERSION.to_owned(),
         latest_version,
@@ -525,7 +542,7 @@ fn download_verified_zip(
     let asset_url = info
         .asset_url
         .as_deref()
-        .context("Release is missing vodka-rdna-win64.zip")?;
+        .context("Release is missing VODKA-Boreal-Win64.zip")?;
     download_verified(
         app,
         client,
@@ -659,6 +676,14 @@ fn download_verified(
 fn allowed_release_entry(raw: &str) -> Option<PathBuf> {
     let normalized = raw.replace('\\', "/");
     let trimmed = normalized.trim_start_matches("./");
+    let trimmed = trimmed.strip_prefix("VODKA-Boreal/").unwrap_or(trimmed);
+    if trimmed.contains(':')
+        || trimmed
+            .split('/')
+            .any(|p| p == ".." || p.ends_with(['.', ' ']))
+    {
+        return None;
+    }
     if trimmed.is_empty() || trimmed.ends_with('/') {
         return None;
     }
@@ -677,10 +702,18 @@ fn allowed_release_entry(raw: &str) -> Option<PathBuf> {
     match (first, second) {
         (
             "vodka.exe" | "vodka-znver5.exe" | "larp.exe" | "vodka-launcher.exe" | "LICENSE"
-            | "README.md" | "README.zh-CN.md" | "CHANGELOG.md" | "play.ps1",
+            | "README.md" | "README.zh-CN.md" | "CHANGELOG.md" | "play.ps1" | "test-route.ps1"
+            | "AMD-PORTATIL.md" | "VALIDACION.md" | "README.en.md" | "COMPILAR.md"
+            | "README-RDNA.md" | "RELEASE.md" | "COMPILACION.txt" | "SHA256SUMS.txt",
             None,
         ) => Some(clean),
-        ("scripts" | "licenses" | "shader-replace", Some(_)) => Some(clean),
+        ("docs", Some(n)) if iter.next().is_none() && n.as_os_str() == "boreal.svg" => Some(clean),
+        ("webview2", Some(n)) if iter.next().is_none() && n.as_os_str() == "WebView2Loader.dll" => {
+            Some(clean)
+        }
+        ("scripts" | "licenses" | "shader-replace", Some(_)) if iter.next().is_none() => {
+            Some(clean)
+        }
         // The list of the game's pipelines: hashes and render state only,
         // never its shaders (`created-shaders.bin` is made locally).
         ("pipelines-list", Some(name))
@@ -840,9 +873,47 @@ fn ensure_replaceable(path: &Path, touches: bool) -> Result<()> {
 }
 
 /// Extract validated payload entries from `archive_file` into `install_dir`.
-/// Returns any new `vodka-launcher.exe` bytes separately so the caller can perform
-/// self-replacement only after every non-launcher file (including `vodka.exe`) succeeds.
+// The running WebView holds its loader open. Keep it in place if identical.
+// Roll back the other files on ordinary write or self-replacement errors.
+#[derive(Default)]
+struct Rollback {
+    files: Vec<(PathBuf, Option<Vec<u8>>)>,
+}
+impl Rollback {
+    fn save(&mut self, path: &Path) -> Result<()> {
+        let old = match fs::read(path) {
+            Ok(bytes) => Some(bytes),
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => None,
+            Err(e) => return Err(e.into()),
+        };
+        self.files.push((path.to_owned(), old));
+        Ok(())
+    }
+}
+impl Drop for Rollback {
+    fn drop(&mut self) {
+        for (path, old) in self.files.drain(..).rev() {
+            if let Some(bytes) = old {
+                let _ = write_atomic_file(&path, &bytes);
+            } else {
+                let _ = fs::remove_file(path);
+            }
+        }
+    }
+}
+
+#[cfg(test)]
 fn apply_archive(archive_file: File, install_dir: &Path) -> Result<(Option<Vec<u8>>, bool)> {
+    apply_package(archive_file, install_dir, None)
+}
+
+fn apply_package(
+    archive_file: File,
+    install_dir: &Path,
+    mut rollback: Option<&mut Rollback>,
+) -> Result<(Option<Vec<u8>>, bool)> {
+    let mut total = 0u64;
+    let mut seen = std::collections::HashSet::new();
     let mut archive = ZipArchive::new(archive_file).context("Opening downloaded ZIP archive")?;
     let mut entries: Vec<(PathBuf, Vec<u8>)> = Vec::new();
     let mut launcher_bytes: Option<Vec<u8>> = None;
@@ -856,6 +927,15 @@ fn apply_archive(archive_file: File, install_dir: &Path) -> Result<(Option<Vec<u
         let Some(rel) = allowed_release_entry(member.name()) else {
             continue;
         };
+        ensure!(
+            seen.insert(rel.to_string_lossy().to_ascii_lowercase()),
+            "Duplicate file in update"
+        );
+        total = total.saturating_add(member.size());
+        ensure!(
+            total <= 2 * MAX_RELEASE_ZIP,
+            "Update is too large to unpack"
+        );
         ensure!(
             member.size() <= MAX_RELEASE_MEMBER,
             "Archive member {} exceeds size limit",
@@ -887,6 +967,36 @@ fn apply_archive(archive_file: File, install_dir: &Path) -> Result<(Option<Vec<u
         "Downloaded release archive contained no VODKA files"
     );
 
+    if rollback.is_some() {
+        let launcher = launcher_bytes
+            .as_deref()
+            .context("Missing Boreal launcher")?;
+        let core = entries
+            .iter()
+            .find(|(path, _)| path == Path::new("vodka.exe"))
+            .context("Missing Boreal core")?;
+        ensure!(
+            build_stamp(launcher)? == build_stamp(&core.1)?,
+            "Mismatched Boreal binaries"
+        );
+        for (path, data) in &entries {
+            let dest = install_dir.join(path);
+            let parent = dest.parent().context("Missing directory")?;
+            if parent != install_dir && parent.exists() {
+                ensure!(
+                    parent.canonicalize()?.parent() == Some(install_dir.canonicalize()?.as_path()),
+                    "Unexpected update directory"
+                );
+            }
+            if path.starts_with("webview2") {
+                ensure!(
+                    fs::read(dest)? == *data,
+                    "WebView2 loader changed. Extract the complete Boreal ZIP to a new folder."
+                );
+            }
+        }
+    }
+
     // Replace the game programs first, after checking that every one this update replaces
     // or removes is free: a running game (either build) stops the update before any file
     // is written, not halfway with a new vodka.exe beside an old launcher.
@@ -907,37 +1017,23 @@ fn apply_archive(archive_file: File, install_dir: &Path) -> Result<(Option<Vec<u
         ensure_replaceable(&install_dir.join(name), touched)?;
     }
 
-    // Track shipped shader-replace/ files so retired .dxil/.views files left over from
-    // older releases are pruned once the new release is written.
-    let mut new_shader_files = std::collections::HashSet::new();
     for (rel, bytes) in entries {
-        if let Ok(inner) = rel.strip_prefix("shader-replace") {
-            if let Some(name) = inner.file_name() {
-                new_shader_files.insert(name.to_ascii_lowercase());
-            }
-        }
         let dest = install_dir.join(&rel);
+        if fs::read(&dest).is_ok_and(|old| old == bytes) {
+            continue;
+        }
+        if let Some(undo) = rollback.as_mut() {
+            undo.save(&dest)?;
+        }
         write_atomic_file(&dest, &bytes)?;
     }
-    // A release with vodka.exe but no Zen 5 build: the old one must not stay
-    // beside the new vodka.exe (the launcher also checks their build IDs match).
     if remove_zen5 {
         let stale = install_dir.join(crate::cpu::ZEN5);
         if stale.is_file() {
-            fs::remove_file(&stale).with_context(|| format!("Removing old {}", stale.display()))?;
-        }
-    }
-    if !new_shader_files.is_empty() {
-        let shader_dir = install_dir.join("shader-replace");
-        if let Ok(read_dir) = fs::read_dir(&shader_dir) {
-            for entry in read_dir.flatten() {
-                let path = entry.path();
-                if path.is_file()
-                    && !new_shader_files.contains(&entry.file_name().to_ascii_lowercase())
-                {
-                    let _ = fs::remove_file(&path);
-                }
+            if let Some(undo) = rollback.as_mut() {
+                undo.save(&stale)?;
             }
+            fs::remove_file(&stale).with_context(|| format!("Removing old {}", stale.display()))?;
         }
     }
 
@@ -987,7 +1083,7 @@ fn apply_nr_archive(archive_file: File, install_dir: &Path) -> Result<usize> {
     Ok(written)
 }
 
-/// Download, SHA-256 verify, extract, self-replace, and relaunch from vodka-rdna's newest
+/// Download, SHA-256 verify, extract, self-replace, and relaunch from Boreal's newest
 /// GitHub release, or with `version` (a tag) that older release: a rollback.
 pub fn install_and_restart(
     app: &AppHandle,
@@ -1004,18 +1100,14 @@ pub fn install_and_restart(
     }
 
     let current_exe = std::env::current_exe().context("Locating current launcher executable")?;
-    let install_dir = if !core_exe.as_os_str().is_empty() {
-        core_exe
-            .parent()
-            .map(Path::to_owned)
-            .or_else(|| current_exe.parent().map(Path::to_owned))
-            .context("Could not determine VODKA install directory")?
-    } else {
-        current_exe
-            .parent()
-            .map(Path::to_owned)
-            .context("Could not determine VODKA install directory")?
-    };
+    let install_dir = current_exe
+        .parent()
+        .context("Missing Boreal folder")?
+        .to_owned();
+    ensure!(
+        core_exe.as_os_str().is_empty() || core_exe.parent() == Some(install_dir.as_path()),
+        "Select the vodka.exe next to this launcher before updating."
+    );
 
     let client = http_client(Duration::from_secs(300))?;
     let temp = download_verified_zip(app, &client, &info, &install_dir)?;
@@ -1047,7 +1139,9 @@ pub fn install_and_restart(
     let archive_file = temp
         .reopen()
         .context("Reopening downloaded update archive")?;
-    let (launcher_bytes, installed_vodka_exe) = apply_archive(archive_file, &install_dir)?;
+    let mut rollback = Rollback::default();
+    let (launcher_bytes, installed_vodka_exe) =
+        apply_package(archive_file, &install_dir, Some(&mut rollback))?;
     drop(temp);
     if let Some(nr) = nr {
         let file = nr
@@ -1099,16 +1193,10 @@ pub fn install_and_restart(
             );
         }
     }
-    if installed_vodka_exe {
-        // Best-effort cleanup of stale larp.exe when vodka.exe is now installed alongside it.
-        let legacy = install_dir.join("larp.exe");
-        if legacy.is_file() && install_dir.join("vodka.exe").is_file() {
-            let _ = fs::remove_file(&legacy);
-        }
-    }
     let mut relaunch_target = current_exe.clone();
     if let Some(new_launcher) = launcher_bytes {
         self_replace_executable(&current_exe, &new_launcher)?;
+        rollback.files.clear();
         let canonical_launcher = install_dir.join("vodka-launcher.exe");
         if canonical_launcher != current_exe {
             let _ = write_atomic_file(&canonical_launcher, &new_launcher);
@@ -1198,12 +1286,12 @@ mod tests {
     #[test]
     fn parses_sha256sums_lines() {
         let hash = "6d8e088e9e26c112fccf49f4655b974637f537947412da59fe8942ec71a720ae";
-        let text = format!("# release sums\n{hash}  vodka-rdna-win64.zip\n");
+        let text = format!("# release sums\n{hash}  VODKA-Boreal-Win64.zip\n");
         assert_eq!(parse_checksum(&text, ASSET_NAME).as_deref(), Some(hash));
-        let star = format!("{} *dist/vodka-rdna-win64.zip\n", hash.to_uppercase());
+        let star = format!("{} *dist/VODKA-Boreal-Win64.zip\n", hash.to_uppercase());
         assert_eq!(parse_checksum(&star, ASSET_NAME).as_deref(), Some(hash));
         assert_eq!(
-            parse_checksum("badhash  vodka-rdna-win64.zip", ASSET_NAME),
+            parse_checksum("badhash  VODKA-Boreal-Win64.zip", ASSET_NAME),
             None
         );
     }
@@ -1387,9 +1475,92 @@ mod tests {
     }
 
     #[test]
+    fn boreal_release_accepts_only_our_assets() {
+        let mut release = GitHubRelease {
+            tag_name: "v9.0.0".into(),
+            name: String::new(),
+            body: String::new(),
+            html_url: String::new(),
+            assets: [ASSET_NAME, CHECKSUMS_NAME]
+                .into_iter()
+                .map(|name| GitHubAsset {
+                    name: name.into(),
+                    size: 30,
+                    browser_download_url: format!(
+                        "https://github.com/{REPO}/releases/download/v9.0.0/{name}"
+                    ),
+                })
+                .collect(),
+        };
+        let original = release.assets[0].browser_download_url.clone();
+        release.assets[0].browser_download_url = original.replace(REPO, "other/repo");
+        assert!(
+            !release_info(
+                Source::GitHub,
+                GitHubRelease {
+                    tag_name: release.tag_name.clone(),
+                    name: String::new(),
+                    body: String::new(),
+                    html_url: String::new(),
+                    assets: std::mem::take(&mut release.assets)
+                }
+            )
+            .update_available
+        );
+        for name in [ASSET_NAME, CHECKSUMS_NAME] {
+            release.assets.push(GitHubAsset {
+                name: name.into(),
+                size: 30,
+                browser_download_url: format!(
+                    "https://github.com/{REPO}/releases/download/v9.0.0/{name}"
+                ),
+            });
+        }
+        assert!(release_info(Source::GitHub, release).update_available);
+    }
+
+    #[test]
+    fn boreal_nested_zip_validates_pair_and_rolls_back() {
+        let dir = tempfile::tempdir().unwrap();
+        let zip = dir.path().join("release.zip");
+        let core = dir.path().join("vodka.exe");
+        let stamp = b"MZ_VODKA-BUILD-ID:0123456789ab-20261222220000;";
+        fs::write(&core, b"old").unwrap();
+        release_zip(
+            &zip,
+            &[
+                ("VODKA-Boreal/vodka.exe", stamp),
+                ("VODKA-Boreal/vodka-launcher.exe", b"bad"),
+            ],
+        );
+        assert!(
+            apply_package(
+                File::open(&zip).unwrap(),
+                dir.path(),
+                Some(&mut Rollback::default())
+            )
+            .is_err()
+        );
+        assert_eq!(fs::read(&core).unwrap(), b"old");
+        release_zip(
+            &zip,
+            &[
+                ("VODKA-Boreal/vodka.exe", stamp),
+                ("VODKA-Boreal/vodka-launcher.exe", stamp),
+            ],
+        );
+        let mut undo = Rollback::default();
+        apply_package(File::open(&zip).unwrap(), dir.path(), Some(&mut undo)).unwrap();
+        assert_eq!(fs::read(&core).unwrap(), stamp);
+        drop(undo);
+        assert_eq!(fs::read(&core).unwrap(), b"old");
+        assert!(allowed_release_entry("VODKA-Boreal/../vodka.exe").is_none());
+    }
+
+    #[test]
     fn allowed_github_hosts_rejects_untrusted_urls() {
         assert!(allowed_update_url(
-            "https://github.com/VGLALALA/vodka-rdna/releases/download/v0.2.0/vodka-rdna-win64.zip"
+            "https://github.com/venezuela412/VODKA-Boreal/releases/download/v0.2.0/VODKA-Boreal-Win64.zip"
         ));
         assert!(allowed_update_url(
             "https://objects.githubusercontent.com/abc/vodka-win64.zip"

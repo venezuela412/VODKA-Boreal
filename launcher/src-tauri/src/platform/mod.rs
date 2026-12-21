@@ -22,9 +22,8 @@ use tauri::{State, async_runtime};
 
 /// The Linux shell owns the guest lifecycle, paths and preparation output.
 pub(crate) const WRAPPED: bool = cfg!(target_os = "linux");
-// Boreal uses manual releases so a VODKA-RDNA build cannot silently
-// replace the handheld profiles. Component downloads remain available.
-pub(crate) const UPDATES: bool = false;
+// Only the Windows portable archive supports in-place replacement.
+pub(crate) const UPDATES: bool = cfg!(windows);
 pub(crate) fn authorize_update() -> Reply<()> {
     if UPDATES {
         Ok(())
@@ -63,7 +62,7 @@ pub(crate) struct Capabilities {
 pub(crate) fn capabilities(base: &Path, c: &Config) -> Capabilities {
     let root = c.paths.larp_exe.parent().map(Path::to_owned);
     let facts = Capabilities {
-        update_mode: "manual",
+        update_mode: if UPDATES { "automatic" } else { "manual" },
         archive: "VODKA-Boreal-Win64.zip",
         profile: true,
         agility: true,

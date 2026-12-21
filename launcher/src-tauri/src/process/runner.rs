@@ -688,7 +688,12 @@ impl Runner {
                         output,
                     );
                 }
-                if first_start_prepare(root, &config.paths.cache_dir) {
+                let cold = if config.launch.prepare_mode == "fast" {
+                    !has_shader_cache(&config.paths.cache_dir.join("shaders"))
+                } else {
+                    first_start_prepare(root, &config.paths.cache_dir)
+                };
+                if cold {
                     self.prepare_before_play(ctx, config, root, output)?;
                 }
             }
@@ -732,7 +737,7 @@ impl Runner {
     }
 
     /// Before the first Play (a fresh cache or a newly shipped pipeline
-    /// list), prepare shaders and the recorded pipelines once. A failure
+    /// list), respect the selected mode. Fast translates shaders only. A failure
     /// leaves the game to compile on demand; cancelling stops Play.
     fn prepare_before_play(
         &self,
@@ -746,9 +751,7 @@ impl Runner {
         );
         output.status.kind = Kind::Shaders;
         output.message("First start: preparing shaders");
-        let mut full = config.clone();
-        full.launch.prepare_mode = "full".into();
-        let report = planned(ctx, &full, root, Kind::Shaders, false)
+        let report = planned(ctx, config, root, Kind::Shaders, false)
             .and_then(|prepare| self.execute(prepare, output, false));
         output.status.kind = Kind::Play;
         output.status.done = None;
@@ -757,7 +760,9 @@ impl Runner {
         match report {
             Ok(report) if report.exit.success() => {
                 let preparation = &report.diagnostics.preparation;
-                if let Some(reason) = &preparation.pipeline_unavailable {
+                if config.launch.prepare_mode == "fast" {
+                    output.note("Shader translation finished. Selective pipeline compilation is active.");
+                } else if let Some(reason) = &preparation.pipeline_unavailable {
                     output.note(format!(
                         "First start: shaders prepared; pipelines not prepared: {reason}. Run Prepare Shaders again when this is resolved."
                     ));

@@ -19,7 +19,7 @@ function Get-HandheldOptions {
         LARP_TRAFFIC_DENSITY   = $density
         LARP_TEXTURE_DETAIL    = '2'
         LARP_SUBRENDER_WORKERS = '5'
-        LARP_LAZY_PIPELINES    = '0'
+        LARP_LAZY_PIPELINES    = '1'
         LARP_ULTRAWIDE         = '0'
         LARP_VSYNC             = '0'
     }

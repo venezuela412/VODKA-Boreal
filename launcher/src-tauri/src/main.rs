@@ -183,6 +183,21 @@ fn load_when_available(state: &Launcher, waiting: impl FnOnce()) -> Reply<Bootst
         Ok(config) => (config, None),
         Err(error) => (Config::initial(&state.base), Some(format!("{error:#}"))),
     };
+    // Prefer the matching core beside a freshly extracted Boreal over a saved
+    // path into an older installation. Keep custom games, data and caches.
+    #[cfg(windows)]
+    if notice.is_none()
+        && let Ok(exe) = std::env::current_exe()
+        && let Some(root) = exe.parent()
+    {
+        let local = root.join("vodka.exe");
+        if local != config.paths.larp_exe
+            && env!("VODKA_BUILD_ID") != "dev"
+            && updater::installed_build_id(&local).as_deref() == Some(env!("VODKA_BUILD_ID"))
+        {
+            config.paths.larp_exe = local;
+        }
+    }
     if notice.is_none() && !first_run {
         presets::enforce(&state.base, &mut config, &hardware::detect());
     }
@@ -850,6 +865,49 @@ async fn install_update(
     .map_err(|error| error.to_string())?
 }
 
+/// XInput fallback for WebView2 builds without an exposed Gamepad API.
+/// Only poll while the launcher window has focus. No input is injected.
+#[tauri::command]
+fn boreal_pad() -> Option<(u16, i16, i16)> {
+    #[cfg(windows)]
+    {
+        #[repr(C)]
+        #[derive(Default)]
+        struct PadState {
+            packet: u32,
+            buttons: u16,
+            lt: u8,
+            rt: u8,
+            lx: i16,
+            ly: i16,
+            rx: i16,
+            ry: i16,
+        }
+        #[link(name = "xinput1_4")]
+        unsafe extern "system" {
+            fn XInputGetState(index: u32, state: *mut PadState) -> u32;
+        }
+        let mut connected = false;
+        for index in 0..4 {
+            let mut pad = PadState::default();
+            // SAFETY: PadState is the C layout of XINPUT_STATE and lives through this call.
+            if unsafe { XInputGetState(index, &mut pad) } == 0 {
+                connected = true;
+                if pad.buttons != 0
+                    || pad.lx.unsigned_abs() > 16000
+                    || pad.ly.unsigned_abs() > 16000
+                {
+                    return Some((pad.buttons, pad.lx, pad.ly));
+                }
+            }
+        }
+        if connected {
+            return Some((0, 0, 0));
+        }
+    }
+    None
+}
+
 /// Community links the launcher may open. Only these fixed URLs are accepted.
 const COMMUNITY_LINKS: &[(&str, &str)] = &[
     (
@@ -1206,11 +1264,18 @@ fn main() {
         }
         return;
     }
-    #[cfg(all(windows, target_env = "gnu", target_abi = "llvm", target_arch = "x86_64"))]
+    #[cfg(all(
+        windows,
+        target_env = "gnu",
+        target_abi = "llvm",
+        target_arch = "x86_64"
+    ))]
     if let Err(error) = platform::dll_search::load_webview() {
         use windows::Win32::UI::WindowsAndMessaging::{MB_ICONERROR, MB_OK, MessageBoxW};
         use windows::core::{HSTRING, w};
-        let message = HSTRING::from(format!("Extract the complete launcher ZIP again.\n{error:#}"));
+        let message = HSTRING::from(format!(
+            "Extract the complete launcher ZIP again.\n{error:#}"
+        ));
         // SAFETY: both message strings live until this modal dialog returns.
         unsafe {
             let _ = MessageBoxW(None, &message, w!("VODKA Boreal"), MB_OK | MB_ICONERROR);
@@ -1256,6 +1321,7 @@ fn main() {
         .invoke_handler(tauri::generate_handler![
             bootstrap,
             apply_graphics_preset,
+            boreal_pad,
             add_mods,
             remove_mod,
             validate_script_hook,

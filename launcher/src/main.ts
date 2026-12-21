@@ -1,3 +1,6 @@
+import { mountBoreal } from './boreal'
+import { installUpdate } from './updates'
+import { applyTier } from './rdna'
 import { editRunner, resolvePendingImport, runRunnerAction } from './runner-actions'
 import type { DiagnosticLogLine, DiagnosticStatus } from './api/diagnostics'
 import { listenForProcessStatus } from './api/launcherShell'
@@ -632,6 +635,16 @@ async function main(): Promise<void> {
   // runtime_status includes the build comparison. Publish the choice before
   // auto-install can target the old installation (including on a Play request).
   state.runtimeAuto?.start(Promise.all([settings, runtimes, hardware]))
+  mountBoreal({
+    folder: () => pickPath('gameDir'),
+    apply: preset => applyTier(preset, false, true),
+    play: () => launchProcess('play'),
+    action: runAction,
+    changeLanguage,
+    advanced: tab => selectTab(tab),
+    check: () => checkForUpdates(true),
+    install: () => installUpdate(),
+  })
 }
 
 async function detectHardware(): Promise<void> {
