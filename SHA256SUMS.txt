@@ -1,0 +1,2 @@
+6f46070ca44fd0400bc0ded5b626651ce287c8a1d3a8cb4fc8b97fea2cdd21a5  VODKA-Boreal-Win64.zip
+e4ab73cfb494175b2b42a59d427907022d9b6c496bb4e8b7ac5260d4743a7f77  VODKA-Boreal-Fuentes.zip
