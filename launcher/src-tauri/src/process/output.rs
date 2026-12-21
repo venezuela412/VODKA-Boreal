@@ -130,14 +130,14 @@ mod tests {
         let lines = [
             line("\x1b[?25l🔎 \x1b[1;32mshader_misses\x1b[0m=\u{9b}38:5:2m0\x1b[m"),
             line("unchanged [31m"),
-            line("FSR: the title's upscaler context made \\x1b[3mruns\\x1b[0m=\\"4.1.2\\""),
+            line("FSR: the title's upscaler context made \x1b[3mruns\x1b[0m=\"4.1.2\""),
         ];
         let plain = plain_logs(&lines);
         assert!(plain[0].text.contains("shader_misses=0"));
         assert_eq!(plain[0].text, "🔎 shader_misses=0");
         assert_eq!(plain[0].source, "stderr");
         assert_eq!(plain[1].text, lines[1].text);
-        assert!(plain[2].text.ends_with("runs=\\"4.1.2\\""));
+        assert!(plain[2].text.ends_with("runs=\"4.1.2\""));
         assert!(lines[0].text.contains('\x1b'));
         assert!(matches!(plain_logs(&plain), Cow::Borrowed(_)));
     }
