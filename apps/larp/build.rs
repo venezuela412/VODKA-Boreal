@@ -40,6 +40,8 @@ fn main() {
         let exports = PathBuf::from(std::env::var_os("OUT_DIR").unwrap()).join("agility.def");
         std::fs::write(&exports, "EXPORTS\nD3D12SDKVersion DATA\nD3D12SDKPath DATA\n").unwrap();
         println!("cargo:rustc-link-arg-bins={}", exports.display());
+        // D3D12MA references IID_IUnknown, supplied by MinGW's UUID library.
+        println!("cargo:rustc-link-arg-bins=-luuid");
     }
     replacements();
     guarded();
