@@ -1,6 +1,7 @@
 // Traduction française du lanceur VODKA.
 // La clé est le texte anglais source ; utilisez les mêmes arguments numérotés ({0}, {1}…) dans la traduction.
 export default {
+  "Saving performance report": "Enregistrement du rapport de performances",
   "Launcher and core builds differ. Shader preparation may fail.": "Le lanceur et le cœur proviennent de versions différentes. La préparation des shaders risque d’échouer.",
   "No matching bundled vodka.exe found.": "Aucun fichier vodka.exe fourni ne correspond au lanceur.",
   "Use bundled vodka.exe": "Utiliser le vodka.exe fourni",

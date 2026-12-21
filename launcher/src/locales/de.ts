@@ -1,4 +1,5 @@
 export default {
+  "Saving performance report": "Leistungsbericht wird gespeichert",
   "Launcher and core builds differ. Shader preparation may fail.": "Launcher und Core haben unterschiedliche Builds. Die Shader-Vorbereitung kann fehlschlagen.",
   "No matching bundled vodka.exe found.": "Keine passende mitgelieferte vodka.exe gefunden.",
   "Use bundled vodka.exe": "Mitgelieferte vodka.exe verwenden",
