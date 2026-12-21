@@ -220,6 +220,51 @@ fn set_frame_generation(cfg: &Config, generator: &str, multiplier: &str) {
 }
 
 #[test]
+fn portable_play_ignores_stale_xess_without_changing_manual_or_preparation_modes() {
+    let temp = tempfile::tempdir().unwrap();
+    let root = temp.path();
+    let mut cfg = shader_config(root);
+    fs::write(&cfg.paths.larp_exe, b"fixture").unwrap();
+    set_frame_generation(&cfg, "xess", "4x");
+    let plan =
+        |cfg: &Config, kind| prepare_command_for_gpu(cfg, root, kind, None, || None).unwrap();
+    for tier in [
+        crate::presets::Tier::Handheld45,
+        crate::presets::Tier::Handheld60,
+    ] {
+        crate::presets::apply_to_launch(tier, &mut cfg.launch);
+        let play = plan(&cfg, Kind::Play);
+        for (key, value) in [
+            ("LARP_FRAME_GENERATION", "off"),
+            ("LARP_XESS_FG", "0"),
+            ("LARP_RESOLUTION", "1280x720"),
+            ("LARP_SUBRENDER_WORKERS", "5"),
+        ] {
+            assert_eq!(
+                child_env(&play, key),
+                Some(std::ffi::OsStr::new(value)),
+                "{key}"
+            );
+        }
+        let prep = plan(&cfg, Kind::Shaders);
+        assert!(child_env(&prep, "LARP_XESS_FG").is_none());
+        assert!(child_env(&prep, "LARP_FRAME_GENERATION").is_none());
+    }
+    cfg.launch.graphics_override = true;
+    let mut manual = plan(&cfg, Kind::Play);
+    assert_eq!(
+        child_env(&manual, "LARP_XESS_FG"),
+        Some(std::ffi::OsStr::new("4"))
+    );
+    assert!(child_env(&manual, "LARP_FRAME_GENERATION").is_none());
+    apply_safe_start(&mut manual);
+    assert_eq!(
+        child_env(&manual, "LARP_XESS_FG"),
+        Some(std::ffi::OsStr::new("0"))
+    );
+}
+
+#[test]
 fn shader_preparation_forwards_the_profile_without_creating_it() {
     let temp = tempfile::tempdir().unwrap();
     let root = temp.path();

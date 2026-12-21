@@ -127,8 +127,9 @@ fn entry(line: &str) -> Option<(&str, &str)> {
 }
 
 /// Whether `value` asks for the setting's default.
-fn is_default_value(_def: &title::Setting, value: &str) -> bool {
+fn is_default_value(def: &title::Setting, value: &str) -> bool {
     value.eq_ignore_ascii_case(DEFAULT)
+        || (def.key == "upscaler_mode" && value.eq_ignore_ascii_case("auto"))
 }
 
 fn parse_value(def: &title::Setting, value: &str) -> Option<&'static str> {
@@ -165,6 +166,23 @@ pub(crate) fn parse(text: &str) -> Values {
         }
     }
     values
+}
+
+pub(crate) fn personal_option(def: &title::Setting) -> bool {
+    use title::Target::*;
+    matches!(
+        def.target,
+        StickSensitivity(_)
+            | StickCurve(_)
+            | SwapFaceButtons
+            | FirstPerson
+            | FirstPersonFov
+            | PanelScale
+            | PerfAlerts
+            | Hdr
+            | HdrPaperWhite
+            | DisplayMode
+    ) || def.key.starts_with("hdr_")
 }
 
 pub fn read_optional(path: &Path) -> Result<String> {
@@ -622,25 +640,18 @@ mod tests {
     }
 
     #[test]
-    fn frame_warp_and_neural_scale_round_trip_in_picture_settings() {
-        let warp = "frame_warp";
+    fn amd_graphics_changes_preserve_ini_only_frame_warp_and_validate_neural_scale() {
         let scale = "neural_rendering_scale";
-        let def = definitions().into_iter().find(|d| d.key == warp).unwrap();
-        assert_eq!(def.default_detail, Some("off"));
-        assert_eq!(def.choices, ["off", "on"]);
-        assert_eq!(parse("neural_rendering_scale = 0.25")[scale], "25%");
-        let changes = Values::from([(warp.into(), "on".into()), (scale.into(), "25%".into())]);
-        let text = rewrite("", &changes).unwrap();
-        assert!(text.starts_with("[picture]"));
-        assert_eq!(parse(&text), changes);
-        let text = text.replace("frame_warp = on", "frame_warp = on ; local experiment");
-        let reset = Values::from([(warp.into(), "off".into()), (scale.into(), DEFAULT.into())]);
-        let saved = rewrite(&text, &reset).unwrap();
-        assert!(saved.contains("frame_warp = off ; local experiment"));
-        assert_eq!(parse(&saved), Values::from([(warp.into(), "off".into())]));
-        for (key, invalid) in [(warp, "boost"), (scale, "20%")] {
-            assert!(rewrite("", &Values::from([(key.into(), invalid.into())])).is_err());
-        }
+        assert!(!definitions().iter().any(|d| d.key == "frame_warp"));
+        assert_eq!(parse("neural_rendering_scale = 0.5")[scale], "50%");
+        let text = "[picture]\nframe_warp = on ; local experiment\n";
+        let change = |s: &str| Values::from([(scale.into(), s.to_owned())]);
+        let updated = rewrite(text, &change("50%")).unwrap();
+        assert_eq!(parse(&updated)[scale], "50%");
+        let reset = rewrite(&updated, &change(DEFAULT)).unwrap();
+        assert!(reset.contains("frame_warp = on ; local experiment"));
+        assert!(!parse(&reset).contains_key(scale));
+        assert!(rewrite(text, &change("25%")).is_err());
     }
 
     #[test]
@@ -706,13 +717,13 @@ mod tests {
     #[test]
     fn upscaler_auto_is_unpinned_and_performance_remains_explicit() {
         let key = "upscaler_mode";
-        assert!(
+        assert_eq!(
             definitions()
                 .iter()
                 .find(|d| d.key == key)
                 .unwrap()
-                .default_detail
-                .is_none()
+                .default_detail,
+            Some("performance")
         );
         let text = "upscaler = off\nupscaler_mode = performance\nupscaler_mode = Auto\n";
         assert!(!parse(text).contains_key(key));

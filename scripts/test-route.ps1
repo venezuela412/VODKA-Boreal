@@ -9,8 +9,8 @@ A scene is a folder in the pack:
   <Pack>\<scene>\route.txt   the input script: recorded (-Record) or written by hand
   <Pack>\<scene>\scene.ini   optional: NAME=value lines, environment for this scene only
 
-Each run copies data\ to a fresh folder (so autosaves never move the start), sets no crowds and
-no traffic, starts vodka.exe with the route as LARP_INPUT_SCRIPT, waits for the route's `done`
+Each run copies data\ to a fresh folder (so autosaves never move the start), uses the selected portable
+densities (zero crowds and traffic without a portable profile), starts vodka.exe with the route as LARP_INPUT_SCRIPT, waits for the route's `done`
 step (or the time limit), closes the game and keeps the results in
 <Pack>\results\<time>\<scene>-<run>\: frametimes.txt, the route's shots, log.txt, crashes.log
 when there is one, and summary.txt. <Pack>\results\<time>\summary.csv has every run's segments
@@ -18,6 +18,8 @@ when there is one, and summary.txt. <Pack>\results\<time>\summary.csv has every 
 
 Run play.ps1 (or the launcher) once first: this script uses the game it remembers, the
 runtimes it downloaded and the same caches.
+.PARAMETER Analyze
+Read a frametimes.txt file without launching the game. Report each marked segment separately.
 .PARAMETER Pack
 The folder of scenes. Results go in its results\ folder.
 .PARAMETER Scene
@@ -34,6 +36,11 @@ start spot first, then close the game.
 .PARAMETER TimeLimit
 Seconds a run may take, start included, before it is closed. Default 1800 (the first start
 compiles for a long time).
+.PARAMETER Analyze
+Read a saved frametimes.txt and return one timing report per marked segment. No launch or game files needed.
+.PARAMETER Handheld
+45 or 60. Series S at 1280x720 with FSR 3.1 and frame generation off.
+Explicit Console, Resolution and FrameRate arguments override these defaults.
 .PARAMETER Game
 The game's folder or executable. Default: the one play.ps1 remembers (play.txt).
 .EXAMPLE
@@ -45,13 +52,15 @@ The game's folder or executable. Default: the one play.ps1 remembers (play.txt).
 #>
 [CmdletBinding()]
 param(
-    [Parameter(Mandatory)] [string]$Pack,
+    [Parameter(Mandatory, ParameterSetName = 'Run')] [string]$Pack,
+    [Parameter(Mandatory, ParameterSetName = 'Analyze')] [string]$Analyze,
     [string[]]$Scene = @('all'),
     [ValidateRange(1, 100)] [int]$Runs = 1,
     [switch]$Record,
     [switch]$Freeze,
     [ValidateRange(60, 86400)] [int]$TimeLimit = 1800,
     [string]$Game,
+    [ValidateSet('45', '60')] [string]$Handheld,
     [ValidateSet('series-x', 'series-s')] [string]$Console = 'series-x',
     [string]$Resolution,
     [ValidateRange(20, 240)] [int]$FrameRate = 60
@@ -59,6 +68,14 @@ param(
 $ErrorActionPreference = 'Stop'
 $here = $PSScriptRoot
 $exe = Join-Path $here 'vodka.exe'
+$portable = @{}
+if ($Handheld) {
+    . (Join-Path $here 'scripts\handheld.ps1')
+    $portable = Get-HandheldOptions $Handheld
+    if (-not $PSBoundParameters.ContainsKey('Console')) { $Console = 'series-s' }
+    if (-not $PSBoundParameters.ContainsKey('Resolution')) { $Resolution = '1280x720' }
+    if (-not $PSBoundParameters.ContainsKey('FrameRate')) { $FrameRate = [int]$Handheld }
+}
 
 # --- Paths shared with play.ps1 -------------------------------------------------------------
 
@@ -123,7 +140,9 @@ function Read-Segments([string]$path) {
                 $current = [pscustomobject]@{ Label = $line.Substring(1).Trim(); Times = [System.Collections.Generic.List[double]]::new() }
             } elseif ($line.Trim()) {
                 $us = 0.0
-                if ([double]::TryParse($line.Trim(), [System.Globalization.NumberStyles]::Float, [cultureinfo]::InvariantCulture, [ref]$us)) { $current.Times.Add($us) }
+                if ([double]::TryParse($line.Trim(), [System.Globalization.NumberStyles]::Float, [cultureinfo]::InvariantCulture, [ref]$us) -and $us -gt 0 -and -not [double]::IsInfinity($us)) {
+                    $current.Times.Add($us)
+                }
             }
         }
     }
@@ -138,7 +157,16 @@ function Measure-Segment($segment) {
     [array]::Sort($sorted)
     $n = $sorted.Length
     $mean = ($sorted | Measure-Object -Average).Average
-    $at = { param($q) $sorted[[math]::Min($n - 1, [int][math]::Floor($q * $n))] }
+    # Nearest rank. Count against the same rounded microsecond budget as frame.rs.
+    $at = { param($q) $sorted[[int][math]::Ceiling($q * $n) - 1] }
+    $slow45 = 0
+    $slow60 = 0
+    $hitches = 0
+    foreach ($us in $sorted) {
+        if ($us -gt 22222) { $slow45++ }
+        if ($us -gt 16667) { $slow60++ }
+        if ($us -gt 50000) { $hitches++ }
+    }
     $f = { param($us) if ($us -gt 0) { [math]::Round(1e6 / $us, 1) } else { 0 } }
     [pscustomobject]@{
         Segment   = $segment.Label
@@ -146,6 +174,10 @@ function Measure-Segment($segment) {
         AvgFps    = & $f $mean
         Low1Fps   = & $f (& $at 0.99)
         Low01Fps  = & $f (& $at 0.999)
+        P99Ms     = [math]::Round((& $at 0.99) / 1000, 3)
+        Over45Pct = [math]::Round(100.0 * $slow45 / $n, 2)
+        Over60Pct = [math]::Round(100.0 * $slow60 / $n, 2)
+        Over50ms  = $hitches
         LongestMs = [math]::Round($sorted[$n - 1] / 1000, 1)
     }
 }
@@ -226,6 +258,13 @@ function Invoke-Game([string]$gameExe, [string]$out, [int]$limit, [bool]$waitFor
 
 # --- Main -----------------------------------------------------------------------------------
 
+if ($Analyze) {
+    if (-not (Test-Path -LiteralPath $Analyze -PathType Leaf)) { throw "Missing frame-time file '$Analyze'." }
+    $segments = @(Read-Segments $Analyze)
+    if (-not $segments.Count) { throw 'No positive frame times were recorded.' }
+    $segments | ForEach-Object { Measure-Segment $_ }
+    return
+}
 if ($Record -and $Freeze) { throw 'Give -Record or -Freeze, not both.' }
 if (($Record -or $Freeze) -and ($Scene.Count -ne 1 -or $Scene[0] -eq 'all')) { throw '-Record and -Freeze take one -Scene name.' }
 $gameExe = Resolve-Game $Game
@@ -252,6 +291,7 @@ $base = [ordered]@{
     LARP_TRAFFIC_DENSITY = '0'
     LARP_INPUT_RECORD    = ''
 }
+foreach ($k in $portable.Keys) { $base[$k] = $portable[$k] }
 if ($Resolution) { $base['LARP_RESOLUTION'] = $Resolution }
 $work = Join-Path ([System.IO.Path]::GetTempPath()) 'vodka-test-route'
 
@@ -322,7 +362,10 @@ foreach ($name in $scenes) {
         Set-Content -LiteralPath (Join-Path $out 'summary.txt') -Value $lines -Encoding utf8
         foreach ($m in $measured) {
             $rows.Add([pscustomobject]@{
-                    Scene = $name; Run = $run; Result = $how; Segment = $m.Segment; Frames = $m.Frames
+                    Scene = $name; Run = $run; Result = $how; Handheld = $Handheld
+                    Cap = $vars.LARP_FRAME_RATE; Output = $vars.LARP_RESOLUTION; Console = $Console
+                    P99Ms = $m.P99Ms; Over45Pct = $m.Over45Pct; Over60Pct = $m.Over60Pct; Over50ms = $m.Over50ms
+                    Segment = $m.Segment; Frames = $m.Frames
                     AvgFps = $m.AvgFps; Low1Fps = $m.Low1Fps; Low01Fps = $m.Low01Fps; LongestMs = $m.LongestMs
                 })
         }

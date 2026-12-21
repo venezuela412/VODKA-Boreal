@@ -37,19 +37,14 @@ pub(super) fn warn_foreign_shaders(config: &Config, root: &Path, output: &mut Ou
     ));
 }
 
-/// Pulls the latest replacement shaders from upstream VODKA (`skuza-oss/vodka`)
-/// into `root/shader-replace/` before Play or Prepare Shaders, unless a custom
-/// `shader_replace` folder is set. Offline, the existing local shaders stay.
-pub(super) fn sync_latest_og_shaders(
-    config: &Config,
-    root: &Path,
-    output: &mut Output,
-) -> Result<()> {
+/// Check the compatible pack before Play or Prepare. A custom shader
+/// directory is managed by its owner.
+pub(super) fn sync_og_shaders(config: &Config, root: &Path, output: &mut Output) -> Result<()> {
     if !config.paths.shader_replace.as_os_str().is_empty() {
         return Ok(());
     }
-    output.message("Checking latest OG VODKA shaders…");
-    match crate::runtimes::sync_latest_shaders(root, |message, bytes, total| {
+    output.message("Verifying VODKA shaders…");
+    match crate::runtimes::sync_shaders(root, true, |message, bytes, total| {
         if let Some(total) = total.filter(|&t| t > 0) {
             let pct = (bytes.saturating_mul(100) / total).min(100);
             output.message(format!("{message} ({pct}%)"));
@@ -84,18 +79,7 @@ pub(super) fn sync_latest_og_shaders(
             Ok(())
         }
         Err(error) => {
-            let dir = root.join("shader-replace");
-            if crate::runtimes::has_local_shaders(&dir) {
-                output.note(format!(
-                    "Warning: could not check latest OG VODKA shaders ({error:#}); continuing with existing local shader-replace/."
-                ));
-                Ok(())
-            } else {
-                anyhow::bail!(
-                    "Missing 'shader-replace' folder next to vodka.exe ({}) and could not download the latest OG VODKA shaders: {error:#}",
-                    dir.display()
-                );
-            }
+            Err(error.context("Could not verify or repair the compatible VODKA shader pack"))
         }
     }
 }
@@ -131,7 +115,7 @@ pub(super) fn apply_safe_start(child: &mut Command) {
         child.env("LARP_D3D12_DRED", "auto");
     }
     child
-        .env_remove("LARP_XESS_FG")
+        .env("LARP_XESS_FG", "0")
         .env_remove("LARP_MFG_UNLOCKER")
         .env("LARP_FRAME_GENERATION", "off")
         .env("LARP_ANTI_LAG", "off");
@@ -146,10 +130,11 @@ pub(super) const SAFE_START_MARKER: &str = "logs/safe-next-start";
 pub(super) fn first_start_prepare(root: &Path, cache_dir: &Path) -> bool {
     let shipped_dir = root.join("pipelines-list");
     let cache_pipelines = cache_dir.join("pipelines");
-    let fresh = !cache_dir.join("shaders").is_dir()
-        && !cache_pipelines
-            .join("attempted-created-pipelines.bin")
-            .is_file();
+    // Command planning creates this directory before first_start_prepare.
+    // An empty directory (or just the pack lock) has no usable translations.
+    if !has_shader_cache(&cache_dir.join("shaders")) {
+        return true;
+    }
     let list = shipped_file_changed(
         &shipped_dir.join("created-pipelines.bin"),
         &cache_pipelines.join("attempted-created-pipelines.bin"),
@@ -158,34 +143,122 @@ pub(super) fn first_start_prepare(root: &Path, cache_dir: &Path) -> bool {
         &shipped_dir.join("quad-pipelines.txt"),
         &cache_pipelines.join("attempted-quad-pipelines.txt"),
     );
-    fresh || list || quads
+    list || quads
+}
+
+fn has_shader_cache(dir: &Path) -> bool {
+    // The cache-v06 index starts with a 16-byte header. An empty pack may
+    // have this header even if translation stopped before the first record.
+    if dir
+        .join("shaders.index")
+        .metadata()
+        .is_ok_and(|m| m.is_file() && m.len() > 16)
+        && dir
+            .join("shaders.data")
+            .metadata()
+            .is_ok_and(|m| m.is_file() && m.len() > 0)
+    {
+        return true;
+    }
+    // Older builds and the fallback writer store loose <2 hex>/<62 hex> entries.
+    let hex = |entry: &fs::DirEntry, len| {
+        let name = entry.file_name();
+        let name = name.as_encoded_bytes();
+        name.len() == len && name.iter().all(u8::is_ascii_hexdigit)
+    };
+    fs::read_dir(dir).is_ok_and(|buckets| {
+        buckets.flatten().filter(|e| hex(e, 2)).any(|bucket| {
+            fs::read_dir(bucket.path()).is_ok_and(|files| {
+                files.flatten().any(|file| {
+                    hex(&file, 62) && file.metadata().is_ok_and(|m| m.is_file() && m.len() > 0)
+                })
+            })
+        })
+    })
+}
+
+#[test]
+fn preparation_checks_cache_contents_after_command_planning() {
+    let dir = tempfile::tempdir().unwrap();
+    let root = dir.path();
+    let cache = root.join("cache");
+    let shaders = cache.join("shaders");
+    assert!(first_start_prepare(root, &cache));
+    fs::create_dir_all(&shaders).unwrap();
+    assert!(first_start_prepare(root, &cache));
+    fs::write(shaders.join("shaders.lock"), b"lock").unwrap();
+    fs::write(shaders.join("shaders.index"), [0; 16]).unwrap();
+    fs::write(shaders.join("desktop.ini"), b"unrelated").unwrap();
+    fs::create_dir(shaders.join("de")).unwrap();
+    fs::write(shaders.join("shaders.data"), b"").unwrap();
+    assert!(first_start_prepare(root, &cache));
+    fs::write(shaders.join("shaders.data"), b"warm").unwrap();
+    assert!(first_start_prepare(root, &cache));
+    fs::write(shaders.join("shaders.index"), [0; 72]).unwrap();
+    assert!(!first_start_prepare(root, &cache));
+    fs::create_dir(root.join("pipelines-list")).unwrap();
+    fs::write(root.join("pipelines-list/created-pipelines.bin"), b"new").unwrap();
+    assert!(first_start_prepare(root, &cache));
+    fs::create_dir(cache.join("pipelines")).unwrap();
+    fs::write(
+        cache.join("pipelines/attempted-created-pipelines.bin"),
+        b"new",
+    )
+    .unwrap();
+    assert!(!first_start_prepare(root, &cache));
+}
+
+#[test]
+fn preparation_accepts_legacy_entries_and_ignores_stale_attempts() {
+    let dir = tempfile::tempdir().unwrap();
+    let root = dir.path();
+    fs::create_dir_all(root.join("pipelines")).unwrap();
+    fs::write(
+        root.join("pipelines/attempted-created-pipelines.bin"),
+        b"old",
+    )
+    .unwrap();
+    fs::create_dir_all(root.join("shaders/de")).unwrap();
+    assert!(first_start_prepare(root, root));
+    fs::write(root.join("shaders/de").join("a".repeat(62)), b"warm").unwrap();
+    assert!(!first_start_prepare(root, root));
 }
 
 fn shipped_file_changed(shipped: &Path, attempted: &Path) -> bool {
-    if !shipped.is_file() {
-        return false;
-    }
-    let shipped_bytes = match fs::read(shipped) {
-        Ok(bytes) => bytes,
-        Err(error) => {
-            eprintln!(
-                "Cannot read shipped pipeline list {}: {error}",
-                shipped.display()
-            );
-            return false;
+    use std::io::Read;
+    // Keep peak memory bounded even for large recorded pipeline lists.
+    let compare = || -> std::io::Result<bool> {
+        let mut a = match fs::File::open(shipped) {
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(false),
+            other => other?,
+        };
+        let mut b = match fs::File::open(attempted) {
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(true),
+            other => other?,
+        };
+        if a.metadata()?.len() != b.metadata()?.len() {
+            return Ok(true);
+        }
+        let mut left = vec![0; 64 * 1024];
+        let mut right = vec![0; left.len()];
+        loop {
+            let count = a.read(&mut left)?;
+            if count == 0 {
+                return Ok(false);
+            }
+            b.read_exact(&mut right[..count])?;
+            if left[..count] != right[..count] {
+                return Ok(true);
+            }
         }
     };
-    match fs::read(attempted) {
-        Ok(attempted_bytes) => shipped_bytes != attempted_bytes,
-        Err(error) if error.kind() == std::io::ErrorKind::NotFound => true,
-        Err(error) => {
-            eprintln!(
-                "Cannot read attempted pipeline list {}: {error}",
-                attempted.display()
-            );
-            false
-        }
-    }
+    compare().unwrap_or_else(|error| {
+        eprintln!(
+            "Cannot compare pipeline list {}: {error}",
+            shipped.display()
+        );
+        false
+    })
 }
 
 pub(super) struct RunReport {
@@ -306,20 +379,17 @@ impl Runner {
         let nvidia = configure_for_vendor(&mut config, kind, vendor)?;
         // The hardware-gated graphics tier holds unless Override is on.
         let tier = (kind == Kind::Play && !config.launch.graphics_override).then(|| {
-            let tier = crate::presets::resolve_tier(
-                &config.launch.graphics_preset,
-                crate::presets::max_tier(&hardware),
-                false,
-            );
+            let tier =
+                crate::presets::selected_tier(&config.launch.graphics_preset, &hardware, false);
             crate::presets::apply_to_launch(tier, &mut config.launch);
             tier
         });
         self.check_cancelled()?;
-        let mut first = planned(&ctx, &config, &root, kind, false)?;
+        let mut first = planned_with_writes(&ctx, &config, &root, kind, false, true, &hardware)?;
         self.check_cancelled()?;
         if kind == Kind::Play {
             let changes = match tier {
-                Some(tier) => crate::presets::enforced_settings(tier),
+                Some(tier) => crate::presets::tier_changes(&config, tier),
                 None => ctx.settings_changes(&config, changes),
             };
             settings::save(&config.paths.data_dir, &changes)?;
@@ -598,7 +668,7 @@ impl Runner {
                         bindings.display()
                     ));
                 }
-                sync_latest_og_shaders(config, root, output)?;
+                sync_og_shaders(config, root, output)?;
                 self.check_cancelled()?;
                 warn_foreign_shaders(config, root, output);
                 if nvidia {
@@ -613,7 +683,7 @@ impl Runner {
                 }
             }
             Kind::Shaders => {
-                sync_latest_og_shaders(config, root, output)?;
+                sync_og_shaders(config, root, output)?;
                 self.check_cancelled()?;
                 warn_foreign_shaders(config, root, output);
             }

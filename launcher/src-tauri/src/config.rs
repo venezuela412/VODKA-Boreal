@@ -597,10 +597,7 @@ impl Config {
         );
         ensure!(
             options.graphics_preset.is_empty()
-                || matches!(
-                    options.graphics_preset.as_str(),
-                    "low" | "medium" | "high" | "ultra"
-                ),
+                || crate::presets::Tier::from_id(&options.graphics_preset).is_some(),
             "Choose a supported graphics preset"
         );
         ensure!(

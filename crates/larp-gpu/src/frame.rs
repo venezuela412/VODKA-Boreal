@@ -25,41 +25,8 @@ const ORIGIN: u32 = 0;
 const TOKEN_ON_TIMEOUT: u32 = 2;
 const SIXTIETH_US: u64 = 16_667;
 const SIXTIETH: Duration = Duration::from_micros(SIXTIETH_US);
-/// Final spin-wait margin before a frame-wait deadline (`1.5 ms`), absorbing
-/// Windows `sleep()` timer overshoot (~0.5–1.5 ms) for smooth 30/40/60/120 FPS
-/// cap frame pacing.
-const SPIN_MARGIN: Duration = Duration::from_micros(1500);
-
-/// Splits a wait duration into `(coarse_sleep, spin_tail)`: sleeps up to
-/// [`SPIN_MARGIN`] before the deadline and spins the remaining tail.
-fn sleep_spin_split(wait: Duration) -> (Duration, Duration) {
-    if wait.is_zero() {
-        return (Duration::ZERO, Duration::ZERO);
-    }
-    if wait > SPIN_MARGIN {
-        (wait - SPIN_MARGIN, SPIN_MARGIN)
-    } else {
-        (Duration::ZERO, wait)
-    }
-}
-
-/// Hybrid sleep + `SPIN_MARGIN` spin tail wait; returns immediately when
-/// `wait` is zero.
-fn sleep_then_spin(wait: Duration) {
-    if wait.is_zero() {
-        return;
-    }
-    let Some(deadline) = Instant::now().checked_add(wait) else {
-        return;
-    };
-    let (coarse, _) = sleep_spin_split(wait);
-    if !coarse.is_zero() {
-        std::thread::sleep(coarse);
-    }
-    while Instant::now() < deadline {
-        std::hint::spin_loop();
-    }
-}
+mod deadline;
+use deadline::sleep_then_spin;
 
 struct Clock {
     start: Instant,
@@ -225,11 +192,6 @@ pub(crate) extern "system" fn set_interval(
     S_OK
 }
 
-/// The clock's interval now (a sixtieth before the title set one).
-fn clock_interval() -> Duration {
-    clock().as_ref().map_or_else(|| effective_interval_us(0), |c| c.interval)
-}
-
 /// Device method: events are scheduled at every tick.
 pub(crate) extern "system" fn schedule(
     _: This,
@@ -257,7 +219,9 @@ fn last(kind: u32) -> &'static AtomicU64 {
 /// The next tick after now and after the last one a wait for `kind` ended
 /// on (an event happens once per tick: a wait woken a little early must not
 /// let the next one end on the same tick), and how long until it.
-fn next_tick(kind: u32) -> (u64, Duration) {
+/// Return the interval under the same lock, so a live cap change cannot
+/// pair a tick from the old clock with a timeout check from the new one.
+fn next_tick(kind: u32) -> (u64, Duration, Duration) {
     let mut clock = clock();
     let c = clock.get_or_insert_with(|| Clock {
         start: Instant::now(),
@@ -272,6 +236,7 @@ fn next_tick(kind: u32) -> (u64, Duration) {
     (
         tick,
         Duration::from_nanos(at.saturating_sub(elapsed) as u64),
+        c.interval,
     )
 }
 
@@ -290,9 +255,8 @@ pub(crate) extern "system" fn wait(
     larp_tracy::title_thread_name("title: waits for frame events");
     let _zones = crate::submitzones::enter(crate::submitzones::Place::FrameWait);
     let origin = kind == ORIGIN;
-    let (mut tick, mut wait) = next_tick(kind);
+    let (mut tick, mut wait, interval) = next_tick(kind);
     let limit = Duration::from_millis(u64::from(timeout_ms));
-    let interval = clock_interval();
     // A poll: its time is up before the clock's next tick can come.
     let _timed = crate::framewaits::call(if limit < interval {
         crate::framewaits::Call::EventPoll
@@ -392,33 +356,6 @@ mod tests {
         assert_eq!(paced_start(Some(t), SIXTIETH, t + Duration::from_millis(17)), t + SIXTIETH);
         assert_eq!(paced_start(Some(t), SIXTIETH, late), late);
         assert_eq!(paced_start(Some(late), SIXTIETH, late), late + SIXTIETH);
-    }
-
-    #[test]
-    fn sleep_spin_split_keeps_zero_overhead_and_caps_spin_tail_at_1500us() {
-        assert_eq!(sleep_spin_split(Duration::ZERO), (Duration::ZERO, Duration::ZERO));
-        assert_eq!(
-            sleep_spin_split(Duration::from_micros(500)),
-            (Duration::ZERO, Duration::from_micros(500))
-        );
-        assert_eq!(
-            sleep_spin_split(Duration::from_micros(1500)),
-            (Duration::ZERO, Duration::from_micros(1500))
-        );
-        assert_eq!(
-            sleep_spin_split(Duration::from_micros(1501)),
-            (Duration::from_micros(1), Duration::from_micros(1500))
-        );
-        assert_eq!(
-            sleep_spin_split(SIXTIETH),
-            (Duration::from_micros(16_667 - 1500), Duration::from_micros(1500))
-        );
-
-        let t0 = Instant::now();
-        sleep_then_spin(Duration::ZERO);
-        assert!(t0.elapsed() < Duration::from_millis(5));
-
-        sleep_then_spin(Duration::MAX);
     }
 
     #[test]

@@ -161,7 +161,8 @@ pub(super) fn prepare_command_for_gpu(
         LaunchAdapter {
             warp,
             display: None,
-            nvidia_arch,
+            nvidia_arch: nvidia_arch(),
+            rdna4: false,
         },
     )
 }
@@ -170,20 +171,21 @@ pub(super) fn prepare_command_for_gpu(
 pub(crate) fn dry_check(mut config: Config) -> Result<String> {
     config.validate()?;
     let ctx = LaunchContext::new(&mut config, Kind::Play)?;
-    configure_for_vendor(&mut config, Kind::Play, crate::hardware::detect().vendor_id)?;
+    let hw = crate::hardware::detect();
+    configure_for_vendor(&mut config, Kind::Play, hw.vendor_id)?;
     let root = config.paths.larp_exe.parent().unwrap();
-    let child = build(
+    let child = build_for_adapter(
         &ctx,
         &config,
         root,
         Kind::Play,
-        ctx.inherited("LARP_WARP"),
         false,
-        None,
+        LaunchAdapter::new(&hw, ctx.inherited("LARP_WARP"), None),
     )?;
     ctx.preflight(&child, true)
 }
 
+#[cfg(all(test, windows))]
 pub(super) fn build(
     ctx: &LaunchContext,
     config: &Config,
@@ -199,25 +201,36 @@ pub(super) fn build(
         root,
         kind,
         write,
-        LaunchAdapter {
-            warp,
-            display,
-            nvidia_arch: || {
-                let hw = crate::hardware::detect();
-                (hw.vendor_id == Some(0x10de)).then_some(hw.arch)
-            },
-        },
+        LaunchAdapter::new(&crate::hardware::detect(), warp, display),
     )
 }
 
-struct LaunchAdapter<'a> {
-    #[allow(dead_code)] // Read by the Linux shell's WARP preflight only.
+// A plan uses one adapter snapshot. Re-enumerating DXGI and querying AMD's
+// registry entries for each option can stall Play and disagree on hybrid PCs.
+pub(super) struct LaunchAdapter<'a> {
+    #[allow(dead_code)]
     warp: Option<&'a std::ffi::OsStr>,
     display: Option<(u32, u32)>,
-    nvidia_arch: fn() -> Option<String>,
+    nvidia_arch: Option<String>,
+    rdna4: bool,
 }
 
-fn build_for_adapter(
+impl<'a> LaunchAdapter<'a> {
+    pub(super) fn new(
+        hw: &crate::hardware::Hardware,
+        warp: Option<&'a std::ffi::OsStr>,
+        display: Option<(u32, u32)>,
+    ) -> Self {
+        Self {
+            warp,
+            display,
+            nvidia_arch: (hw.vendor_id == Some(0x10de)).then(|| hw.arch.clone()),
+            rdna4: hw.rdna.rdna4,
+        }
+    }
+}
+
+pub(super) fn build_for_adapter(
     ctx: &LaunchContext,
     config: &Config,
     root: &Path,
@@ -229,6 +242,7 @@ fn build_for_adapter(
         warp: _,
         display,
         nvidia_arch,
+        rdna4,
     } = adapter;
     let paths = &config.paths;
     config::validate_runner_target(&paths.larp_exe)?;
@@ -279,6 +293,13 @@ fn build_for_adapter(
         .env("LARP_GAME_DIR", &paths.game_dir)
         .env("LARP_CACHE_DIR", &paths.cache_dir);
     let shader_replace = crate::pcsetup::resolve_shader_replace_dir(config, root);
+    #[cfg(windows)]
+    let shader_replace = shader_replace.or_else(|| {
+        // Some extractors drop empty directories. The managed folder will
+        // be populated by sync_shaders before the child is started.
+        let dir = root.join("shader-replace");
+        (paths.shader_replace.as_os_str().is_empty() && !dir.exists()).then_some(dir)
+    });
     let Some(dir) = shader_replace else {
         #[cfg(target_os = "linux")]
         anyhow::bail!(
@@ -407,19 +428,40 @@ fn build_for_adapter(
     if let Some(dir) = streamline_dir {
         child.env("LARP_STREAMLINE_DIR", dir);
     }
-    let saved_settings = if paths.data_dir.is_absolute() {
+    // Play is planned before the INI is committed. Resolve swap chains
+    // against the same tier that will be written, even on a first launch.
+    let locked_tier = crate::presets::Tier::from_id(&launch.graphics_preset)
+        .filter(|_| play && !launch.graphics_override);
+    let saved_settings = if let Some(tier) = locked_tier {
+        crate::presets::tier_changes(config, tier)
+    } else if paths.data_dir.is_absolute() {
         settings::load(&paths.data_dir).unwrap_or_default()
     } else {
         Values::new()
     };
+    let fixed_off = locked_tier.is_some_and(|tier| tier.frame_generation() == "off")
+        && ctx.inherited("LARP_FRAME_GENERATION").is_none()
+        && ctx.inherited("LARP_XESS_FG").is_none()
+        && !launch.custom_env.keys().any(|key| {
+            key.eq_ignore_ascii_case("LARP_FRAME_GENERATION")
+                || key.eq_ignore_ascii_case("LARP_XESS_FG")
+        });
+    if fixed_off {
+        // INI "off" alone leaves an idle FSR frame-generation proxy in
+        // the present path so F10 can enable it later. A locked tier never does.
+        child
+            .env("LARP_FRAME_GENERATION", "off")
+            .env("LARP_XESS_FG", "0");
+    }
     let mut choice = FrameGenChoice::resolve(|key| ctx.inherited(key), &saved_settings);
     // Auto picks Intel's frame generation where DLSS frame generation cannot
     // run (no Streamline, or not an NVIDIA card) and its libraries are there:
     // FSR's trails the shadow and rear of a driven vehicle where XeSS's does not.
-    if choice.xess.is_none()
+    if !fixed_off
+        && choice.xess.is_none()
         && ctx.inherited("LARP_XESS_FG").is_none()
         && matches!(choice.generator, DEFAULT | "")
-        && (streamline_dir.is_none() || nvidia_arch().is_none())
+        && (streamline_dir.is_none() || nvidia_arch.is_none())
         && xess_dir.join("libxess_fg.dll").is_file()
         && xess_dir.join("libxell.dll").is_file()
     {
@@ -435,7 +477,7 @@ fn build_for_adapter(
     {
         child.env("LARP_XESS_FG", rate.to_string());
     }
-    let runtime = dlss_fg_runtime(launch, streamline_dir.is_some(), choice, nvidia_arch);
+    let runtime = dlss_fg_runtime(launch, streamline_dir.is_some(), choice, || nvidia_arch);
     let mfg = match resolve_mfg_unlocker(root, &paths.game_dir, launch, runtime) {
         Ok(path) => path,
         // A stale optional DLL path must not block offline preparation, or
@@ -609,7 +651,7 @@ fn build_for_adapter(
     // RX 9000 (RDNA 4): the memory tuning on by default
     // (`hardware::RDNA4_MEMORY_ENV`). A value in the player's own environment
     // is left as it is, and the custom variables below come after.
-    if crate::hardware::detect().rdna.rdna4 {
+    if rdna4 {
         for (key, value) in rdna4_defaults(|key| std::env::var_os(key).is_some()) {
             child.env(key, value);
         }

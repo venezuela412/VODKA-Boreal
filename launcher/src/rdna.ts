@@ -23,7 +23,7 @@ const tx = (source: string, ...args: (string | number)[]) => esc(t(source, ...ar
  * ------------------------------------------------------------------------- */
 
 async function applyTier(preset: string, overrideEnabled: boolean, applyPresetValues: boolean): Promise<void> {
-  if (presetUi.applying) return
+  if (presetUi.applying || state.starting || state.process?.active || state.stopping || state.updateInstalling || state.editingProfile) return
   presetUi.applying = true
   views.refreshSettingsViewPreservingFocus()
   try {

@@ -1,7 +1,7 @@
 use std::{env, fs, path::PathBuf};
 
 /// The replacement shaders are not in this repository: the launcher downloads
-/// VODKA v0.5.5's compiled ones from VODKA's own release and checks each file
+/// VODKA v0.8.1's compiled ones from VODKA's own release and checks each file
 /// against scripts/shader-pack.sha256 (`<sha256>  <name>` lines). From that
 /// list: the names PC Setup expects in shader-replace/, and the runtime
 /// package's members.
@@ -32,7 +32,7 @@ fn emit_shipped_shaders() {
     }
     pack.sort_by(|a, b| a.1.cmp(&b.1));
     pack.dedup_by(|a, b| a.1 == b.1);
-    assert!(!pack.is_empty(), "{} lists no shaders", list.display());
+    assert_eq!(pack.len(), 182, "incomplete VODKA v0.8.1 shader list");
 
     let out_dir = PathBuf::from(env::var("OUT_DIR").unwrap());
     let mut names = String::from("pub(crate) const SHIPPED_SHADERS: &[&str] = &[\n");

@@ -2,10 +2,13 @@
 .SYNOPSIS
 Starts the game with vodka-rdna on an AMD Radeon card.
 .DESCRIPTION
-Run it from the folder vodka.exe is in (the extracted release). On every start it checks for
-the latest replacement shaders from OG VODKA's latest release (skuza-oss/vodka), and on first
+Run it from the folder vodka.exe is in (the extracted release). On every start it verifies the
+compatible VODKA v0.8.1 replacement shaders locally, and on first
 start it downloads Microsoft's Direct3D 12 runtime and AMD FidelityFX with get-runtimes.ps1.
 Then it starts the game.
+.PARAMETER Handheld
+45 or 60. Series S at 1280x720 with FSR 3.1 and frame generation off.
+Explicit Console, Resolution and FrameRate arguments override these defaults.
 .PARAMETER Game
 Your copy of the game: its folder (the one with MicrosoftGame.config), or its executable. Asked for once and
 remembered in play.txt beside vodka.exe.
@@ -24,6 +27,7 @@ and \cache, or the folders its launcher-config.json names. LARP_DATA_DIR and LAR
 [CmdletBinding()]
 param(
     [string]$Game,
+    [ValidateSet('45', '60')] [string]$Handheld,
     [ValidateSet('series-x', 'series-s')] [string]$Console = 'series-x',
     [string]$Resolution,
     [ValidateRange(20, 240)] [int]$FrameRate = 60
@@ -31,6 +35,14 @@ param(
 $ErrorActionPreference = 'Stop'
 $here = $PSScriptRoot
 $exe = Join-Path $here 'vodka.exe'
+$portable = @{}
+if ($Handheld) {
+    . (Join-Path $here 'scripts\handheld.ps1')
+    $portable = Get-HandheldOptions $Handheld
+    if (-not $PSBoundParameters.ContainsKey('Console')) { $Console = 'series-s' }
+    if (-not $PSBoundParameters.ContainsKey('Resolution')) { $Resolution = '1280x720' }
+    if (-not $PSBoundParameters.ContainsKey('FrameRate')) { $FrameRate = [int]$Handheld }
+}
 if (-not (Test-Path -LiteralPath $exe)) { throw "vodka.exe is not beside this script ($here)." }
 
 $note = Join-Path $here 'play.txt'
@@ -47,22 +59,17 @@ if (Test-Path -LiteralPath $Game -PathType Container) {
 if (-not (Test-Path -LiteralPath $Game -PathType Leaf)) { throw "No game at '$Game'. Give the folder that holds MicrosoftGame.config and the executable it names." }
 Set-Content -LiteralPath $note -Value $Game -Encoding utf8
 
-# Always pull the latest replacement shaders from OG VODKA (skuza-oss/vodka), falling back
-# to existing local shaders if offline.
-try {
-    & (Join-Path $here 'scripts\get-runtimes.ps1') -Destination $here -Components Shaders
-} catch {
-    $shaderDir = Join-Path $here 'shader-replace'
-    if (Test-Path -LiteralPath $shaderDir -PathType Container -and (Get-ChildItem -LiteralPath $shaderDir -Filter '*.dxil' -File -ErrorAction SilentlyContinue | Select-Object -First 1)) {
-        Write-Warning "Could not check latest OG VODKA shaders ($($_.Exception.Message)); continuing with local shader-replace/."
-    } else {
-        throw
-    }
-}
+# A single .dxil is not a usable pack. Only missing or damaged files need a download.
+& (Join-Path $here 'scripts\get-runtimes.ps1') -Destination $here -Components Shaders
 
 $need = @()
 if (-not (Test-Path -LiteralPath (Join-Path $here 'D3D12\D3D12Core.dll'))) { $need += 'D3D12' }
-if (-not (Test-Path -LiteralPath (Join-Path $here 'fsr\amd_fidelityfx_loader_dx12.dll'))) { $need += 'FSR' }
+foreach ($dll in 'loader', 'upscaler', 'framegeneration') {
+    if (-not (Test-Path -LiteralPath (Join-Path $here "fsr\amd_fidelityfx_${dll}_dx12.dll") -PathType Leaf)) {
+        $need += 'FSR'
+        break
+    }
+}
 if ($need) {
     Write-Host "Downloading $($need -join ', ') from their publishers..."
     & (Join-Path $here 'scripts\get-runtimes.ps1') -Destination $here -Components $need
@@ -85,12 +92,14 @@ $cacheDir = if ($paths -and $paths.cacheDir) { $paths.cacheDir } else { Join-Pat
 
 # Set for this run only: a window that runs the script again starts clean.
 $names = 'LARP_FSR_PATH', 'LARP_RESOLUTION', 'LARP_FRAME_RATE', 'LARP_DATA_DIR', 'LARP_CACHE_DIR'
+$names += @($portable.Keys)
 $saved = @{}
 foreach ($k in $names) { $saved[$k] = [Environment]::GetEnvironmentVariable($k, 'Process') }
 try {
+    foreach ($k in $portable.Keys) { [Environment]::SetEnvironmentVariable($k, $portable[$k], 'Process') }
     if (-not $env:LARP_FSR_PATH) { $env:LARP_FSR_PATH = Join-Path $here 'fsr' }
     if ($Resolution) { $env:LARP_RESOLUTION = $Resolution }
-    if ($PSBoundParameters.ContainsKey('FrameRate') -or -not $env:LARP_FRAME_RATE) { $env:LARP_FRAME_RATE = "$FrameRate" }
+    if ($Handheld -or $PSBoundParameters.ContainsKey('FrameRate') -or -not $env:LARP_FRAME_RATE) { $env:LARP_FRAME_RATE = "$FrameRate" }
     if (-not $env:LARP_DATA_DIR) { $env:LARP_DATA_DIR = $dataDir }
     if (-not $env:LARP_CACHE_DIR) { $env:LARP_CACHE_DIR = $cacheDir }
     New-Item -ItemType Directory -Force -Path $env:LARP_DATA_DIR, $env:LARP_CACHE_DIR | Out-Null

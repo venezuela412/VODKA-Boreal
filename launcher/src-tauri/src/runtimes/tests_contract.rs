@@ -6,7 +6,7 @@ use serde_json::{json, to_value};
 fn windows_catalog_is_ordered_and_lookup_accepts_only_exact_package_ids() {
     let expected = [
         ("nr", "nr", "release", ""),
-        ("shaders", "shader-replace", "dynamic", ""),
+        ("shaders", "shader-replace", "shaders", ""),
         ("agility", "D3D12", "archive", "D3D12Core.dll LICENSE.txt"),
         ("sdl", "", "archive", "SDL3.dll sdl3-license.txt"),
         ("dlss", "dlss", "files", "nvngx_dlss.dll"),
@@ -58,12 +58,12 @@ fn windows_catalog_is_ordered_and_lookup_accepts_only_exact_package_ids() {
             assert!(matches!(lookup(id).unwrap().source, Source::RdnaNr));
             continue;
         }
-        if policy == "dynamic" {
-            // Upstream VODKA's newest pack, checked against its synced manifest.
+        if policy == "shaders" {
+            // The compatible pack is checked against its compiled list.
             assert!(!item.missing.is_empty());
             assert!(matches!(
                 lookup(id).unwrap().source,
-                Source::LatestOgVodkaShaders
+                Source::RdnaShaders
             ));
             continue;
         }
@@ -82,7 +82,7 @@ fn windows_catalog_is_ordered_and_lookup_accepts_only_exact_package_ids() {
                 assert!(valid_hash(pin), "{id}");
                 (url, "pinned")
             }
-            Source::LatestOgVodkaShaders | Source::RdnaNr => unreachable!("checked above"),
+            Source::RdnaShaders | Source::RdnaNr => unreachable!("checked above"),
         };
         assert!(url.starts_with("https://"));
         assert_eq!(source, policy, "{id}");

@@ -23,23 +23,26 @@ function maxRank(): number {
 }
 
 export function activeTierId(): string {
-  return state.config.launch.graphicsPreset || state.hardware?.maxPreset || 'low'
+  return state.config.launch.graphicsPreset || state.hardware?.defaultPreset || state.hardware?.maxPreset || 'low'
 }
 
 export function displayToken(value: string): string {
+  const tier = tiers().find(item => item.id === value)
+  if (tier) return tier.label
   return value === 'default' ? 'Default' : value.charAt(0).toUpperCase() + value.slice(1)
 }
 
 function summary(tier: TierSpec): string {
   const console = tier.console === 'series-x' ? 'Series X' : 'Series S'
   const resolution = tier.resolution === 'default' ? '4K' : tier.resolution.replace('x', '×')
-  const upscaler = `FSR ${t(displayToken(tier.upscalerMode))}`
-  const fg = tier.frameGeneration === 'off' ? t('FG Off') : `FSR FG ${tier.frameGeneration.replace('x', '×')}`
+  const upscaler = `FSR${tier.id.startsWith('handheld-') ? ' 3.1' : ''} ${t(displayToken(tier.upscalerMode))}`
+  const fg = tier.frameGeneration === 'off' ? t('FG Off') : `FG ${tier.frameGeneration.replace('x', '×')}`
   const textures = tier.textureDetail === 'default' ? '' : ` · ${t('Textures −2')}`
   return `${console} · ${resolution} · ${upscaler} · ${fg}${textures}`
 }
 
 function requirement(tier: TierSpec): string {
+  if (tier.id.startsWith('handheld-')) return `${t('FPS cap')} · ${tier.frameRate}`
   return tier.minVramGb === 0 && tier.minRamGb === 0
     ? t('Any hardware (fallback)')
     : t('Requires {0} GB VRAM · {1} GB RAM', tier.minVramGb, tier.minRamGb)
@@ -59,7 +62,8 @@ export function renderHardwarePresets(): string {
     gb(hw?.ramBytes) != null ? `${gb(hw?.ramBytes)} GB RAM` : null,
     hw?.amdDriver ? `Adrenalin ${hw.amdDriver}` : null,
   ].filter(Boolean).join(' · ')
-  const pending = presetUi.applying || state.hardwarePending || !state.settingsLoaded
+  const pending = presetUi.applying || state.hardwarePending || !state.settingsLoaded || state.starting ||
+    !!state.process?.active || state.stopping || state.updateInstalling || !!state.editingProfile
   const cards = tiers().map(tier => {
     const unlocked = tier.rank <= max
     const locked = !unlocked && !override

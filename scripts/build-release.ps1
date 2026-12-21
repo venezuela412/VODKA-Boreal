@@ -256,7 +256,7 @@ Assert-BuildId 'vodka-launcher.exe' ([IO.File]::ReadAllBytes($launcherExe)) $bui
 
 # No replacement shader files in the release (twelve are built into the executables,
 # apps/larp/src/guarded.rs): the launcher and play.ps1 download
-# VODKA v0.6.1's own (scripts/shader-pack.sha256 lists them). Only that list is shipped.
+# VODKA v0.8.1's own (scripts/shader-pack.sha256 lists them). Only that list is shipped.
 $shaderFiles = @()
 
 
@@ -271,9 +271,9 @@ $payload = Join-Path $stage $package
 $backup = Join-Path $stage 'previous'
 $makensis = if (-not $SkipInstaller) { Find-Makensis } else { $null }
 
-$rootFiles = @('vodka.exe', 'vodka-znver5.exe', 'vodka-launcher.exe', 'LICENSE', 'README.md', 'README.zh-CN.md', 'CHANGELOG.md', 'play.ps1', 'test-route.ps1')
+$rootFiles = @('vodka.exe', 'vodka-znver5.exe', 'vodka-launcher.exe', 'LICENSE', 'README.md', 'README.zh-CN.md', 'CHANGELOG.md', 'AMD-PORTATIL.md', 'play.ps1', 'test-route.ps1')
 $subfolders = @{
-    'scripts' = '^(get-runtimes\.ps1|shader-pack\.sha256|test-route-example\.txt)$'
+    'scripts' = '^(get-runtimes\.ps1|handheld\.ps1|shader-pack\.sha256|test-route-example\.txt)$'
     'licenses' = '^(D3D12MA-(LICENSE|NOTICES)|VI-Ultrawide-CREDITS)\.txt$'
     'pipelines-list' = '^(created-pipelines\.bin|quad-pipelines\.txt)$'
     # The troubleshooting skill for a player's own AI (.claude/skills/vodka-rdna-fix).
@@ -282,10 +282,12 @@ $subfolders = @{
 $copies = [ordered]@{
     'LICENSE' = 'LICENSE'
     'README.md' = 'README.md'
+    'AMD-PORTATIL.md' = 'AMD-PORTATIL.md'
     'README.zh-CN.md' = 'README.zh-CN.md'
     'play.ps1' = 'scripts\play.ps1'
     'test-route.ps1' = 'scripts\test-route.ps1'
     'CHANGELOG.md' = 'CHANGELOG.md'
+    'scripts/handheld.ps1' = 'scripts\handheld.ps1'
     'scripts/get-runtimes.ps1' = 'scripts\get-runtimes.ps1'
     'scripts/shader-pack.sha256' = 'scripts\shader-pack.sha256'
     'scripts/test-route-example.txt' = 'scripts\test-route-example.txt'

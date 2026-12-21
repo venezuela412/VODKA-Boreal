@@ -123,6 +123,7 @@ export interface TierSpec {
   console: string
   resolution: string
   upscalerMode: string
+  frameRate: string
   frameGeneration: string
   textureDetail: string
 }
@@ -273,6 +274,7 @@ export interface Hardware {
   minAmdDriver?: string
   /** The highest hardware-gated graphics tier this PC unlocks. */
   maxPreset?: string
+  defaultPreset?: string | null
   cpu?: CpuInfo
 }
 

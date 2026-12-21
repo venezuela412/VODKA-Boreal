@@ -51,6 +51,7 @@ pub struct RdnaFacts {
     pub min_amd_driver: String,
     /// The highest graphics tier the card's VRAM and the RAM unlock (`crate::presets`).
     pub max_preset: String,
+    pub default_preset: Option<String>,
     pub cpu: Cpu,
 }
 
@@ -62,6 +63,7 @@ impl Default for RdnaFacts {
             amd_driver: None,
             amd_driver_ok: true,
             min_amd_driver: MIN_AMD_DRIVER_STR.to_owned(),
+            default_preset: None,
             max_preset: presets::Tier::Low.id().to_owned(),
             cpu: Cpu::default(),
         }
@@ -86,6 +88,7 @@ impl RdnaFacts {
             amd_driver,
             amd_driver_ok,
             min_amd_driver: MIN_AMD_DRIVER_STR.to_owned(),
+            default_preset: presets::apu_default(vendor_id, gpu).map(|t| t.id().to_owned()),
             max_preset: presets::max_unlocked_tier(vram_gb, ram_gb).id().to_owned(),
             cpu: cpu(),
         }

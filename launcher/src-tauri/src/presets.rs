@@ -17,17 +17,42 @@ pub const MIN_AMD_DRIVER_STR: &str = "26.11.2";
 /// Hardware-gated graphics quality tiers.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
 pub enum Tier {
-    Low = 0,
-    Medium = 1,
-    High = 2,
-    Ultra = 3,
+    // Portable profiles are always available. Never infer GPU speed from
+    // the UMA reservation or let it lock either of these choices out.
+    Handheld45,
+    Handheld60,
+    Low,
+    Medium,
+    High,
+    Ultra,
 }
 
 impl Tier {
-    pub const ALL: [Tier; 4] = [Tier::Low, Tier::Medium, Tier::High, Tier::Ultra];
+    pub const ALL: [Tier; 6] = [
+        Tier::Handheld45,
+        Tier::Handheld60,
+        Tier::Low,
+        Tier::Medium,
+        Tier::High,
+        Tier::Ultra,
+    ];
+
+    pub const fn handheld(self) -> bool {
+        matches!(self, Tier::Handheld45 | Tier::Handheld60)
+    }
+
+    pub const fn frame_rate(self) -> &'static str {
+        if matches!(self, Tier::Handheld45) {
+            "45"
+        } else {
+            "60"
+        }
+    }
 
     pub const fn id(self) -> &'static str {
         match self {
+            Tier::Handheld45 => "handheld-45",
+            Tier::Handheld60 => "handheld-60",
             Tier::Low => "low",
             Tier::Medium => "medium",
             Tier::High => "high",
@@ -37,6 +62,8 @@ impl Tier {
 
     pub const fn label(self) -> &'static str {
         match self {
+            Tier::Handheld45 => "Handheld 45",
+            Tier::Handheld60 => "Handheld 60",
             Tier::Low => "Low",
             Tier::Medium => "Medium",
             Tier::High => "High",
@@ -45,19 +72,13 @@ impl Tier {
     }
 
     pub fn from_id(id: &str) -> Option<Self> {
-        match id {
-            "low" => Some(Tier::Low),
-            "medium" => Some(Tier::Medium),
-            "high" => Some(Tier::High),
-            "ultra" => Some(Tier::Ultra),
-            _ => None,
-        }
+        Self::ALL.into_iter().find(|tier| tier.id() == id)
     }
 
     /// Safe floor thresholds in GiB (e.g. 16 GB cards report ~15.9 GiB, 32 GB RAM reports ~30.9 GiB).
     pub const fn min_vram_gb(self) -> f64 {
         match self {
-            Tier::Low => 0.0,
+            Tier::Handheld45 | Tier::Handheld60 | Tier::Low => 0.0,
             Tier::Medium => 7.0,
             Tier::High => 11.0,
             Tier::Ultra => 15.0,
@@ -66,7 +87,7 @@ impl Tier {
 
     pub const fn min_ram_gb(self) -> f64 {
         match self {
-            Tier::Low => 0.0,
+            Tier::Handheld45 | Tier::Handheld60 | Tier::Low => 0.0,
             Tier::Medium => 15.0,
             Tier::High => 15.0,
             Tier::Ultra => 30.0,
@@ -76,7 +97,7 @@ impl Tier {
     /// Marketing-rounded requirement numbers shown in the UI.
     pub const fn display_min_vram_gb(self) -> u32 {
         match self {
-            Tier::Low => 0,
+            Tier::Handheld45 | Tier::Handheld60 | Tier::Low => 0,
             Tier::Medium => 8,
             Tier::High => 12,
             Tier::Ultra => 16,
@@ -85,7 +106,7 @@ impl Tier {
 
     pub const fn display_min_ram_gb(self) -> u32 {
         match self {
-            Tier::Low => 0,
+            Tier::Handheld45 | Tier::Handheld60 | Tier::Low => 0,
             Tier::Medium => 16,
             Tier::High => 16,
             Tier::Ultra => 32,
@@ -94,13 +115,14 @@ impl Tier {
 
     pub const fn console(self) -> &'static str {
         match self {
-            Tier::Low | Tier::Medium => "series-s",
+            Tier::Handheld45 | Tier::Handheld60 | Tier::Low | Tier::Medium => "series-s",
             Tier::High | Tier::Ultra => "series-x",
         }
     }
 
     pub const fn resolution(self) -> &'static str {
         match self {
+            Tier::Handheld45 | Tier::Handheld60 => "1280x720",
             Tier::Low | Tier::Medium => "1920x1080",
             Tier::High => "2560x1440",
             Tier::Ultra => DEFAULT,
@@ -109,22 +131,22 @@ impl Tier {
 
     pub const fn upscaler_mode(self) -> &'static str {
         match self {
-            Tier::Low => "performance",
-            Tier::Medium => "balanced",
+            Tier::Handheld60 | Tier::Low => "performance",
+            Tier::Handheld45 | Tier::Medium => "balanced",
             Tier::High | Tier::Ultra => "quality",
         }
     }
 
     pub const fn frame_generation(self) -> &'static str {
         match self {
-            Tier::Low => "off",
+            Tier::Handheld45 | Tier::Handheld60 | Tier::Low => "off",
             Tier::Medium | Tier::High | Tier::Ultra => "2x",
         }
     }
 
     pub const fn texture_detail(self) -> &'static str {
         match self {
-            Tier::Low => "2 levels down",
+            Tier::Handheld45 | Tier::Handheld60 | Tier::Low => "2 levels down",
             Tier::Medium | Tier::High | Tier::Ultra => DEFAULT,
         }
     }
@@ -141,6 +163,7 @@ pub struct TierSpec {
     pub console: &'static str,
     pub resolution: &'static str,
     pub upscaler_mode: &'static str,
+    pub frame_rate: &'static str,
     pub frame_generation: &'static str,
     pub texture_detail: &'static str,
 }
@@ -157,6 +180,7 @@ pub fn tier_specs() -> Vec<TierSpec> {
             console: tier.console(),
             resolution: tier.resolution(),
             upscaler_mode: tier.upscaler_mode(),
+            frame_rate: tier.frame_rate(),
             frame_generation: tier.frame_generation(),
             texture_detail: tier.texture_detail(),
         })
@@ -174,6 +198,27 @@ pub fn max_unlocked_tier(vram_gb: f64, ram_gb: f64) -> Tier {
     } else {
         Tier::Low
     }
+}
+
+/// A large UMA reservation on a Max+ 395 can unlock desktop tiers. Start
+/// conservatively on a fresh install without hiding any unlocked options.
+pub fn apu_default(vendor: Option<u32>, gpu: Option<&str>) -> Option<Tier> {
+    let name = gpu?.to_ascii_lowercase();
+    (vendor == Some(0x1002)
+        && name.contains("radeon")
+        && name
+            .split(|c: char| !c.is_ascii_alphanumeric())
+            .any(|part| part == "8060s"))
+    .then_some(Tier::Handheld45)
+}
+
+pub fn selected_tier(requested: &str, hw: &Hardware, override_enabled: bool) -> Tier {
+    let requested = if requested.is_empty() {
+        hw.rdna.default_preset.as_deref().unwrap_or("")
+    } else {
+        requested
+    };
+    resolve_tier(requested, max_tier(hw), override_enabled)
 }
 
 /// Resolves the effective tier, clamping to `max` whenever `override_enabled` is false.
@@ -198,7 +243,9 @@ pub fn apply_to_launch(tier: Tier, launch: &mut LaunchOptions) {
     launch.async_compute = true;
     launch.allow_tearing = true;
     launch.vsync = false;
-    launch.subrender_workers = 8;
+    // Keep the title's five recording threads on low-power CPUs. Leave
+    // shader worker sizing to the runtime's CPU and available RAM checks.
+    launch.subrender_workers = if tier.handheld() { 5 } else { 8 };
     launch.lazy_pipelines = false;
     launch.ultrawide = false;
     launch.weather_fix = false;
@@ -212,14 +259,17 @@ pub fn apply_to_launch(tier: Tier, launch: &mut LaunchOptions) {
     launch.use_mfg_unlocker = false;
 }
 
-/// Exact `settings.ini` values enforced for `tier` (every other non-launch setting is reset to `default`).
+/// Only graphics settings belong to a hardware tier. Keep stick curves,
+/// button layout, the camera, display calibration and HUD preferences.
 pub fn enforced_settings(tier: Tier) -> Values {
     let mut values = Values::new();
     for def in SETTINGS.iter().filter(|d| !d.at_launch() && !d.ini_only()) {
+        if settings::personal_option(def) {
+            continue;
+        }
         values.insert(def.key.to_owned(), DEFAULT.to_owned());
     }
-    values.insert("first_person".into(), "off".into());
-    values.insert("frame_rate".into(), "60".into());
+    values.insert("frame_rate".into(), tier.frame_rate().into());
     values.insert("upscaler".into(), "fsr".into());
     values.insert("upscaler_mode".into(), tier.upscaler_mode().into());
     values.insert("frame_generation".into(), tier.frame_generation().into());
@@ -228,7 +278,34 @@ pub fn enforced_settings(tier: Tier) -> Values {
     values.insert("anti_lag".into(), "off".into());
     values.insert("reflex".into(), "off".into());
     values.insert("texture_detail".into(), tier.texture_detail().into());
+    if tier.handheld() {
+        let (draw, density) = if tier == Tier::Handheld45 {
+            ("60%", "50%")
+        } else {
+            ("50%", "40%")
+        };
+        values.insert("draw_scale".into(), draw.into());
+        values.insert("crowd_density".into(), density.into());
+        values.insert("traffic_density".into(), density.into());
+        values.insert("fsr_version".into(), "3.1".into());
+        values.insert("neural_rendering".into(), "off".into());
+        values.insert("ray_reconstruction".into(), "off".into());
+    }
     values
+}
+
+/// A Linux launch pin owns its setting without modifying the saved INI.
+pub fn tier_changes(config: &Config, tier: Tier) -> Values {
+    let changes = enforced_settings(tier);
+    #[cfg(target_os = "linux")]
+    let changes = {
+        let mut changes = changes;
+        changes.retain(|key, _| !config.linux.pins.contains_key(key));
+        changes
+    };
+    #[cfg(not(target_os = "linux"))]
+    let _ = config;
+    changes
 }
 
 /// The highest tier `hw` unlocks.
@@ -242,14 +319,14 @@ pub fn enforce(base: &Path, config: &mut Config, hw: &Hardware) {
     if config.launch.graphics_override {
         return;
     }
-    let tier = resolve_tier(&config.launch.graphics_preset, max_tier(hw), false);
+    let tier = selected_tier(&config.launch.graphics_preset, hw, false);
     let before = config.clone();
     apply_to_launch(tier, &mut config.launch);
     if *config != before {
         let _ = config.save(base);
     }
     if let Ok(dir) = config::data_dir(&config.paths.data_dir) {
-        let _ = settings::save(&dir, &enforced_settings(tier));
+        let _ = settings::save(&dir, &tier_changes(config, tier));
     }
 }
 
@@ -263,7 +340,7 @@ pub fn apply(
     override_enabled: bool,
     apply_values: bool,
 ) -> Result<(Config, Values)> {
-    let tier = resolve_tier(preset, max_tier(hw), override_enabled);
+    let tier = selected_tier(preset, hw, override_enabled);
     config.launch.graphics_override = override_enabled;
     config.launch.graphics_preset = tier.id().to_owned();
     let write = !override_enabled || apply_values;
@@ -272,7 +349,7 @@ pub fn apply(
     }
     config.save(base)?;
     let values = match config::data_dir(&config.paths.data_dir) {
-        Ok(dir) if write => settings::save(&dir, &enforced_settings(tier))?,
+        Ok(dir) if write => settings::save(&dir, &tier_changes(&config, tier))?,
         Ok(dir) => settings::load(&dir)?,
         Err(_) => enforced_settings(tier),
     };
@@ -302,6 +379,66 @@ pub fn amd_driver_meets_minimum(raw: &str) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn only_the_radeon_8060s_gets_the_portable_default() {
+        let amd = Some(0x1002);
+        for name in ["AMD Radeon(TM) 8060S Graphics", "Radeon 8060s"] {
+            assert_eq!(apu_default(amd, Some(name)), Some(Tier::Handheld45));
+        }
+        assert_eq!(apu_default(amd, Some("Radeon RX 7900 XTX")), None);
+        assert_eq!(apu_default(amd, Some("Radeon 8060SX")), None);
+        assert_eq!(apu_default(Some(0x10de), Some("Radeon 8060S")), None);
+        assert_eq!(apu_default(amd, None), None);
+    }
+
+    #[test]
+    fn handheld_caps_survive_low_memory_and_round_trip_through_the_title_settings() {
+        for (id, cap, mode, draw, density) in [
+            ("handheld-45", "45", "balanced", "60%", "50%"),
+            ("handheld-60", "60", "performance", "50%", "40%"),
+        ] {
+            let tier = resolve_tier(id, max_unlocked_tier(0.0, 0.0), false);
+            let mut launch = LaunchOptions::default();
+            apply_to_launch(tier, &mut launch);
+            assert_eq!(launch.graphics_preset, id);
+            assert_eq!(launch.resolution, "1280x720");
+            assert_eq!(launch.console, "series-s");
+            assert_eq!(launch.subrender_workers, 5);
+            assert!(!launch.lazy_pipelines && !launch.use_mfg_unlocker);
+            let dir = tempfile::tempdir().unwrap();
+            let personal = Values::from([
+                ("swap_face_buttons".into(), "on".into()),
+                ("first_person".into(), "on".into()),
+                ("panel_scale".into(), "75%".into()),
+            ]);
+            settings::save(dir.path(), &personal).unwrap();
+            let actual = settings::save(dir.path(), &enforced_settings(tier)).unwrap();
+            for (key, value) in personal {
+                assert_eq!(actual[&key], value);
+            }
+            for (key, value) in [
+                ("frame_rate", cap),
+                ("upscaler", "fsr"),
+                ("upscaler_mode", mode),
+                ("fsr_version", "3.1"),
+                ("frame_generation", "off"),
+                ("draw_scale", draw),
+                ("crowd_density", density),
+                ("traffic_density", density),
+                ("texture_detail", "2 levels down"),
+                ("neural_rendering", "off"),
+            ] {
+                assert_eq!(actual[key], value, "{id} {key}");
+            }
+            apply_to_launch(Tier::Medium, &mut launch);
+            assert_eq!(launch.subrender_workers, 8);
+            let restored = settings::save(dir.path(), &enforced_settings(Tier::Medium)).unwrap();
+            assert_eq!(restored["frame_generation"], "2x");
+            assert_eq!(restored["frame_rate"], "60");
+            assert!(!restored.contains_key("draw_scale"));
+        }
+    }
 
     #[test]
     fn tier_thresholds_match_real_hardware_reports() {

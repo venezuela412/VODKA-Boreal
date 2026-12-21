@@ -70,21 +70,31 @@ pub(super) fn planned(
     kind: Kind,
     translate: bool,
 ) -> Result<Command> {
-    planned_with_writes(ctx, config, root, kind, translate, true)
+    planned_with_writes(
+        ctx,
+        config,
+        root,
+        kind,
+        translate,
+        true,
+        &crate::hardware::detect(),
+    )
 }
 
-fn planned_with_writes(
+pub(super) fn planned_with_writes(
     ctx: &LaunchContext,
     config: &Config,
     root: &Path,
     kind: Kind,
     translate: bool,
     write: bool,
+    hardware: &crate::hardware::Hardware,
 ) -> Result<Command> {
     let warp = ctx.warp();
     let display = crate::platform::primary_display();
     let create = |write| -> Result<Command> {
-        let mut child = build(ctx, config, root, kind, warp.as_deref(), write, display)?;
+        let adapter = LaunchAdapter::new(hardware, warp.as_deref(), display);
+        let mut child = build_for_adapter(ctx, config, root, kind, write, adapter)?;
         append_action_args(&mut child, config, kind, translate);
         Ok(child)
     };
@@ -116,7 +126,15 @@ pub(super) fn playtest_command(mut config: Config, kind: Kind, vendor: u32) -> R
     let ctx = LaunchContext::new(&mut config, kind)?;
     let root = runtime_dir(&config.paths.larp_exe)?;
     configure_for_vendor(&mut config, kind, Some(vendor))?;
-    planned_with_writes(&ctx, &config, &root, kind, false, false)
+    planned_with_writes(
+        &ctx,
+        &config,
+        &root,
+        kind,
+        false,
+        false,
+        &crate::hardware::detect(),
+    )
 }
 
 // Read the saved configuration without settings writes or UI startup.

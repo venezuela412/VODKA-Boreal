@@ -35,6 +35,11 @@ fn main() {
     if std::env::var("CARGO_CFG_TARGET_ENV").as_deref() == Ok("msvc") {
         println!("cargo:rustc-link-arg-bins=/EXPORT:D3D12SDKVersion,DATA");
         println!("cargo:rustc-link-arg-bins=/EXPORT:D3D12SDKPath,DATA");
+    } else if std::env::var("CARGO_CFG_TARGET_OS").as_deref() == Ok("windows") {
+        // The GNU linker accepts a module definition file for data exports.
+        let exports = PathBuf::from(std::env::var_os("OUT_DIR").unwrap()).join("agility.def");
+        std::fs::write(&exports, "EXPORTS\nD3D12SDKVersion DATA\nD3D12SDKPath DATA\n").unwrap();
+        println!("cargo:rustc-link-arg-bins={}", exports.display());
     }
     replacements();
     guarded();
