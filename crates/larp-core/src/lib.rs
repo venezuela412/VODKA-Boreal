@@ -6,6 +6,7 @@
 //! * [`logging`]: one tracing setup for all binaries.
 //! * [`cpu`]: the host CPU, its compute, and worker counts sized to it.
 
+pub mod capture;
 pub mod config;
 pub mod cpu;
 pub mod logging;

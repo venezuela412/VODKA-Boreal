@@ -283,7 +283,12 @@ fn main() -> Result<()> {
                 mods::start_ultrawide(exe.parent());
                 mods::load_mods();
             }
-            run::run(&exe, unimplemented, strict, execute, console, stream_budget, card_budget, &title_args)
+            if execute {
+                larp_gpu::session_trace::start();
+            }
+            let result = run::run(&exe, unimplemented, strict, execute, console, stream_budget, card_budget, &title_args);
+            larp_gpu::session_trace::finish();
+            result
         }
         Command::Config => show_config(),
         Command::Nvprofile => std::process::exit(larp_hle::nvprofile::command()),

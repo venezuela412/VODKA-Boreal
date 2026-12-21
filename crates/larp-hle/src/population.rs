@@ -203,6 +203,7 @@ pub(crate) fn on_present() {
             let blocked = larp_gpu::asset_stall();
             if let Some(percent) = load.sample(elapsed, fps, blocked, saturated) {
                 STATE.adapt(percent);
+                larp_gpu::session_trace::population(percent, STATE.is_crowd_hooked(), STATE.is_traffic_hooked());
                 tracing::info!(
                     fps,
                     percent,
@@ -231,6 +232,7 @@ pub fn set_hook_targets(
 /// placed cleanly for this executable build. Incomplete groups stay locked at `1.0`.
 pub fn mark_hooked(crowd: bool, traffic: bool) {
     STATE.mark_hooked(crowd, traffic);
+    larp_gpu::session_trace::population(100, crowd, traffic);
 }
 
 /// Sets the live ambient pedestrian & scenario crowd density multiplier (`0.0..=1.5`, `None` -> `1.0`).

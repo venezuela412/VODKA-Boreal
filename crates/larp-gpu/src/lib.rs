@@ -95,6 +95,7 @@ pub mod dxgi;
 pub mod fence;
 pub mod frame;
 pub mod frametimes;
+pub mod session_trace;
 pub mod hdr;
 mod finals;
 pub mod cardzones;
