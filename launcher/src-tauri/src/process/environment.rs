@@ -431,7 +431,7 @@ pub(super) fn build_for_adapter(
     // Play is planned before the INI is committed. Resolve swap chains
     // against the same tier that will be written, even on a first launch.
     let locked_tier = crate::presets::Tier::from_id(&launch.graphics_preset)
-        .filter(|_| play && !launch.graphics_override);
+        .filter(|_| !launch.graphics_override);
     let saved_settings = if let Some(tier) = locked_tier {
         crate::presets::tier_changes(config, tier)
     } else if paths.data_dir.is_absolute() {
@@ -439,6 +439,13 @@ pub(super) fn build_for_adapter(
     } else {
         Values::new()
     };
+    // A native profile owns the title's 1/1 rendering path. Match preparation
+    // and Play even before a newly selected profile reaches settings.ini.
+    if locked_tier.is_some_and(|t| t.native())
+        && saved_settings.get("upscaler").is_some_and(|v| v == "off")
+    {
+        child.env("LARP_UPSCALER", "off");
+    }
     let fixed_off = locked_tier.is_some_and(|tier| tier.frame_generation() == "off")
         && ctx.inherited("LARP_FRAME_GENERATION").is_none()
         && ctx.inherited("LARP_XESS_FG").is_none()

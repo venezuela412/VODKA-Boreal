@@ -35,14 +35,14 @@ export function displayToken(value: string): string {
 function summary(tier: TierSpec): string {
   const console = tier.console === 'series-x' ? 'Series X' : 'Series S'
   const resolution = tier.resolution === 'default' ? '4K' : tier.resolution.replace('x', '×')
-  const upscaler = `FSR${tier.id.startsWith('handheld-') ? ' 3.1' : ''} ${t(displayToken(tier.upscalerMode))}`
+  const upscaler = tier.native ? 'TAA 1:1' : `FSR${tier.id.startsWith('handheld-') ? ' 3.1' : ''} ${t(displayToken(tier.upscalerMode))}`
   const fg = tier.frameGeneration === 'off' ? t('FG Off') : `FG ${tier.frameGeneration.replace('x', '×')}`
   const textures = tier.textureDetail === 'default' ? '' : ` · ${t('Textures −2')}`
   return `${console} · ${resolution} · ${upscaler} · ${fg}${textures}`
 }
 
 function requirement(tier: TierSpec): string {
-  if (tier.id.startsWith('handheld-')) return `${t('FPS cap')} · ${tier.frameRate}`
+  if (tier.native || tier.id.startsWith('handheld-')) return `${t('FPS cap')} · ${tier.frameRate}`
   return tier.minVramGb === 0 && tier.minRamGb === 0
     ? t('Any hardware (fallback)')
     : t('Requires {0} GB VRAM · {1} GB RAM', tier.minVramGb, tier.minRamGb)

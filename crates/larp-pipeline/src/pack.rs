@@ -108,6 +108,50 @@ pub enum Found {
 }
 
 impl Pack {
+    /// Fast read-only startup check. Validate the index header and its first
+    /// record, then sample the most recent live payload. Never acquire the
+    /// writer lock or truncate a file. Full recovery stays with open/get.
+    pub fn warm_sample(dir: &Path, name: &str) -> io::Result<bool> {
+        let index = File::open(dir.join(format!("{name}.index")))?;
+        let size = index.metadata()?.len();
+        let head = INDEX_MAGIC.len() as u64;
+        let stride = INDEX_RECORD as u64;
+        if size < head + stride || !(size - head).is_multiple_of(stride) {
+            return Ok(false);
+        }
+        let mut sample = [0; INDEX_MAGIC.len() + INDEX_RECORD];
+        read_at(&index, &mut sample, 0)?;
+        if parse_index(&sample).1 != sample.len() {
+            return Ok(false);
+        }
+        // Bound both I/O and allocations even with a malformed pack. A long
+        // run of removals is inconclusive, so leave preparation enabled.
+        let mut removed = Vec::new();
+        for n in 1..=((size - head) / stride).min(32) {
+            read_at(&index, &mut sample[INDEX_MAGIC.len()..], size - n * stride)?;
+            let Some(r) = parse_index(&sample).0.pop() else { return Ok(false) };
+            if r.flags & REMOVED != 0 {
+                removed.push(r.key);
+                continue;
+            }
+            if removed.contains(&r.key) {
+                continue;
+            }
+            if r.len == 0 || r.len > 16 * 1024 * 1024 {
+                return Ok(false);
+            }
+            let data = File::open(dir.join(format!("{name}.data")))?;
+            let bytes = DATA_HEADER + r.len as usize;
+            if data.metadata()?.len().saturating_sub(r.offset) < bytes as u64 {
+                return Ok(false);
+            }
+            let mut record = vec![0; bytes];
+            read_at(&data, &mut record, r.offset)?;
+            return Ok(record_matches(&record, &r.key));
+        }
+        Ok(false)
+    }
+
     /// Opens (creating) the pack `name` in `dir`: read-write if this process
     /// takes its lock, read-only if another one holds it.
     pub fn open(dir: &Path, name: &str) -> io::Result<Pack> {
@@ -535,6 +579,47 @@ mod tests {
         k[0] = n;
         k[31] = n.wrapping_mul(7);
         k
+    }
+
+    #[test]
+    fn startup_probe_does_not_repair_or_accept_torn_records() {
+        let d = Dir::new("probe");
+        let probe = || Pack::warm_sample(&d.0, "t").unwrap();
+        {
+            let p = Pack::open(&d.0, "t").unwrap();
+            assert!(!probe());
+            p.put(&key(1), b"one").unwrap();
+            p.flush().unwrap();
+            assert!(probe());
+            p.remove(&key(1)).unwrap();
+            p.flush().unwrap();
+            assert!(!probe());
+            for n in [2, 3] {
+                p.put(&key(n), b"shader").unwrap();
+            }
+            p.remove(&key(3)).unwrap();
+            p.flush().unwrap();
+        }
+        assert!(probe());
+        let index = d.0.join("t.index");
+        let valid = std::fs::read(&index).unwrap();
+        for pos in [0, INDEX_MAGIC.len(), valid.len() - 1] {
+            let mut bytes = valid.clone();
+            bytes[pos] ^= 1;
+            std::fs::write(&index, &bytes).unwrap();
+            assert!(!probe());
+            assert_eq!(std::fs::read(&index).unwrap(), bytes);
+        }
+        std::fs::write(&index, &valid[..valid.len() - 1]).unwrap();
+        assert!(!probe());
+        std::fs::write(&index, &valid).unwrap();
+        let data = d.0.join("t.data");
+        let mut payloads = std::fs::read(&data).unwrap();
+        payloads[2 * DATA_HEADER + 3] ^= 1;
+        std::fs::write(&data, &payloads).unwrap();
+        assert!(!probe());
+        std::fs::write(&data, &payloads[..DATA_HEADER]).unwrap();
+        assert!(!probe());
     }
 
     #[test]

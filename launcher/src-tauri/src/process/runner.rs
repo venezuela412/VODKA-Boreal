@@ -94,13 +94,26 @@ pub(super) fn take_safe_start(marker: &Path) -> bool {
     true
 }
 
-/// DXGI_ERROR_DEVICE_REMOVED (0x887A0005), DEVICE_HUNG (0x887A0006) and
-/// DRIVER_INTERNAL_ERROR (0x887A0020): the exits a safe start answers.
+/// DXGI_ERROR_DEVICE_REMOVED (0x887A0005), DEVICE_HUNG (0x887A0006),
+/// DEVICE_RESET (0x887A0007) and DRIVER_INTERNAL_ERROR (0x887A0020).
 pub(super) fn device_lost(code: Option<i32>) -> bool {
     matches!(
         code.map(|raw| raw as u32),
-        Some(0x887A_0005 | 0x887A_0006 | 0x887A_0020)
+        Some(0x887A_0005..=0x887A_0007 | 0x887A_0020)
     )
+}
+
+#[test]
+fn gpu_reset_codes_request_one_safe_launch() {
+    for code in [0x887A_0005_u32, 0x887A_0006, 0x887A_0007, 0x887A_0020] {
+        assert!(device_lost(Some(code as i32)));
+    }
+    assert!(!device_lost(None) && !device_lost(Some(0)) && !device_lost(Some(1)));
+    let dir = tempfile::tempdir().unwrap();
+    let marker = dir.path().join("safe-next-start");
+    fs::write(&marker, b"gpu device reset").unwrap();
+    assert!(take_safe_start(&marker));
+    assert!(!take_safe_start(&marker));
 }
 
 /// One start with frame generation and Anti-Lag off, by their variables
@@ -147,17 +160,7 @@ pub(super) fn first_start_prepare(root: &Path, cache_dir: &Path) -> bool {
 }
 
 fn has_shader_cache(dir: &Path) -> bool {
-    // The cache-v06 index starts with a 16-byte header. An empty pack may
-    // have this header even if translation stopped before the first record.
-    if dir
-        .join("shaders.index")
-        .metadata()
-        .is_ok_and(|m| m.is_file() && m.len() > 16)
-        && dir
-            .join("shaders.data")
-            .metadata()
-            .is_ok_and(|m| m.is_file() && m.len() > 0)
-    {
+    if larp_pipeline::Pack::warm_sample(dir, "shaders").unwrap_or(false) {
         return true;
     }
     // Older builds and the fallback writer store loose <2 hex>/<62 hex> entries.
@@ -195,6 +198,12 @@ fn preparation_checks_cache_contents_after_command_planning() {
     fs::write(shaders.join("shaders.data"), b"warm").unwrap();
     assert!(first_start_prepare(root, &cache));
     fs::write(shaders.join("shaders.index"), [0; 72]).unwrap();
+    assert!(first_start_prepare(root, &cache));
+    {
+        let pack = larp_pipeline::Pack::open(&shaders, "shaders").unwrap();
+        pack.put(&[1; 32], b"warm").unwrap();
+        pack.flush().unwrap();
+    }
     assert!(!first_start_prepare(root, &cache));
     fs::create_dir(root.join("pipelines-list")).unwrap();
     fs::write(root.join("pipelines-list/created-pipelines.bin"), b"new").unwrap();
@@ -378,12 +387,13 @@ impl Runner {
         }
         let nvidia = configure_for_vendor(&mut config, kind, vendor)?;
         // The hardware-gated graphics tier holds unless Override is on.
-        let tier = (kind == Kind::Play && !config.launch.graphics_override).then(|| {
-            let tier =
-                crate::presets::selected_tier(&config.launch.graphics_preset, &hardware, false);
-            crate::presets::apply_to_launch(tier, &mut config.launch);
-            tier
-        });
+        let tier = (matches!(kind, Kind::Play | Kind::Shaders) && !config.launch.graphics_override)
+            .then(|| {
+                let tier =
+                    crate::presets::selected_tier(&config.launch.graphics_preset, &hardware, false);
+                crate::presets::apply_to_launch(tier, &mut config.launch);
+                tier
+            });
         self.check_cancelled()?;
         let mut first = planned_with_writes(&ctx, &config, &root, kind, false, true, &hardware)?;
         self.check_cancelled()?;

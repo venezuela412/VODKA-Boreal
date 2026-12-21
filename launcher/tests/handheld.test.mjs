@@ -42,11 +42,34 @@ test('a low-memory Radeon can select either portable cap without unlocking deskt
 })
 
 test('a large UMA reservation does not pick a desktop tier on an 8060S or override a saved cap', () => {
-  state.hardware = { gpu: 'AMD Radeon 8060S', vendorId: 0x1002, maxPreset: 'high', defaultPreset: 'handheld-45' }
+  state.hardware = { gpu: 'AMD Radeon 8060S', vendorId: 0x1002, maxPreset: 'high', defaultPreset: 'native-1080p-45' }
   state.config = { launch: { graphicsPreset: '' } }
-  assert.equal(activeTierId(), 'handheld-45')
+  assert.equal(activeTierId(), 'native-1080p-45')
   state.config.launch.graphicsPreset = 'handheld-60'
   assert.equal(activeTierId(), 'handheld-60')
   state.config.launch.graphicsPreset = 'high'
   assert.equal(activeTierId(), 'high')
+})
+
+test('native cards describe the title ratio and stay available at every memory size', async () => {
+  await setLanguage('es', null)
+  state.process = null
+  state.hardwarePending = false
+  state.settingsLoaded = true
+  state.hardware = { gpu: 'AMD Radeon 8060S', vendorId: 0x1002, maxPreset: 'low' }
+  state.config = { launch: { graphicsPreset: 'native-1200p-45', graphicsOverride: false } }
+  const presets = [1080, 1200].flatMap(h => [45, 60].map(fps => ({
+    id: `native-${h}p-${fps}`, label: `${h}p · ${fps} FPS`, native: true,
+    console: 'series-x', resolution: `1920x${h}`, frameRate: String(fps),
+    frameGeneration: 'off', textureDetail: '2 levels down', rank: 0,
+  })))
+  state.boot = { presets }
+  const html = renderHardwarePresets()
+  for (const tier of presets) {
+    assert.ok(html.includes(tier.label))
+    assert.ok(html.includes(`data-tier="${tier.id}" aria-pressed="${tier.id === activeTierId()}"`))
+    assert.ok(html.includes(`Series X · ${tier.resolution.replace('x', '×')} · TAA 1:1`))
+  }
+  assert.doesNotMatch(html, /disabled|FSR/)
+  assert.match(html, /Sin generación de fotogramas/)
 })

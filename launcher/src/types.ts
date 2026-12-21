@@ -122,6 +122,7 @@ export interface TierSpec {
   minRamGb: number
   console: string
   resolution: string
+  native: boolean
   upscalerMode: string
   frameRate: string
   frameGeneration: string

@@ -369,9 +369,11 @@ fn auto_ultrawide_output_is_the_display_size() {
         }
     }
     for (display, s, x) in [
-        ((3840, 1600), "2560x1440", "3440x1440"),
+        // These modes are now explicitly supported by the resolution table.
+        ((1920, 1200), "1920x1200", "1920x1200"),
+        ((3840, 1600), "2560x1440", "3840x1600"),
         ((5120, 2160), "2560x1440", "3840x2160"),
-        ((2560, 1080), "1920x1080", "1920x1080"),
+        ((2560, 1080), "2560x1080", "2560x1080"),
     ] {
         assert_eq!(auto_output("series-s", false, Some(display)), s);
         assert_eq!(auto_output("series-x", false, Some(display)), x);
