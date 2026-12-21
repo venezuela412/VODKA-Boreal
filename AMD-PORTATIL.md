@@ -4,22 +4,22 @@ Guía para Windows x64, Ryzen AI Max+ 395 y Radeon 8060S. Compilación experimen
 
 ## Primer arranque
 
-1. Ejecuta `VODKA-Boreal-Setup.exe` o extrae el ZIP portátil completo en una carpeta nueva y escribible. Conserva la versión anterior y haz copia de los datos y ajustes antes de cambiar de versión. Las dos instalaciones pueden compartir la configuración en `%APPDATA%\app.vglalala.vodka-rdna` o usar la carpeta de datos del juego. En una instalación existente, comprueba las rutas en el launcher.
-2. Abre **VODKA Boreal** desde Inicio o ejecuta `vodka-launcher.exe` en la carpeta extraída. Si pregunta qué núcleo utilizar, elige el `vodka.exe` incluido en esta misma carpeta. Elige la carpeta de tu copia del juego que contiene `MicrosoftGame.config`. Necesitarás acceso a Internet para los componentes que falten en la primera instalación. El paquete no contiene el juego. La interfaz requiere el [entorno de ejecución Microsoft Edge WebView2](https://developer.microsoft.com/microsoft-edge/webview2/). En el paquete compilado con LLVM MinGW, mantén la carpeta `webview2` que contiene el cargador del SDK de Microsoft junto a los ejecutables.
-3. En **Ajustes → Gráficos → Perfil gráfico** selecciona **1080p · 45 FPS**. En la tarjeta deben aparecer **Series X**, **1920×1080** y **TAA 1:1**. Es el perfil inicial si se detecta una Radeon 8060S y no había una selección guardada. Si vienes de otra versión, vuelve al modo automático y elige el perfil explícitamente. Comprueba que no tengas variables personalizadas que fuercen otro escalador o la generación de fotogramas.
-4. Deja que termine la preparación de shaders. Evita juzgar el rendimiento durante la compilación inicial. Si aún no hay lista de pipelines, juega una vez, cierra normalmente y vuelve a preparar los shaders. Conserva la caché entre pasadas con el mismo controlador.
+1. Si sigues en la cola de la versión anterior, cancela la preparación y cierra el launcher anterior. Conserva la caché. Haz una copia de partidas y ajustes. Las instalaciones pueden compartir datos en `%APPDATA%\app.vglalala.vodka-rdna`.
+2. Extrae el ZIP completo en una carpeta nueva con permiso de escritura. Abre `vodka-launcher.exe` y conserva `vodka.exe` y `webview2` a su lado. Necesitas [WebView2](https://developer.microsoft.com/microsoft-edge/webview2/) e Internet para los componentes que falten.
+3. Pulsa **Elegir carpeta** y selecciona la que contiene `MicrosoftGame.config`. Si muestra una ruta anterior, confírmala o cámbiala.
+4. Toca **Recomendado → Jugar**. La Radeon 8060S usa 1080p en 16:9 o 1200p en 16:10 si la pantalla lo admite. El límite inicial es 45 FPS. Comprueba que ninguna variable personalizada fuerce otro escalador o la generación de fotogramas.
 5. Regula la potencia con la utilidad de la Apex. Empieza por 40 W. Prueba después 55–65 W con alimentación y refrigeración adecuadas. Este launcher no cambia el TDP, el voltaje, las frecuencias, la BIOS, la reserva UMA ni los límites térmicos. Comprueba que la potencia elegida se mantiene durante la partida.
 
 El launcher gráfico conserva el requisito del proyecto de AMD Adrenalin 26.11.2 o posterior. Si Windows no comunica una versión reconocible, la interfaz puede bloquear el inicio. Comprueba el controlador compatible con tu equipo en el fabricante. El núcleo requiere Direct3D 12, Shader Model 6.6, mesh shaders y trazado de rayos por hardware. El proyecto de origen recomienda al menos 8 GB de memoria gráfica. En una APU, CPU y GPU comparten memoria y ancho de banda. No sumes la reserva UMA a la RAM física ni fijes presupuestos de VRAM sin observar el uso real.
 
 ## Qué perfil elegir
 
-| Perfil | Salida solicitada | Tiempo por fotograma | Distancia de dibujado | Peatones y tráfico |
+| Perfil | Salida solicitada | Tiempo por fotograma | Distancia de dibujado | Peatones y tráfico iniciales |
 |---|---|---|---|---|
-| **1080p · 45 FPS** | 1920 × 1080 | 22,22 ms | 60 % | 50 % |
-| 1080p · 60 FPS | 1920 × 1080 | 16,67 ms | 50 % | 40 % |
-| **1200p · 45 FPS** | 1920 × 1200 | 22,22 ms | 60 % | 50 % |
-| 1200p · 60 FPS | 1920 × 1200 | 16,67 ms | 50 % | 40 % |
+| **1080p · 45 FPS** | 1920 × 1080 | 22,22 ms | 50 % | 40 % |
+| 1080p · 60 FPS | 1920 × 1080 | 16,67 ms | 40 % | 25 % |
+| **1200p · 45 FPS** | 1920 × 1200 | 22,22 ms | 50 % | 40 % |
+| 1200p · 60 FPS | 1920 × 1200 | 16,67 ms | 40 % | 25 % |
 
 Elige la resolución que Windows recomienda para tu pantalla. 1080p corresponde a 16:9 y 1200p a 16:10. Los cuatro perfiles piden un píxel interno por píxel de salida. Si el panel tiene otras dimensiones, el sistema puede volver a escalar la imagen para mostrarla. 1200p procesa un 11,1 % más de píxeles que 1080p. No se puede deducir la diferencia de FPS solo con ese porcentaje.
 
@@ -29,9 +29,21 @@ La ruta de FSR en Series S limita las peticiones de escala nativa a dos tercios 
 
 **Atención a 1200p.** El juego enumera 1080p entre sus modos originales. Para 1200p, el núcleo activa automáticamente el soporte 16:10 integrado de VI-Ultrawide. Deja apagado el interruptor de resolución automática ultrapanorámica. Si el ajuste de tamaño falla, el núcleo puede volver a 1920 × 1080. Busca `output 1920x1200 is not one of the title's sizes` en la salida o en el registro. Si aparece esa advertencia, usa 1080p y guarda el registro para revisar el motivo.
 
-Los perfiles **Portátil 45** y **Portátil 60** también arrancan con Series X por defecto y usan 1280 × 720 con FSR 3.1. Una instalación con un perfil guardado conserva la elección. Desactiva temporalmente la interpolación del controlador, otros limitadores y las superposiciones de terceros cuando hagas las mediciones.
+Los perfiles **Portátil 45** y **Portátil 60** también arrancan con Series X por defecto y usan 1280 × 720 con FSR 3.1. Boreal conserva tus selecciones manuales desde pre.2. Pulsa **Recomendado** para volver al modo automático. Desactiva temporalmente la interpolación del controlador, otros limitadores y las superposiciones de terceros cuando hagas las mediciones.
 
-### PowerShell
+## Tirones en el mundo abierto
+
+El contador de pipelines mide trabajo de compilación. Puede terminar y aun así haber caídas en cruces, persecuciones o escenas con mucha gente. La preparación rápida traduce shaders si falta una caché utilizable. Al entrar en el juego se priorizan los pipelines de cómputo y los gráficos usados antes. Otros pueden compilarse al aparecer por primera vez. Si cambias de versión o controlador, puede reconstruirse el índice de la caché. Si el registro muestra `pipelines: selective startup for lazy compilation`, se activó la ruta selectiva.
+
+Durante la partida, el perfil portátil limita la compilación en segundo plano a dos trabajadores como máximo de forma predeterminada. Se mantiene la capacidad adicional para solicitudes en pantalla y para el arranque.
+
+Boreal mide intervalos entre presentaciones durante el juego. En ventanas de dos segundos, si al menos un 20 % de los fotogramas supera el presupuesto en más de un 10 % y el intervalo medio lo supera en más de un 6 %, reduce la densidad ambiental un paso. Los niveles son 100 %, 80 %, 65 % y 50 % del valor de partida. A 45 FPS el ajuste del 40 % puede bajar hasta el 20 %. Para recuperar un paso se necesitan cuatro ventanas consecutivas con un máximo del 5 % de fotogramas tardíos y una media dentro del 2,5 % del tiempo objetivo.
+
+El cambio solo afecta a los grupos de peatones y tráfico que reconoce el núcleo en esa versión del juego. En el registro, `Boreal: ambient population relative to preset` indica un cambio. Si aparece `population hooks incomplete`, ese grupo queda a cargo del juego. El ajuste conserva la resolución y los valores guardados. La cantidad visible de NPC puede tardar en cambiar. El coste de los efectos, las físicas y los personajes de misión puede seguir provocando caídas.
+
+Para comparar, añade `-StaticProfile` a una pasada de `test-route.ps1` y repite la misma ruta sin esa opción. La pasada estática conserva el límite de FPS, la distancia y la densidad inicial. Desactiva la adaptación y devuelve al núcleo su límite habitual de compilación en segundo plano.
+
+## PowerShell
 
 En la carpeta extraída usa tu ruta del juego. `play.ps1` recuerda la ruta en `play.txt`. Con `-Native` el límite predeterminado es 45 FPS. Se rechazan combinaciones contradictorias con `-Handheld`, Series S u otro tamaño.
 
@@ -44,7 +56,7 @@ En la carpeta extraída usa tu ruta del juego. `play.ps1` recuerda la ruta en `p
 
 Cierra el juego antes de cambiar de perfil. Las variables del proceso solo duran esa ejecución. Dos parámetros se guardan en `7952987A\settings.ini` de la carpeta de datos porque el juego solo los lee de ese archivo. Son `scaling_mode` y `taa`. Si se modifica un archivo existente, el script conserva la primera versión en `settings.ini.before-native`. Para revertirlos, cierra el juego y recupera solo esas líneas de la copia. La interfaz escribe el perfil completo. El script de recorridos usa copias temporales de los datos.
 
-En modo nativo el script instala los shaders y Direct3D si faltan. Para una primera instalación usa la interfaz, que comprueba el controlador y prepara automáticamente la caché. Los ejecutables de esta compilación local carecen de firma digital. Boreal se actualiza manualmente desde sus versiones de GitHub. Mantén juntos los dos ejecutables de la misma versión y la carpeta `webview2`.
+En modo nativo el script instala los shaders y Direct3D si faltan. Para una primera instalación usa la interfaz, que comprueba el controlador y prepara automáticamente la caché. Los ejecutables de esta compilación local carecen de firma digital. Para las próximas versiones, activa **Actualizaciones → Instalar al abrir**. Mantén juntos los dos ejecutables de la misma versión y la carpeta `webview2`.
 
 ## Cómo saber si mantiene el ritmo
 
@@ -64,7 +76,7 @@ Graba al menos dos minutos. En `D:\ApexPruebas\ciudad\route.txt`, añade la lín
 
 Para probar 1200p sustituye `-Native 1080p` por `-Native 1200p`. Al cambiar de 45 a 60 también cambia el detalle de la escena. Para aislar la potencia, compara siempre el mismo perfil. Si `scene.ini` fuerza otra resolución u otro límite, quita esa opción del archivo antes de volver a probar.
 
-En `D:\ApexPruebas\results\<fecha-hora>\summary.csv` compara solo **recorrido** de pasadas completas. `AvgFps` es la media. `P99Ms` indica el tiempo que no supera el 99 % de los fotogramas. `Low1Fps` y `Low01Fps` son los recíprocos de P99 y P99,9. `Over45Pct` y `Over60Pct` cuentan qué porcentaje excedió 22 222 y 16 667 microsegundos. Son umbrales estrictos, sensibles a pequeñas desviaciones del limitador. `Over50ms` cuenta pausas de más de 50 ms y `LongestMs` es el peor intervalo. Los registros miden intervalos entre presentaciones, no latencia del panel.
+En `D:\ApexPruebas\results\<fecha-hora>\summary.csv` compara solo **recorrido** de pasadas completas. `AvgFps` es la media. `P99Ms` indica el tiempo que no supera el 99 % de los fotogramas. `Low1Fps` y `Low01Fps` son los recíprocos de P99 y P99,9. `Over45Pct` y `Over60Pct` cuentan qué porcentaje excedió 22 222 y 16 667 microsegundos. Son umbrales estrictos, sensibles a pequeñas desviaciones del limitador. `Over50ms` cuenta pausas de más de 50 ms y `LongestMs` es el peor intervalo. El CSV añade `LatePct` para el porcentaje que supera en más del 10 % el tiempo objetivo, `HitchesPerMin` para las pausas de más de 50 ms por minuto y `AdaptiveTarget` para el límite solicitado al ajuste dinámico. Un 0 indica la prueba estática. Los registros miden intervalos entre presentaciones.
 
 Busca la línea `console        Xbox Series X` en la salida del núcleo. `Console` contiene la opción del launcher y `ReportedConsole` la que escribió el núcleo durante una prueba nativa. Si el CSV muestra `wrong console` o `console unconfirmed`, revisa `stdout.txt` antes de comparar el rendimiento.
 
@@ -75,7 +87,7 @@ Si 60 presenta pausas repetidas o P99 supera con claridad 22,22 ms, usa 45. Si 1
 Para analizar una captura existente sin abrir el juego, pasa su ruta al analizador.
 
 ```powershell
-.\test-route.ps1 -Analyze '.\frametimes.txt' | Format-List
+.\test-route.ps1 -Analyze '.\frametimes.txt' -FrameRate 45 | Format-List
 ```
 
 Para comparar con el temporizador anterior en la misma escena, añade `LARP_FRAME_WAITABLE_TIMER=0` en `ciudad\scene.ini`, repite la medición y retira la línea. Si el temporizador de Windows no está disponible se usa automáticamente la espera anterior.

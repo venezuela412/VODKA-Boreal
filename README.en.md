@@ -1,44 +1,50 @@
-![VODKA Boreal](docs/boreal.svg)
+# VODKA Boreal
 
-[Español — Primer arranque](README.md) · **English** · [v1.0.0-pre.1 (Preview)](https://github.com/venezuela412/VODKA-Boreal/releases/tag/v1.0.0-pre.1)
+[Español](README.md) · **English** · [v1.0.0-pre.2 (Preview)](https://github.com/venezuela412/VODKA-Boreal/releases/tag/v1.0.0-pre.2)
 
-VODKA Boreal is a launcher optimized for Windows handheld PCs with AMD Radeon graphics. It includes Xbox Series X presets for 1080p and 1200p. On the ONEXFLY Apex with Radeon 8060S graphics, a fresh install defaults to **1080p at 45 FPS**.
+Portable launcher for AMD handheld PCs running Windows. Choose your game folder and Boreal selects an Xbox Series X preset based on your GPU and display.
 
-**[Windows x64 installer (.exe)](https://github.com/venezuela412/VODKA-Boreal/releases/download/v1.0.0-pre.1/VODKA-Boreal-Setup.exe)** · [Portable ZIP](https://github.com/venezuela412/VODKA-Boreal/releases/download/v1.0.0-pre.1/VODKA-Boreal-Win64.zip) · [All releases](https://github.com/venezuela412/VODKA-Boreal/releases)
+**[Download the Windows x64 ZIP](https://github.com/venezuela412/VODKA-Boreal/releases/download/v1.0.0-pre.2/VODKA-Boreal-Win64.zip)** · [SHA-256](https://github.com/venezuela412/VODKA-Boreal/releases/download/v1.0.0-pre.2/SHA256SUMS.txt) · [Releases](https://github.com/venezuela412/VODKA-Boreal/releases)
+
+![Boreal home screen with a simulated Radeon 8060S, 1200p and a 45 FPS cap.](https://raw.githubusercontent.com/venezuela412/VODKA-Boreal/v1.0.0-pre.2/docs/boreal-en.png)
 
 ## Quick start
 
-You need your own Xbox Series copy of the game, [WebView2](https://developer.microsoft.com/microsoft-edge/webview2/) and an internet connection to install any missing components.
+1. Extract the entire ZIP into a folder you can write to. Run **`vodka-launcher.exe`**. Keep `vodka.exe` and the `webview2` folder next to it.
+2. Tap **Choose folder** and select the folder containing `MicrosoftGame.config`. If Boreal finds a saved path, tap **Use this folder** or **Change folder**.
+3. Leave **Recommended** selected and tap **Play**. If you kept custom settings from an earlier version, tap **Recommended** once to apply the new preset.
 
-1. Run `VODKA-Boreal-Setup.exe` and open **VODKA Boreal** from the Start menu. For the portable version, extract the entire ZIP and run `vodka-launcher.exe`.
-2. Select the game folder containing `MicrosoftGame.config`. If asked for the core, select `vodka.exe` in the Boreal folder.
-3. Go to **Settings → Graphics → Graphics Quality Preset**. Choose **1080p · 45 FPS** for a 16:9 screen or **1200p · 45 FPS** for a 16:10 screen.
-4. Click the arrow next to **Play** and select **Prepare & play**. Let shader preparation finish. On later launches, click **Play**.
+Tap **EN** to switch from Spanish to English. On the home screen use the D-pad or left stick to move, **A** to select, **B** to go back, **X** to choose a folder and **Y** for settings. Windows handles the folder picker.
 
-To switch the launcher to English, go to **Ajustes → Lanzador → Apariencia → Idioma del lanzador** and select **English**.
+## If shader preparation stalls
 
-## Choosing a preset
+If the previous release is still compiling, cancel preparation, close the old launcher and run the new one. Keep your cache. **Recommended → Play** translates shaders on a cold start and defers some graphics pipeline compilation until the game needs it. You may see stutter when entering a new area.
 
-| Display | Start here | To try 60 FPS |
-|---|---|---|
-| 1920 × 1080 (16:9) | 1080p · 45 FPS | 1080p · 60 FPS |
-| 1920 × 1200 (16:10) | 1200p · 45 FPS | 1200p · 60 FPS |
+If the screen stays black, open **Logs** and save the last few lines, the driver version and the last visible counter. [Report an issue](https://github.com/venezuela412/VODKA-Boreal/issues/new?template=bug_report.yml)
 
-All four presets request native resolution with **TAA 1:1** and turn off frame generation. The 60 FPS presets reduce draw distance, traffic and pedestrian density. If the game cannot apply the 16:10 mode, it may fall back to 1080p.
+## ONEXFLY Apex
 
-**45 and 60 FPS are frame rate caps.** Sustained performance on the Radeon 8060S has yet to be measured. To compare presets, play through the same area at the same power limit. Boreal leaves the device's TDP unchanged.
+| Active display | Recommended for the Radeon 8060S |
+|---|---|
+| 1920 × 1080 | 1080p · TAA 1:1 · 45 FPS |
+| 1920 × 1200 | 1200p · TAA 1:1 · 45 FPS |
 
-To verify the console profile, look for `console        Xbox Series X` in the game log. The [Apex guide](AMD-PORTATIL.md) covers frame time measurements and resolution fallback in Spanish.
+Select **60 FPS** on the home screen to try the higher cap. Both native modes disable frame generation. If the game rejects 16:10, it may fall back to 1080p. GPUs such as the Radeon 780M default to 720p with FSR. **45 and 60 FPS are caps**. Sustained performance on the Apex remains unmeasured. Use the handheld's own utility to control power.
 
-## Requirements and updates
+In busy areas, Boreal reduces ambient pedestrian and traffic density after sustained frame delays, then gradually restores it as frame times settle. This requires a compatible game build and leaves your chosen resolution in place.
 
-- Windows x64, an x86-64-v3 CPU with AVX2 and a GPU that supports Direct3D 12, Shader Model 6.6, mesh shaders and hardware ray tracing.
-- The launcher checks for AMD Adrenalin 26.11.2 or later.
-- This preview is unsigned. Setup installs to `%LOCALAPPDATA%\VODKA Boreal` and adds Start menu and desktop shortcuts.
-- Updates are manual. If you already use RDNA, back up your saves and settings before installing. The two launchers may share the same data.
+## In-app updates
 
-[Tests and known issues (ES)](VALIDACION.md) · [PowerShell (ES)](AMD-PORTATIL.md#powershell) · [Build guide (ES)](COMPILAR.md) · [Changelog](CHANGELOG.md) · [Report a bug](https://github.com/venezuela412/VODKA-Boreal/issues/new?template=bug_report.yml)
+Coming from **pre.1**? Back up your saves and settings, download this ZIP once, extract it into a new folder and run the new launcher.
 
-## Credits and license
+From **pre.2** onward, tap the version in the lower left and turn on **Install on startup** to install future updates automatically. For manual updates, use **Updates → Check for updates → Update and restart**. The last button appears when an update is available.
 
-Boreal is based on [VGLALALA/vodka-rdna](https://github.com/VGLALALA/vodka-rdna/tree/d1d41b3c473be35acbacfb80e9831b65f4d375f6), a fork of [skuza's VODKA](https://github.com/skuza-oss/vodka) built on larp. Boreal is distributed under the [GNU GPL v3 or later](LICENSE). See the [original credits](README-RDNA.md#license-and-credits) and the licenses for third-party components.
+Boreal checks this repository's **Latest** release and verifies the ZIP's SHA-256 checksum. Code changes reach users when a new release is published with its files.
+
+## Requirements
+
+Windows x64, an x86-64-v3 CPU with AVX2, Direct3D 12, Shader Model 6.6, mesh shaders and hardware ray tracing. The launcher checks for AMD Adrenalin 26.11.2 or newer. Bring your own Xbox Series game files, [WebView2](https://developer.microsoft.com/microsoft-edge/webview2/) and an internet connection to fetch missing components. This preview is unsigned.
+
+[Apex guide](AMD-PORTATIL.md) · [Tests and known issues](VALIDACION.md) · [Build guide](COMPILAR.md) · [Changelog](CHANGELOG.md)
+
+Based on [VGLALALA/vodka-rdna](https://github.com/VGLALALA/vodka-rdna/tree/d1d41b3c473be35acbacfb80e9831b65f4d375f6), [skuza's VODKA](https://github.com/skuza-oss/vodka) and larp. [GNU GPL v3 or later](LICENSE) · [Credits](README-RDNA.md#license-and-credits)

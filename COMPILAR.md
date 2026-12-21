@@ -27,19 +27,14 @@ bash ./build-llvm.sh
 
 La receta compila el núcleo y la interfaz, comprueba el cargador de WebView2 del SDK, añade las licencias y genera un ZIP en `dist`. El paquete usa un cargador específico en `webview2/`. El usuario sigue necesitando el entorno de ejecución de WebView2. No se garantiza que los binarios sean idénticos byte a byte entre compilaciones.
 
-## Instalador de Windows
+## Publicar una actualización
 
-En Windows, instala NSIS 3 y omite `-SkipInstaller` al ejecutar `scripts\build-release.ps1`. El instalador y el ZIP se generan en `dist`.
+1. Cambia la versión en `launcher/package.json`, `launcher/src-tauri/Cargo.toml`, `launcher/src-tauri/tauri.conf.json` y `CHANGELOG.md`. Actualiza `Cargo.lock` y compila el núcleo y la interfaz con el mismo identificador.
+2. Genera el ZIP portátil y su SHA-256. Conserva el nombre `VODKA-Boreal-Win64.zip` y el directorio interno `VODKA-Boreal/`. Incluye los dos ejecutables. El actualizador valida que el cargador de WebView2 siga siendo el mismo. Un cambio de cargador requiere extraer el ZIP completo en una carpeta nueva.
+3. Crea una etiqueta de versión superior, por ejemplo `v1.0.0-pre.3`. Adjunta el ZIP, `SHA256SUMS.txt` y las fuentes correspondientes al borrador en GitHub. Comprueba los archivos y publica como **Latest**. Usa **Preview** en el título si es experimental.
+4. Comprueba que `https://api.github.com/repos/venezuela412/VODKA-Boreal/releases/latest` devuelve esa etiqueta y los dos archivos del actualizador. Un commit o una etiqueta sin publicación no activa la actualización.
 
-Para empaquetar el ZIP de la versión preliminar desde Linux necesitas Python 3 y NSIS 3.11 con el destino `amd64-unicode`. Desde la raíz del proyecto, coloca el ZIP original en `dist` y ejecuta lo siguiente.
-
-```bash
-python3 scripts/package-setup.py dist/VODKA-Boreal-Win64.zip \
-  --version 1.0.0-pre.1 \
-  --sha256 6f46070ca44fd0400bc0ded5b626651ce287c8a1d3a8cb4fc8b97fea2cdd21a5
-```
-
-El script comprueba la suma del ZIP, genera `VODKA-Boreal-Setup.exe` y escribe su suma en `VODKA-Boreal-Setup.exe.sha256`. El instalador añade accesos directos y un desinstalador para el usuario actual.
+El usuario de pre.2 puede pulsar **Actualizaciones → Buscar actualizaciones → Actualizar y reiniciar** o activar **Instalar al abrir**. El programa comprueba la suma SHA-256, guarda una copia de las partidas antes de instalar e intenta reiniciarse desde la misma carpeta. El hash detecta descargas dañadas. Esta compilación carece de firma digital.
 
 ## Comprobar los cambios
 

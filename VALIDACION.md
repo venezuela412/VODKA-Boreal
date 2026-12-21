@@ -1,3 +1,26 @@
+# Validación de VODKA Boreal 1.0.0-pre.2
+
+**Sigue pendiente una prueba con el juego en la ONEXFLY Apex.** No se ha reproducido aquí la pantalla negra en 52 010 de 102 452 pipelines, ni se ha medido la estabilidad a 40–65 W. Los límites de 45 y 60 FPS indican la configuración solicitada.
+
+| Prueba | Resultado |
+|---|---|
+| Interfaz web | 348 de 348, comprobación de tipos y compilación de producción |
+| Chromium con respuestas nativas simuladas | Selección y confirmación de carpeta, ajuste automático a 1200p, petición de inicio, cambio de idioma, entrada y salida de ajustes, una única petición de actualización al arrancar |
+| Tacto y mando simulados | Cambio de resolución y límite, cruceta, cancelación y panel de actualizaciones a 1040 × 700 y 820 × 560 |
+| Densidad ambiental | 7 de 7 en el módulo aislado con la plataforma simulada. Se comprobaron los límites, grupos incompatibles, sobrecarga sostenida, recuperación, pausa e intervalos irregulares |
+| PowerShell | Pruebas de perfiles, caché de componentes, conservación de datos y rutas con espacios. Recorridos simulados con perfiles fijos y adaptativos, cierres, capturas incompletas y cambios de resolución |
+
+## Interpretación de los resultados
+
+- La versión anterior podía pedir una preparación completa y volver a procesar la lista de creación al iniciar el juego. La nueva ruta usa preparación rápida y compilación selectiva. Con caché válida conserva el trabajo reutilizable. Al cambiar el núcleo o el controlador puede reconstruirse el índice de pipelines. Las primeras visitas a una zona aún pueden producir pausas.
+- El control de densidad solo actúa al detectar que el juego dibuja el mundo y admite los ajustes de población. Se comprobó con intervalos simulados de 35 ms y una secuencia posterior estable. Una prueba de recuperación con el equipo de compilación ocupado no recuperó densidad. Se midieron 71 de 788 intervalos por encima de 24,44 ms. Superaba el 5 % de retrasos permitido para recuperar detalle. Una prueba con reloj simulado confirmó que se recupera un nivel por cada cuatro ventanas estables de dos segundos.
+- Los controles táctiles y del mando se probaron en la interfaz web. Faltan la pantalla táctil física, XInput en la Apex y la presentación en la pantalla integrada. El selector de carpetas usa Windows.
+- El actualizador requiere una versión superior marcada como Latest y sus archivos. La comprobación de interfaz simula la respuesta de una versión futura. El reinicio automático después de una actualización pública entre dos versiones reales de Boreal está pendiente.
+
+Para medir en el equipo, compara dos pasadas de la misma escena con igual potencia, caché ya preparada y el mismo límite de FPS. Revisa `P99Ms`, `LatePct` y `HitchesPerMin`. La [guía de la Apex](AMD-PORTATIL.md#tirones-en-el-mundo-abierto) explica el modo de comparación.
+
+---
+
 # Validación de VODKA Boreal 1.0.0-pre.1
 
 **Compilación experimental para Windows x64.** El launcher puede pedir 1920 × 1080 y 1920 × 1200 a escala 1/1 con un límite de 45 o 60 FPS. Las pruebas verifican la configuración, los archivos y el comportamiento del lanzador. No se ejecutó el juego ni se midieron los FPS en una ONEXFLY Apex. Faltan la validación del búfer de imagen, el tiempo de fotograma, las temperaturas y la estabilidad bajo carga.

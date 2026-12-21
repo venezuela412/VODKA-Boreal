@@ -38,6 +38,8 @@ Seconds a run may take, start included, before it is closed. Default 1800 (the f
 compiles for a long time).
 .PARAMETER Analyze
 Read a saved frametimes.txt and return one timing report per marked segment. No launch or game files needed.
+.PARAMETER StaticProfile
+Disable adaptive population and the handheld background compilation cap for A/B runs.
 .PARAMETER Native
 1080p or 1200p. Series X, the title's 1/1 scale with TAA and no frame generation.
 Use -FrameRate 45 (default) or 60. This writes scaling_mode and taa to the data folder.
@@ -61,6 +63,7 @@ param(
     [ValidateRange(1, 100)] [int]$Runs = 1,
     [switch]$Record,
     [switch]$Freeze,
+    [switch]$StaticProfile,
     [ValidateRange(60, 86400)] [int]$TimeLimit = 1800,
     [string]$Game,
     [ValidateSet('45', '60')] [string]$Handheld,
@@ -79,6 +82,7 @@ if ($Handheld -or $Native) {
     . $helper
     $profileOptions = Get-PortableLaunch $Handheld $Native $PSBoundParameters
     $portable = $profileOptions.Options
+    if ($StaticProfile) { $portable.LARP_BOREAL_TARGET_FPS = '0' }
     $Resolution = $profileOptions.Resolution
     $Console = $profileOptions.Console
     $FrameRate = $profileOptions.Rate
@@ -168,7 +172,7 @@ function Read-Segments([string]$path) {
 
 # Average fps, 1% and 0.1% low (the fps of the 99th and 99.9th percentile frame time) and the
 # longest frame of a segment.
-function Measure-Segment($segment) {
+function Measure-Segment($segment, [double]$Cap = $FrameRate) {
     $sorted = $segment.Times.ToArray()
     [array]::Sort($sorted)
     $n = $sorted.Length
@@ -178,9 +182,11 @@ function Measure-Segment($segment) {
     $slow45 = 0
     $slow60 = 0
     $hitches = 0
+    $late = 0
     foreach ($us in $sorted) {
         if ($us -gt 22222) { $slow45++ }
         if ($us -gt 16667) { $slow60++ }
+        if ($us * $Cap -gt 1100000) { $late++ }
         if ($us -gt 50000) { $hitches++ }
     }
     $f = { param($us) if ($us -gt 0) { [math]::Round(1e6 / $us, 1) } else { 0 } }
@@ -194,6 +200,8 @@ function Measure-Segment($segment) {
         Over45Pct = [math]::Round(100.0 * $slow45 / $n, 2)
         Over60Pct = [math]::Round(100.0 * $slow60 / $n, 2)
         Over50ms  = $hitches
+        LatePct   = [math]::Round(100.0 * $late / $n, 2)
+        HitchesPerMin = [math]::Round(6e7 * $hitches / ($mean * $n), 2)
         LongestMs = [math]::Round($sorted[$n - 1] / 1000, 1)
     }
 }
@@ -403,7 +411,7 @@ foreach ($name in $scenes) {
             Select-Object -First 1 | ForEach-Object { Copy-Item -LiteralPath $_.FullName -Destination (Join-Path $out 'crashes.log') }
         Remove-Item -LiteralPath $data -Recurse -Force -ErrorAction SilentlyContinue
         Remove-Item -LiteralPath (Join-Path $out 'done') -ErrorAction SilentlyContinue
-        $measured = @(Read-Segments (Join-Path $out 'frametimes.txt') | ForEach-Object { Measure-Segment $_ })
+        $measured = @(Read-Segments (Join-Path $out 'frametimes.txt') | ForEach-Object { Measure-Segment $_ $vars.LARP_FRAME_RATE })
         # Confirm what the runtime parsed, even if the script was pointed at
         # a different title data directory. This is not a GPU buffer readback.
         $fallback = $false
@@ -446,6 +454,7 @@ foreach ($name in $scenes) {
                     Scene = $name; Run = $run; Result = $how; Handheld = $Handheld; Native = $Native; NativeSettingsRead = $nativeRead; Fallback = $fallback
                     Cap = $vars.LARP_FRAME_RATE; Output = $vars.LARP_RESOLUTION; Console = $Console; ReportedConsole = $reportedConsole
                     P99Ms = $m.P99Ms; Over45Pct = $m.Over45Pct; Over60Pct = $m.Over60Pct; Over50ms = $m.Over50ms
+                    AdaptiveTarget = $vars.LARP_BOREAL_TARGET_FPS; LatePct = $m.LatePct; HitchesPerMin = $m.HitchesPerMin
                     Segment = $m.Segment; Frames = $m.Frames
                     AvgFps = $m.AvgFps; Low1Fps = $m.Low1Fps; Low01Fps = $m.Low01Fps; LongestMs = $m.LongestMs
                 })
@@ -477,6 +486,9 @@ function Get-Means($table) {
         [pscustomobject]@{
             Key       = $key; Scene = $g[0].Scene; Segment = $g[0].Segment
             Profile   = "$($g[0].Output) / $($g[0].Cap)"
+            Adaptive  = $g[0].AdaptiveTarget
+            P99Ms     = [math]::Round(($g | ForEach-Object { [double]$_.P99Ms } | Measure-Object -Average).Average, 2)
+            LatePct   = if ($null -ne $g[0].LatePct) { [math]::Round(($g | ForEach-Object { [double]$_.LatePct } | Measure-Object -Average).Average, 2) }
             AvgFps    = [math]::Round(($g | ForEach-Object { [double]$_.AvgFps } | Measure-Object -Average).Average, 1)
             Low1Fps   = [math]::Round(($g | ForEach-Object { [double]$_.Low1Fps } | Measure-Object -Average).Average, 1)
             LongestMs = ($g | ForEach-Object { [double]$_.LongestMs } | Measure-Object -Maximum).Maximum
@@ -493,6 +505,12 @@ $compare = $now | ForEach-Object {
         Segment       = $_.Segment
         Profile       = $_.Profile
         ProfileBefore = if ($b) { $b.Profile } else { '' }
+        Adaptive      = $_.Adaptive
+        PrevAdaptive  = if ($b) { $b.Adaptive } else { '' }
+        P99Ms         = $_.P99Ms
+        PrevP99Ms     = if ($b) { $b.P99Ms } else { '' }
+        LatePct       = $_.LatePct
+        PrevLatePct   = if ($b) { $b.LatePct } else { '' }
         AvgFps        = $_.AvgFps
         AvgBefore     = if ($b) { $b.AvgFps } else { '' }
         Low1Fps       = $_.Low1Fps
@@ -503,7 +521,7 @@ $compare = $now | ForEach-Object {
 }
 $title = if ($previous) { "This batch ($(Split-Path -Leaf $batch)) and the one before ($($previous.Name)):" } else { "This batch ($(Split-Path -Leaf $batch)); no earlier batch to compare with:" }
 $excluded = @($rows | Where-Object { $_.Result -ne 'done' } | Group-Object Scene, Run).Count
-$text = @($title, "Excluded incomplete or invalid runs: $excluded", ($compare | Format-Table -AutoSize | Out-String -Width 200).TrimEnd())
+$text = @($title, "Excluded incomplete or invalid runs: $excluded", ($compare | Format-Table -AutoSize | Out-String -Width 320).TrimEnd())
 Set-Content -LiteralPath (Join-Path $batch 'compare.txt') -Value $text -Encoding utf8
 $text | Write-Host
 Write-Host "Results: $batch"

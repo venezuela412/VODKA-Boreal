@@ -48,11 +48,14 @@ function Get-PortableLaunch {
             Options = Get-HandheldOptions $rate -Native
         }
     }
+    $rate = if ($Bound.ContainsKey('FrameRate')) { $Bound['FrameRate'] } else { [int]$Handheld }
+    $options = Get-HandheldOptions $Handheld
+    $options.LARP_BOREAL_TARGET_FPS = if ($rate -in 45, 60) { "$rate" } else { '0' }
     [pscustomobject]@{
         Console = if ($Bound.ContainsKey('Console')) { $Bound['Console'] } else { 'series-x' }
         Resolution = if ($Bound.ContainsKey('Resolution')) { $Bound['Resolution'] } else { '1280x720' }
-        Rate = if ($Bound.ContainsKey('FrameRate')) { $Bound['FrameRate'] } else { [int]$Handheld }
-        Options = Get-HandheldOptions $Handheld
+        Rate = $rate
+        Options = $options
     }
 }
 

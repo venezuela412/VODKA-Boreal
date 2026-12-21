@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.0.0-pre.2 · VODKA Boreal
+
+- Inicio táctil en español e inglés con confirmación de carpeta, mando, perfiles y acceso a los ajustes avanzados.
+- Elección del perfil según la GPU y el modo de pantalla de Windows.
+- Preparación rápida de shaders y compilación selectiva de pipelines al jugar.
+- Ajuste temporal de la densidad de peatones y tráfico ante caídas sostenidas en el mundo abierto. Menos compilación en segundo plano durante la partida.
+- ZIP portátil y actualizaciones desde la publicación Latest de Boreal con verificación SHA-256.
+- Comparación de recorridos con límites estáticos o adaptativos y recuento de pausas por minuto.
+
 ## 1.0.0-pre.1 · VODKA Boreal
 
 - Primera versión experimental de Boreal para Windows x64 sobre vodka-rdna 1.5.0-pre.2.

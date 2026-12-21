@@ -9,6 +9,7 @@ foreach ($cap in '45', '60') {
     $portable = Get-PortableLaunch $cap '' @{}
     if ($portable.Console -ne 'series-x') { throw 'Boreal must default to Series X.' }
 }
+if ((Get-PortableLaunch '45' '' @{ FrameRate = 50 }).Options.LARP_BOREAL_TARGET_FPS -ne '0') { throw 'Unexpected adaptive cap.' }
 $slow = Get-HandheldOptions 45
 $fast = Get-HandheldOptions 60
 foreach ($preset in $slow, $fast) {
@@ -68,6 +69,9 @@ try {
     $city = $segments[1]
     if ($city.Frames -ne 100 -or $city.P99Ms -ne 22.222 -or $city.Low1Fps -ne 45 -or $city.Low01Fps -ne 19.6) { throw 'Incorrect percentile rank or unit.' }
     if ($city.Over45Pct -ne 1 -or $city.Over60Pct -ne 2 -or $city.Over50ms -ne 1) { throw 'Incorrect budget counters.' }
+    if ($city.LatePct -ne 2 -or $city.HitchesPerMin -ne [math]::Round(6e7 / (16667 * 98 + 22222 + 51000), 2)) { throw 'Incorrect hitch or lateness measurement.' }
+    $at45 = @(& $route -Analyze $path -FrameRate 45)
+    if ($at45[1].LatePct -ne 1) { throw 'Late frames did not use the requested cap.' }
     [IO.File]::WriteAllText($path, "0")
     $failed = $false
     try { & $route -Analyze $path } catch { $failed = $_.Exception.Message -like '*No positive*' }
