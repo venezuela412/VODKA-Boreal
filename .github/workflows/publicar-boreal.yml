@@ -1,0 +1,71 @@
+name: Adjuntar archivos de Boreal al borrador
+on:
+  push:
+    branches: [distribucion/v1.0.0-pre.4]
+permissions:
+  contents: write
+jobs:
+  windows:
+    if: github.repository == 'venezuela412/VODKA-Boreal'
+    runs-on: windows-latest
+    permissions:
+      contents: read
+    timeout-minutes: 8
+    steps:
+      - name: Comprobar el ZIP portátil y los dos ejecutables en Windows x64
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          git init -q
+          git fetch -q --depth=1 "https://github.com/$env:GITHUB_REPOSITORY.git" "$env:GITHUB_SHA"
+          if ($LASTEXITCODE) { throw 'Fetch failed' }
+          git checkout -q "$env:GITHUB_SHA" -- VODKA-Boreal-Win64.zip
+          $file = 'VODKA-Boreal-Win64.zip'
+          if ((Get-FileHash $file -Algorithm SHA256).Hash -ne 'bcccc08a8a540cb3027fa239660224808552dc486ef7a79f59bc51f946112f65') { throw 'Archive checksum failed' }
+          Expand-Archive -Path $file -DestinationPath 'Portable test'
+          Set-Location 'Portable test/VODKA-Boreal'
+          foreach ($line in Get-Content SHA256SUMS.txt) {
+            if ($line -notmatch '^([a-f0-9]{64})  (.+)$') { throw 'Bad checksum line' }
+            $expected = $Matches[1]
+            $path = $Matches[2]
+            if ((Get-FileHash -LiteralPath $path -Algorithm SHA256).Hash -ne $expected) { throw "Checksum failed for $path" }
+          }
+          Add-Type -AssemblyName System.Drawing
+          foreach ($exe in 'vodka.exe','vodka-launcher.exe') {
+            $icon = [System.Drawing.Icon]::ExtractAssociatedIcon((Resolve-Path $exe).Path)
+            if ($null -eq $icon) { throw "No icon in $exe" }
+            $icon.Dispose()
+          }
+          & ./scripts/test-handheld.ps1
+          $help = & ./vodka.exe prepare-shaders --help | Out-String
+          if ($LASTEXITCODE -ne 0 -or $help -notmatch '--pipelines') { throw 'Core diagnostic failed' }
+          New-Item -ItemType Directory -Path 'EmptyConfig' | Out-Null
+          $proc = Start-Process -FilePath '.\vodka-launcher.exe' -ArgumentList '--playtest-plan','EmptyConfig' -PassThru -Wait -RedirectStandardError 'launcher-error.txt'
+          if ($proc.ExitCode -ne 2) { throw "Unexpected launcher exit code $($proc.ExitCode)" }
+          Write-Host 'Both Windows x64 executables passed startup diagnostics.'
+  upload:
+    needs: windows
+    if: github.repository == 'venezuela412/VODKA-Boreal'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Verificar la etiqueta y los ZIP sin ejecutar los binarios
+        shell: bash
+        run: |
+          set -euo pipefail
+          git init -q
+          git fetch -q --depth=1 "https://github.com/$GITHUB_REPOSITORY.git" "$GITHUB_SHA" refs/tags/v1.0.0-pre.4:refs/tags/v1.0.0-pre.4
+          test "$(git rev-parse refs/tags/v1.0.0-pre.4)" = 2b6bfef747e94b5902a6a2e42ea878cc639da187
+          for file in VODKA-Boreal-Win64.zip VODKA-Boreal-Fuentes.zip SHA256SUMS.txt; do
+            git show "$GITHUB_SHA:$file" > "$file"
+          done
+          echo '55f5aad9030c70bafd0f24f6ac28563dfbb58ef37bd83a2a7644dac9aa79167e  SHA256SUMS.txt' | sha256sum --check --strict
+          sha256sum --check --strict SHA256SUMS.txt
+      - name: Adjuntar al borrador sin publicarlo ni sustituir archivos
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh api "repos/$GITHUB_REPOSITORY/releases/491874559" | jq -e '.draft and (.prerelease | not) and .tag_name == "v1.0.0-pre.4"'
+          gh release upload v1.0.0-pre.4 --repo "$GITHUB_REPOSITORY" VODKA-Boreal-Win64.zip VODKA-Boreal-Fuentes.zip SHA256SUMS.txt
