@@ -82,17 +82,21 @@ fn empty_config_has_the_windows_wire_defaults() {
         "launch": {
             "console": "series-s", "resolution": "default", "skipIntro": true,
             "streamBudget": null, "cardBudget": null, "keptMipsMb": null,
-            "ultimateEdition": false, "viceCityPack": false,
+            "ultimateEdition": false, "addOnPack": false,
             "dlssPreset": "default", "dlssInt8": "off", "rt": "hardware", "mipBias": null,
-            "subrenderWorkers": 0, "lazyPipelines": false, "prepareMode": "full",
+            "subrenderWorkers": 0, "lazyPipelines": true, "prepareMode": "full",
             "perfOverlay": false, "hidePipelineBanner": false, "autoMinimize": true, "autoRuntimes": true,
             "gameLanguage": "auto", "ultrawide": false, "disableNativeMods": false,
             "allowTearing": true, "vsync": false, "asyncCompute": true,
             "weatherFix": false, "rainFix": false, "gpuCrashDiagnostics": false,
             "dsInput": "auto", "dsTriggers": true, "dsTriggerStrength": "strong",
             "dsLightbar": "dynamic", "dsHaptics": true, "dstorageCacheGb": null,
-            "useMfgUnlocker": true, "mfgUnlocker": ""
-        }
+            "useMfgUnlocker": false, "mfgUnlocker": "", "pipelineWorkers": null,
+            "overlayLanguage": "auto", "diagnosticMode": false, "cpuOptimized": true,
+            "graphicsPreset": "", "graphicsOverride": false, "customEnv": {},
+            "borealScaler": "", "borealTextures": "", "borealFsr": "", "borealWait": false
+        },
+        "mods": {"enabled": true, "scriptHooks": []}
     }"#,
     )
     .unwrap();
@@ -318,6 +322,7 @@ fn malformed_json_bootstraps_with_a_notice_without_rewriting_the_file() {
 fn path_picker_contract_validates_type_extension_and_writable_ancestors() {
     let temp = tempfile::tempdir().unwrap();
     let root = temp.path();
+    crate::config::write_test_title(root, b"game");
     for name in [
         GAME_EXE,
         "custom.EXE",

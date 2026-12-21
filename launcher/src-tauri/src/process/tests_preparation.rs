@@ -1,11 +1,12 @@
 use super::*;
 
 #[test]
-fn shader_preparation_uses_legacy_flags_where_supported() {
+fn shader_preparation_uses_core_flags_and_only_retries_an_unknown_command() {
     assert_eq!(prepare_args("full"), ["--pipelines"]);
     assert!(prepare_args("fast").is_empty());
-    assert_eq!(prepare_args("balanced"), ["--prepare-mode", "balanced"]);
-    assert!(unsupported_preparation(
+    assert_eq!(prepare_args("balanced"), ["--pipelines"]);
+    assert!(!unsupported_preparation("prepare-shaders: unexpected argument '--jobs'"));
+    assert!(!unsupported_preparation(
         "error: unexpected argument '--prepare-mode' found"
     ));
     assert!(unsupported_preparation(

@@ -95,3 +95,25 @@ $context = "FSR: the title's upscaler context made flags=0x1 ${esc}[3mruns${esc}
 if ((Get-FsrProvider $context) -ne '3.1.10') { throw 'Provider not recognized.' }
 if (Get-FsrProvider "FSR: the title's upscaler context made runs=?") { throw 'Unknown version accepted.' }
 Write-Host 'FSR benchmark profiles and provider checks passed.'
+
+$sample = [IO.Path]::GetTempFileName()
+try {
+    $empty = & $route -AnalyzeLog $sample
+    if ($empty.LoggedHitches -ne 0 -or $null -ne $empty.LongestLoggedMs -or
+        $null -ne $empty.LowestLoggedPercent) { throw 'No log data must not imply a measured zero.' }
+    $esc = [char]27
+    [IO.File]::WriteAllLines($sample, [string[]]@(
+        "WARN hitch: frame interval exceeded threshold ${esc}[2mdt_ms${esc}[0m=72.6 pso_wait_ms=2.0 tex_make_ms=4.5 gpu_wait_ms=9.0"
+        'WARN hitch: frame interval exceeded threshold dt_ms=90.2 pso_wait_ms=1.9 tex_make_ms=3.9 gpu_wait_ms=3.9'
+        'WARN hitch: frame interval exceeded threshold dt_ms=unknown'
+        'INFO Boreal: ambient population relative to preset fps=60 percent=65'
+        'INFO Boreal: ambient population relative to preset fps=60 percent=80'
+        'unrelated message dt_ms=300.0 percent=50'
+    ))
+    $summary = & $route -AnalyzeLog $sample
+    if ($summary.LoggedHitches -ne 2 -or $summary.LongestLoggedMs -ne 90.2 -or
+        $summary.WithPipelineWait -ne 1 -or $summary.WithTextureCreation -ne 1 -or
+        $summary.WithGpuWait -ne 1 -or $summary.PopulationChanges -ne 2 -or
+        $summary.LowestLoggedPercent -ne 65) { throw 'Log wait signals or population changes are wrong.' }
+} finally { [IO.File]::Delete($sample) }
+Write-Host 'Hitch log and population checks passed.'

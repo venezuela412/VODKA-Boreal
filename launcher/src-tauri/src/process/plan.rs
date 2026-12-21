@@ -35,12 +35,13 @@ pub(super) fn rejected_console(lower: &str) -> bool {
 }
 
 pub(super) fn unsupported_preparation(lower: &str) -> bool {
-    (lower.contains("--prepare-mode") && lower.contains("unexpected argument"))
-        || (lower.contains("prepare-shaders")
-            && (lower.contains("unrecognized subcommand")
-                || lower.contains("unknown command")
-                || lower.contains("unexpected argument")
-                || lower.contains("unknown subcommand")))
+    // A recognized subcommand with a bad flag must not be retried as
+    // "translate". That can hide cache, path and worker argument errors.
+    lower.contains("prepare-shaders")
+        && (lower.contains("unrecognized subcommand")
+            || lower.contains("unknown command")
+            || lower.contains("unexpected argument 'prepare-shaders'")
+            || lower.contains("unknown subcommand"))
 }
 
 // A portable config may have been created on an RTX machine. Only
@@ -114,11 +115,7 @@ pub(super) fn playtest_command(mut config: Config, kind: Kind, vendor: u32) -> R
     // Validation below rejects unsupported languages instead of guessing a fallback.
     let exe = std::env::current_exe()?;
     crate::platform::migrate_core(&mut config.paths, exe.parent());
-    let workers = &mut config.launch.subrender_workers;
-    if *workers != 0 {
-        *workers = (*workers).clamp(5, 8);
-    }
-    config.launch.rt = "hardware".into();
+    config.migrate_launch();
     config.validate()?;
     if !config.launch.graphics_override
         && let Some(tier) = crate::presets::Tier::from_id(&config.launch.graphics_preset)

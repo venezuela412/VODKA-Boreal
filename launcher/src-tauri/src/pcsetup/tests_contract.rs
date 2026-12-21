@@ -108,6 +108,7 @@ fn unknown_or_satisfied_probes_do_not_offer_system_changes() {
 fn only_system_fix_ids_are_authorized_and_only_two_require_a_runner() {
     let temp = tempfile::tempdir().unwrap();
     let root = temp.path();
+    crate::config::write_test_title(root, b"game");
     let exe = root.join("custom.exe");
     fs::write(&exe, "").unwrap();
     assert!(matches!(setup_fix("gpupref", &exe), Ok(SetupFix::GpuPref(p)) if p == exe));

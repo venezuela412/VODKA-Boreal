@@ -40,6 +40,8 @@ fn basic() -> Env {
     Env::from([
         ("LARP_LOG", "info"),
         ("NO_COLOR", "1"),
+        ("RUST_BACKTRACE", "1"),
+        ("LARP_CRASH_LOG", "@/profile/7952987A/crashes.log"),
         ("LARP_CACHE_DIR", "@/warm cache"),
         ("LARP_DATA_DIR", "@/profile"),
         ("LARP_GAME_DIR", "@/game $ 雪"),
@@ -55,6 +57,9 @@ fn shared() -> Env {
         ("LARP_RT", "hardware"),
         ("LARP_ULTRAWIDE", "0"),
         ("LARP_XESS_PATH", "@/xess"),
+        ("LARP_DS_TRIGGER_STRENGTH", "strong"),
+        ("LARP_LAZY_PIPELINES", "1"),
+        ("LARP_PERF_OVERLAY", "0"),
     ]);
     env
 }
@@ -62,9 +67,8 @@ fn shared() -> Env {
 fn play() -> Env {
     let mut env = shared();
     env.extend([
-        ("LARP_DS_TRIGGER_STRENGTH", "strong"),
-        ("LARP_LAZY_PIPELINES", "0"),
         ("LARP_MNK_BINDINGS", "@/game $ 雪/bindings.ini"),
+        ("LARP_SKIP_INTRO", "1"),
         ("LARP_OVERLAY_THEME", "ember"),
         ("LARP_PERF_OVERLAY", "0"),
     ]);
@@ -113,7 +117,7 @@ fn default_play_command() {
         root,
         &[
             "run",
-            "@/game $ 雪/game_scarlett_master.exe",
+            "@/game $ 雪/title.exe",
             "--execute",
             "--console",
             "series-s",
@@ -127,7 +131,7 @@ fn default_play_command() {
 }
 
 #[test]
-fn configured_play_and_balanced_have_distinct_environment_contracts() {
+fn configured_play_and_preparation_have_distinct_environment_contracts() {
     let temp = tempfile::tempdir().unwrap();
     let root = temp.path();
     let mut config = fixture(root);
@@ -145,7 +149,7 @@ fn configured_play_and_balanced_have_distinct_environment_contracts() {
         mip_bias: Some(-0.5),
         subrender_workers: 5,
         lazy_pipelines: true,
-        prepare_mode: "balanced".into(),
+        prepare_mode: "full".into(),
         perf_overlay: true,
         hide_pipeline_banner: true,
         game_language: "pt-BR".into(),
@@ -211,21 +215,6 @@ fn configured_play_and_balanced_have_distinct_environment_contracts() {
         ("LARP_ULTRAWIDE", "1"),
         ("LARP_XESS_PATH", "@/game $ 雪/bin/xess"),
     ]);
-    assert_command(
-        &action(&config, root, Kind::Shaders, false),
-        root,
-        &[
-            "prepare-shaders",
-            "@/game $ 雪",
-            "--console",
-            "series-x",
-            "--prepare-mode",
-            "balanced",
-        ],
-        expected.clone(),
-    );
-    assert!(!root.join(MFG_UI_INI).exists());
-
     expected.extend([
         ("LARP_ASYNC_COMPUTE", "0"),
         ("LARP_DLSS_PRESET", "K"),
@@ -238,9 +227,7 @@ fn configured_play_and_balanced_have_distinct_environment_contracts() {
         ("LARP_HIDE_PIPELINE_BANNER", "1"),
         ("LARP_KEPT_MIPS_MB", "512"),
         ("LARP_LAZY_PIPELINES", "1"),
-        ("LARP_MNK_BINDINGS", "@/custom.ini"),
         ("LARP_NO_TEARING", "1"),
-        ("LARP_OVERLAY_THEME", "ember;accent=#abcdef"),
         ("LARP_OWNED", "9PN4LLBR8RCH,9PLVSSH8849X"),
         ("LARP_PERF_OVERLAY", "1"),
         ("LARP_RAIN_FIX", "1"),
@@ -249,11 +236,22 @@ fn configured_play_and_balanced_have_distinct_environment_contracts() {
         ("LARP_WEATHER_FIX", "1"),
     ]);
     assert_command(
+        &action(&config, root, Kind::Shaders, false),
+        root,
+        &["prepare-shaders", "@/game $ 雪", "--pipelines"],
+        expected.clone(),
+    );
+    assert!(!root.join(MFG_UI_INI).exists());
+    expected.extend([
+        ("LARP_MNK_BINDINGS", "@/custom.ini"),
+        ("LARP_OVERLAY_THEME", "ember;accent=#abcdef"),
+    ]);
+    assert_command(
         &action(&config, root, Kind::Play, false),
         root,
         &[
             "run",
-            "@/game $ 雪/game_scarlett_master.exe",
+            "@/game $ 雪/title.exe",
             "--execute",
             "--console",
             "series-x",
@@ -273,71 +271,20 @@ fn prepare_and_legacy_translate_argv_and_environment() {
     let temp = tempfile::tempdir().unwrap();
     let root = temp.path();
     let mut config = fixture(root);
-    for (mode, translate, args, env) in [
-        (
-            "full",
-            false,
-            &[
-                "prepare-shaders",
-                "@/game $ 雪",
-                "--console",
-                "series-s",
-                "--pipelines",
-            ][..],
-            basic(),
-        ),
-        (
-            "fast",
-            false,
-            &["prepare-shaders", "@/game $ 雪", "--console", "series-s"],
-            basic(),
-        ),
-        (
-            "balanced",
-            false,
-            &[
-                "prepare-shaders",
-                "@/game $ 雪",
-                "--console",
-                "series-s",
-                "--prepare-mode",
-                "balanced",
-            ],
-            shared(),
-        ),
-        (
-            "full",
-            true,
-            &["translate", "@/game $ 雪", "--pipelines"],
-            basic(),
-        ),
-        ("fast", true, &["translate", "@/game $ 雪"], basic()),
+    for (mode, translate, args) in [
+        ("full", false, &["prepare-shaders", "@/game $ 雪", "--pipelines"][..]),
+        ("fast", false, &["prepare-shaders", "@/game $ 雪"]),
+        ("full", true, &["translate", "@/game $ 雪", "--pipelines"]),
+        ("fast", true, &["translate", "@/game $ 雪"]),
     ] {
         config.launch.prepare_mode = mode.into();
-        assert_command(
-            &action(&config, root, Kind::Shaders, translate),
-            root,
-            args,
-            env,
-        );
+        assert_command(&action(&config, root, Kind::Shaders, translate), root, args, shared());
+        let mut warp = prepare_command_for_adapter(&config, root, Kind::Shaders, Some("1".as_ref())).unwrap();
+        append_action_args(&mut warp, &config, Kind::Shaders, translate);
+        assert_command(&warp, root, args, shared());
     }
     config.launch.prepare_mode = "balanced".into();
-    let mut warp =
-        prepare_command_for_adapter(&config, root, Kind::Shaders, Some("1".as_ref())).unwrap();
-    append_action_args(&mut warp, &config, Kind::Shaders, false);
-    assert_command(
-        &warp,
-        root,
-        &[
-            "prepare-shaders",
-            "@/game $ 雪",
-            "--console",
-            "series-s",
-            "--prepare-mode",
-            "balanced",
-        ],
-        basic(),
-    );
+    assert!(config.validate().is_err());
     assert!(!config.paths.data_dir.exists());
     assert!(!config.paths.game_dir.join("bindings.ini").exists());
     assert!(config.paths.cache_dir.join("shaders").is_dir());
@@ -350,7 +297,7 @@ fn preparation_can_omit_a_relative_profile_but_play_requires_absolute_data() {
     let mut config = fixture(root);
     config.paths.data_dir = "relative".into();
     assert!(prepare_command(&config, root, Kind::Play).is_err());
-    for mode in ["fast", "full", "balanced"] {
+    for mode in ["fast", "full"] {
         config.launch.prepare_mode = mode.into();
         let child = action(&config, root, Kind::Shaders, false);
         assert!(
@@ -434,7 +381,7 @@ fn only_an_unsupported_failed_preparation_can_fall_back_and_never_balanced() {
         decide(Kind::Shaders, "balanced", 1, unsupported)
             .unwrap_err()
             .to_string(),
-        "Balanced requires a newer VODKA core. Update or choose Fast or Full."
+        "Unsupported shader preparation mode. Choose Fast or Full."
     );
     runner.active.lock().unwrap().cancelled = true;
     for mode in ["fast", "full", "balanced"] {
@@ -504,7 +451,7 @@ fn explicit_profile_and_play_probe_have_different_guards_and_environments() {
         &action(&config, root, Kind::Profile, false),
         root,
         &["nvprofile"],
-        Env::from([("LARP_LOG", "info"), ("NO_COLOR", "1")]),
+        Env::from([("LARP_LOG", "info"), ("NO_COLOR", "1"), ("RUST_BACKTRACE", "1")]),
     );
     assert!(!config.paths.cache_dir.exists());
     let exe = &config.paths.larp_exe;
@@ -526,7 +473,11 @@ const MANAGED: &str = "
     WEATHER_FIX RAIN_FIX DS_TRIGGERS DS_HAPTICS DS_TRIGGER_STRENGTH DS_LIGHTBAR MIP_BIAS
     KEPT_MIPS_MB DSTORAGE_CACHE_GB RESOLUTION DISPLAY_MODE HDR HDR_PAPER_WHITE FRAME_RATE UPSCALER
     UPSCALER_SCALE SHARPENING SHARPENER RR FRAME_GENERATION FRAME_GENERATOR REFLEX
-    FRAME_WARP_MAX_DEG TEXTURE_DETAIL DEPTH_OF_FIELD FIRST_PERSON VIGNETTE AIM_VIGNETTE DARK_EDGES
+    WAIT_PIPELINES BOREAL_TARGET_FPS SKIP_INTRO PIPELINE_WORKERS OVERLAY_LANG SCRIPT_HOOKS
+    D3D12_DEBUG DIAGNOSTIC CRASH_LOG CRASH_DUMP_DIR STALL_S FSR_VERSION ANTI_LAG
+    NEURAL_INTENSITY NEURAL_SKIN_STRUCTURE NEURAL_LOCAL_TONE NEURAL_STYLE NEURAL_REUSE
+    NEURAL_LOCAL_STRUCTURE NEURAL_RENDERING_SCALE NEURAL_AUTO_MASK NEURAL_RENDERING
+    TEXTURE_DETAIL DEPTH_OF_FIELD FIRST_PERSON VIGNETTE AIM_VIGNETTE DARK_EDGES
     HEAT_HAZE DRAW_SCALE CROWD_DENSITY TRAFFIC_DENSITY PANEL_SCALE";
 
 #[test]
@@ -543,7 +494,6 @@ fn every_action_removes_stale_managed_values_and_inherits_user_overrides() {
             }
             child.env("larp_hdr", "mixed case");
             for key in [
-                "PIPELINE_WORKERS",
                 "RT_FAST_TRACE",
                 "NO_MODS",
                 "WARP",
@@ -560,16 +510,15 @@ fn every_action_removes_stale_managed_values_and_inherits_user_overrides() {
             let mut config = fixture(root);
             for (kind, mode, translate, set) in [
                 (Kind::Play, "full", false, play()),
-                (Kind::Shaders, "full", false, basic()),
-                (Kind::Shaders, "fast", false, basic()),
-                (Kind::Shaders, "balanced", false, shared()),
-                (Kind::Shaders, "full", true, basic()),
-                (Kind::Shaders, "fast", true, basic()),
+                (Kind::Shaders, "full", false, shared()),
+                (Kind::Shaders, "fast", false, shared()),
+                (Kind::Shaders, "full", true, shared()),
+                (Kind::Shaders, "fast", true, shared()),
                 (
                     Kind::Profile,
                     "full",
                     false,
-                    Env::from([("LARP_LOG", "info"), ("NO_COLOR", "1")]),
+                    Env::from([("LARP_LOG", "info"), ("NO_COLOR", "1"), ("RUST_BACKTRACE", "1")]),
                 ),
             ] {
                 config.launch.prepare_mode = mode.into();

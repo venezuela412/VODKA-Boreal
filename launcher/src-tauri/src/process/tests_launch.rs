@@ -30,8 +30,13 @@ fn playtest_migrates_legacy_launch_settings_like_gui_without_saving() {
         let temp = tempfile::tempdir().unwrap();
         let root = temp.path();
         let mut cfg = shader_config(root);
-        fs::write(&cfg.paths.larp_exe, b"fixture").unwrap();
+        fs::write(
+            &cfg.paths.larp_exe,
+            format!("MZ\0VODKA-BUILD-ID:{};", env!("VODKA_BUILD_ID")),
+        ).unwrap();
         cfg.paths.larp_exe = root.join("larp.exe");
+        cfg.launch.prepare_mode = "balanced".into();
+        cfg.launch.pipeline_workers = Some(64);
         cfg.launch.rt = "off".into();
         cfg.launch.subrender_workers = workers;
         let path = root.join("launcher-config.json");
@@ -42,6 +47,9 @@ fn playtest_migrates_legacy_launch_settings_like_gui_without_saving() {
         assert_eq!(fs::read(&path).unwrap(), original);
         let mut gui = Config::load(root).unwrap();
         configure_for_vendor(&mut gui, Kind::Play, Some(0x10de)).unwrap();
+        assert_eq!(gui.launch.prepare_mode, "full");
+        assert_eq!(gui.launch.pipeline_workers, Some(32));
+        assert_eq!(gui.paths.larp_exe, root.join("vodka.exe"));
         let live = planned(&LaunchContext, &gui, root, Kind::Play, false).unwrap();
         assert_eq!(dry.get_program(), live.get_program());
         assert!(dry.get_args().eq(live.get_args()));
@@ -243,6 +251,28 @@ fn portable_play_fsr_uses_the_same_upscaler_in_preparation_without_fg() {
 }
 
 #[test]
+fn portable_no_fg_does_not_load_a_saved_nvidia_plugin() {
+    let temp = tempfile::tempdir().unwrap();
+    let root = temp.path();
+    let mut cfg = shader_config(root);
+    for marker in ["streamline/sl.interposer.dll", "mfg/MFGUnlocker.dll"] {
+        let path = root.join(marker);
+        fs::create_dir_all(path.parent().unwrap()).unwrap();
+        fs::write(&path, b"fixture").unwrap();
+    }
+    crate::presets::apply_to_launch(crate::presets::Tier::Native1080p60, &mut cfg.launch);
+    cfg.launch.use_mfg_unlocker = true;
+    set_frame_generation(&cfg, "dlss", "2x");
+    for kind in [Kind::Play, Kind::Shaders] {
+        let cmd = prepare_command_for_gpu(&cfg, root, kind, None, || Some("ampere".into())).unwrap();
+        assert_eq!(child_env(&cmd, "LARP_FRAME_GENERATION"), Some("off".as_ref()));
+        assert!(child_env(&cmd, "LARP_MFG_UNLOCKER").is_none());
+        assert!(child_env(&cmd, "LARP_DLSS_INT8_FG").is_none());
+        assert!(!root.join(MFG_UI_INI).exists());
+    }
+}
+
+#[test]
 fn portable_play_and_preparation_agree_despite_stale_xess() {
     let temp = tempfile::tempdir().unwrap();
     let root = temp.path();
@@ -333,12 +363,8 @@ fn shader_preparation_forwards_the_profile_without_creating_it() {
     let temp = tempfile::tempdir().unwrap();
     let root = temp.path();
     let mut cfg = shader_config(root);
-    for (mode, warp, shared) in [
-        ("fast", None, false),
-        ("full", None, false),
-        ("balanced", None, true),
-        ("balanced", Some("0"), true),
-        ("balanced", Some("1"), false),
+    for (mode, warp) in [
+        ("fast", None), ("full", None), ("fast", Some("0")), ("full", Some("1")),
     ] {
         cfg.launch.prepare_mode = mode.into();
         let child =
@@ -348,8 +374,9 @@ fn shader_preparation_forwards_the_profile_without_creating_it() {
             child_env(&child, "LARP_DATA_DIR"),
             Some(cfg.paths.data_dir.as_os_str())
         );
-        assert_eq!(child_env(&child, "LARP_RT").is_some(), shared);
-        assert_eq!(child_env(&child, "LARP_DLSS_PATH").is_some(), shared);
+        assert_eq!(child_env(&child, "LARP_RT"), Some("hardware".as_ref()));
+        assert_eq!(child_env(&child, "LARP_DLSS_PATH"), Some(root.join("dlss").as_os_str()));
+        assert!(child_env(&child, "LARP_MNK_BINDINGS").is_none());
     }
     assert!(!cfg.paths.data_dir.exists());
     assert!(!cfg.paths.game_dir.join("bindings.ini").exists());
@@ -360,7 +387,7 @@ fn auto_resolution_overrides_only_a_different_console_default() {
     let temp = tempfile::tempdir().unwrap();
     let root = temp.path();
     let mut cfg = shader_config(root);
-    cfg.launch.prepare_mode = "balanced".into();
+    cfg.launch.prepare_mode = "full".into();
     for (console, resolution, expected) in [
         ("series-s", "default", None),
         ("series-x", "default", Some("1920x1080")),
@@ -392,7 +419,7 @@ fn auto_ultrawide_leaves_the_native_display_size_to_the_game() {
     let temp = tempfile::tempdir().unwrap();
     let root = temp.path();
     let mut cfg = shader_config(root);
-    cfg.launch.prepare_mode = "balanced".into();
+    cfg.launch.prepare_mode = "full".into();
     for (display, ultrawide, resolution, s, x) in [
         ((3840, 1600), true, "default", None, None),
         ((5120, 2160), true, "default", None, None),
@@ -470,11 +497,12 @@ fn auto_ultrawide_leaves_the_native_display_size_to_the_game() {
 }
 
 #[test]
-fn balanced_matches_play_manifest_inputs_without_play_side_effects() {
+fn full_matches_play_manifest_inputs_without_play_side_effects() {
     let temp = tempfile::tempdir().unwrap();
     let root = temp.path();
     let mut cfg = shader_config(root);
-    cfg.launch.prepare_mode = "balanced".into();
+    cfg.launch.use_mfg_unlocker = true;
+    cfg.launch.prepare_mode = "full".into();
     let check = |cfg: &Config, keys: &[&str]| {
         let prep = prepare_command_for_adapter(cfg, root, Kind::Shaders, None).unwrap();
         assert!(prep.get_args().next().is_none());
@@ -539,11 +567,12 @@ fn balanced_matches_play_manifest_inputs_without_play_side_effects() {
 }
 
 #[test]
-fn balanced_respects_xess_and_tolerates_missing_play_only_files() {
+fn full_respects_xess_and_tolerates_missing_play_only_files() {
     let temp = tempfile::tempdir().unwrap();
     let root = temp.path();
     let mut cfg = shader_config(root);
-    cfg.launch.prepare_mode = "balanced".into();
+    cfg.launch.use_mfg_unlocker = true;
+    cfg.launch.prepare_mode = "full".into();
     cfg.launch.disable_native_mods = true;
     cfg.launch.mfg_unlocker = root.join("missing.dll");
     fs::create_dir(root.join("streamline")).unwrap();
@@ -714,6 +743,7 @@ fn ada_uses_only_one_ngx_hook_when_int8_upscaling_is_selected() {
     let temp = tempfile::tempdir().unwrap();
     let root = temp.path();
     let mut cfg = shader_config(root);
+    cfg.launch.use_mfg_unlocker = true;
     cfg.launch.dlss_int8 = "m-int8".into();
     cfg.launch.mfg_unlocker = root.join("custom.dll");
     fs::write(&cfg.launch.mfg_unlocker, b"marker").unwrap();
@@ -737,7 +767,7 @@ fn int8_frame_generation_is_independent_of_the_unlocker_toggle() {
     let temp = tempfile::tempdir().unwrap();
     let root = temp.path();
     let mut cfg = shader_config(root);
-    cfg.launch.prepare_mode = "balanced".into();
+    cfg.launch.prepare_mode = "full".into();
     cfg.launch.dlss_int8 = "auto-precision".into();
     cfg.launch.mfg_unlocker = root.join("missing.dll");
     set_frame_generation(&cfg, "dlss", "2x");
@@ -783,7 +813,8 @@ fn play_and_preparation_keep_dlss_frame_generation_ready_while_it_is_off() {
     let temp = tempfile::tempdir().unwrap();
     let root = temp.path();
     let mut cfg = shader_config(root);
-    cfg.launch.prepare_mode = "balanced".into();
+    cfg.launch.use_mfg_unlocker = true;
+    cfg.launch.prepare_mode = "full".into();
     for (dir, file) in [
         ("mfg", "MFGUnlocker.dll"),
         ("streamline", "sl.interposer.dll"),
@@ -892,6 +923,7 @@ fn an_inherited_xess_rate_keeps_every_dlss_hook_out() {
             for int8 in ["off", "m-int8"] {
                 let launch = config::LaunchOptions {
                     dlss_int8: int8.into(),
+                    use_mfg_unlocker: true,
                     ..Default::default()
                 };
                 assert!(launch.use_mfg_unlocker);
@@ -947,7 +979,8 @@ fn mfg_unlocker_auto_resolves_and_requires_streamline() {
     fs::write(&mfg, b"dll").unwrap();
 
     let mut launch = config::LaunchOptions::default();
-    assert!(launch.use_mfg_unlocker);
+    assert!(!launch.use_mfg_unlocker);
+    launch.use_mfg_unlocker = true;
     let resolve = |launch: &config::LaunchOptions,
                    streamline,
                    arch: Option<&str>,
@@ -1198,7 +1231,6 @@ fn optional_overrides_preserve_auto_and_route_playstation_independently_of_effec
 #[test]
 fn unmanaged_larp_overrides_pass_through() {
     for key in [
-        "LARP_PIPELINE_WORKERS",
         "LARP_SL_BUFFERS",
         "LARP_RT_FAST_TRACE",
         "LARP_SLFG_NO_CAMERA",
@@ -1215,6 +1247,7 @@ fn unmanaged_larp_overrides_pass_through() {
     // (a managed key matches whatever case the variable was set in)
     assert!(is_managed_larp_env("LARP_RESOLUTION"));
     assert!(is_managed_larp_env("LARP_CACHE_DIR"));
+    assert!(is_managed_larp_env("LARP_PIPELINE_WORKERS"));
 }
 
 #[test]
@@ -1234,7 +1267,7 @@ fn unreadable_mfg_settings_are_left_alone() {
     }
     fs::create_dir_all(&game).unwrap();
     crate::config::write_test_title(&game, b"exe".as_ref());
-    let config = Config {
+    let mut config = Config {
         paths: config::Paths {
             game_dir: game,
             larp_exe: root.join("vodka.exe"),
@@ -1244,6 +1277,7 @@ fn unreadable_mfg_settings_are_left_alone() {
         },
         ..Default::default()
     };
+    config.launch.use_mfg_unlocker = true;
     let ini = root.join(MFG_UI_INI);
     let ansi = b"[Overlay]\r\nLayoutScale=1.5\r\nFont=Caf\xe9\r\n[Hotkeys]\r\nMenu=45\r\n";
     fs::write(&ini, ansi).unwrap();

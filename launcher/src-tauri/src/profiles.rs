@@ -143,6 +143,7 @@ fn portable_launch(json: &str) -> Result<LaunchOptions> {
         "mfgUnlocker",
         "ultimateEdition",
         "viceCityPack",
+        "addOnPack",
         "gameLanguage",
         "disableNativeMods",
         "autoMinimize",
@@ -491,7 +492,8 @@ mod tests {
         assert!(values.is_empty());
         let contents = fs::read_to_string(&path).unwrap();
         assert!(contents.contains("custom = preserved"));
-        assert!(!contents.contains("frame_warp = on"));
+        assert!(contents.contains("frame_warp = on"));
+        assert!(!contents.contains("upscaler = dlss"));
         let (config, values) = edit(
             base,
             Config::load(base).unwrap(),
@@ -499,7 +501,8 @@ mod tests {
         )
         .unwrap();
         assert!(config.launch.vsync);
-        assert_eq!(values["frame_warp"], "on");
+        assert!(!values.contains_key("frame_warp"));
+        assert!(fs::read_to_string(&path).unwrap().contains("frame_warp = on"));
         assert_eq!(values["upscaler"], "dlss");
         let (config, _) = edit(base, config, Action::Rename("High quality".into())).unwrap();
         assert_eq!(config.active_profile, "High quality");
@@ -665,7 +668,8 @@ mod tests {
         let mut shared: serde_json::Value = serde_json::from_str(&text).unwrap();
         assert_eq!(shared["launch"]["mfgUnlocker"], "");
         assert_eq!(shared["launch"]["ultimateEdition"], false);
-        assert_eq!(shared["launch"]["viceCityPack"], false);
+        assert_eq!(shared["launch"]["addOnPack"], false);
+        assert!(shared["launch"].get("viceCityPack").is_none());
         assert_eq!(shared["launch"]["gameLanguage"], "auto");
         assert_eq!(shared["launch"]["disableNativeMods"], false);
         assert_eq!(shared["launch"]["autoMinimize"], true);
@@ -674,6 +678,7 @@ mod tests {
         shared["launch"]["mfgUnlocker"] = serde_json::json!("Z:\\untrusted.dll");
         shared["launch"]["ultimateEdition"] = false.into();
         shared["launch"]["viceCityPack"] = false.into();
+        shared["launch"]["addOnPack"] = false.into();
         shared["launch"]["gameLanguage"] = serde_json::json!("de-DE");
         shared["launch"]["disableNativeMods"] = false.into();
         shared["launch"]["autoMinimize"] = true.into();

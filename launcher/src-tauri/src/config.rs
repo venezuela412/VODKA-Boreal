@@ -487,6 +487,38 @@ impl Config {
         }
     }
 
+    /// Identical launch migration in the GUI and the read-only plan exporter.
+    pub(crate) fn migrate_launch(&mut self) -> bool {
+        let mut dirty = false;
+        let workers = self.launch.subrender_workers;
+        if workers != 0 && !(5..=8).contains(&workers) {
+            self.launch.subrender_workers = workers.clamp(5, 8);
+            dirty = true;
+        }
+        if !PREPARE_MODES.contains(&self.launch.prepare_mode.as_str()) {
+            self.launch.prepare_mode = "full".into();
+            dirty = true;
+        }
+        // The old Mods switch is the launch option now (`LARP_NO_MODS`).
+        if !self.mods.enabled {
+            self.mods.enabled = true;
+            self.launch.disable_native_mods = true;
+            dirty = true;
+        }
+        if let Some(workers) = self.launch.pipeline_workers {
+            let clamped = workers.clamp(1, 32);
+            if clamped != workers {
+                self.launch.pipeline_workers = Some(clamped);
+                dirty = true;
+            }
+        }
+        if self.launch.rt != "hardware" {
+            self.launch.rt = "hardware".into();
+            dirty = true;
+        }
+        dirty
+    }
+
     pub fn load(base: &Path) -> Result<Self> {
         match Self::read_saved(base)? {
             Some(mut config) => {
@@ -496,34 +528,9 @@ impl Config {
                     .ok()
                     .and_then(|exe| exe.parent().map(Path::to_owned));
                 let mut dirty = crate::platform::migrate_core(&mut config.paths, beside.as_deref());
-                let workers = config.launch.subrender_workers;
-                if workers != 0 && !(5..=8).contains(&workers) {
-                    config.launch.subrender_workers = workers.clamp(5, 8);
-                    dirty = true;
-                }
-                if !PREPARE_MODES.contains(&config.launch.prepare_mode.as_str()) {
-                    config.launch.prepare_mode = "full".into();
-                    dirty = true;
-                }
-                // The old Mods switch is the launch option now (`LARP_NO_MODS`).
-                if !config.mods.enabled {
-                    config.mods.enabled = true;
-                    config.launch.disable_native_mods = true;
-                    dirty = true;
-                }
-                if let Some(workers) = config.launch.pipeline_workers {
-                    let clamped = workers.clamp(1, 32);
-                    if clamped != workers {
-                        config.launch.pipeline_workers = Some(clamped);
-                        dirty = true;
-                    }
-                }
+                dirty |= config.migrate_launch();
                 if !SUPPORTED_OVERLAY_LANGUAGES.contains(&config.launch.overlay_language.as_str()) {
                     config.launch.overlay_language = "auto".into();
-                    dirty = true;
-                }
-                if config.launch.rt != "hardware" {
-                    config.launch.rt = "hardware".into();
                     dirty = true;
                 }
                 if !SUPPORTED_LANGUAGES.contains(&config.language.as_str()) {
@@ -1001,7 +1008,9 @@ mod tests {
                 "Default",
             ),
             (serde_json::json!({"mipBias":-0.5}), "", "Profile 1"),
-            (serde_json::json!({}), "frame_warp = on\n", "Profile 1"),
+            (serde_json::json!({}), "upscaler = fsr\n", "Profile 1"),
+            // Frame Warp lives only in the local INI on the AMD branch.
+            (serde_json::json!({}), "frame_warp = on\n", "Default"),
         ] {
             settings::atomic_write(&settings::path(&data), ini.as_bytes()).unwrap();
             fs::write(

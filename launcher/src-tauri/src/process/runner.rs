@@ -789,7 +789,15 @@ impl Runner {
         if kind != Kind::Shaders || report.exit.success() || self.active.lock().unwrap().cancelled {
             return Ok(false);
         }
-        let _ = mode;
+        if report.diagnostics.preparation.console_rejected {
+            anyhow::bail!(
+                "The core rejected --console. Check Settings → Launcher → Folders → VODKA core and select the bundled vodka.exe instead of an older release."
+            );
+        }
+        ensure!(
+            config::PREPARE_MODES.contains(&mode),
+            "Unsupported shader preparation mode. Choose Fast or Full."
+        );
         Ok(report.unknown_prepare)
     }
 

@@ -6,7 +6,7 @@ type Segment = { id: string; labelKey: string; gb: number; kind: 'base' | 'featu
 type Reason = { key: string; params: string[] }
 export const presetAdvice = 'DLSS preset {0} is demanding on this GPU. Try preset K.'
 const trims = [
-  ['neural_rendering', 'off'], ['ray_reconstruction', 'off'], ['frame_warp', 'off'],
+  ['neural_rendering', 'off'], ['ray_reconstruction', 'off'],
   ['dlssInt8', 'off'], ['dlssPreset', 'default'], ['texture_detail', '1 level down'],
   ['texture_detail', '2 levels down'], ['frame_generation', 'off'], ['upscaler_mode', 'performance'], ['console', 'series-s'],
 ] as const

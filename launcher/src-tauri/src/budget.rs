@@ -193,7 +193,6 @@ fn evaluate(hw: &Hardware, config: &Config, settings: &Values, observed: i64) ->
     for (key, value) in [
         ("neural_rendering", "off"),
         ("ray_reconstruction", "off"),
-        ("frame_warp", "off"),
         ("dlssInt8", "off"),
         ("dlssPreset", "default"),
         ("texture_detail", "1 level down"),
@@ -359,11 +358,13 @@ mod tests {
         let values = Values::from([
             ("ray_reconstruction".into(), "on".into()),
             ("neural_rendering".into(), "on".into()),
-            ("frame_warp".into(), "on".into()),
             ("frame_generation".into(), "4x".into()),
             ("upscaler_mode".into(), "native".into()),
             ("frame_rate".into(), "60".into()),
         ]);
+        // The AMD schema leaves Frame Warp local, even on a migrated profile.
+        let ini = settings::path(data.path());
+        settings::atomic_write(&ini, b"[picture]\nframe_warp = on\n").unwrap();
         let original = settings::save(data.path(), &values).unwrap();
         let fit = evaluate_config_fit(&hw, &config, &original);
         let keys: Vec<_> = fit.trim_actions.iter().map(|a| a.key).collect();
@@ -373,7 +374,6 @@ mod tests {
                 #[cfg(not(target_os = "linux"))]
                 "neural_rendering",
                 "ray_reconstruction",
-                "frame_warp",
                 "dlssInt8",
                 "dlssPreset",
                 "texture_detail",
@@ -398,6 +398,7 @@ mod tests {
         for (key, value) in &changes {
             assert_eq!(saved.get(key), Some(value), "{key}");
         }
+        assert!(std::fs::read_to_string(&ini).unwrap().contains("frame_warp = on"));
         let after = evaluate_config_fit(&hw, &config, &saved);
         assert_eq!(config.launch.dlss_int8, "off");
         assert_eq!(config.launch.dlss_preset, "default");

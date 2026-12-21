@@ -319,37 +319,37 @@ pub(super) fn build_for_adapter(
     // pipelines are prepared for it), but writes nothing and goes on without
     // a usable data folder, which only Play needs.
     let play = kind == Kind::Play;
-    {
-        // A moved game folder can leave a stale, automatically saved path (#311).
-        // Only a missing file should fall back. Keep reporting invalid or inaccessible paths.
-        let saved_bindings = !paths.bindings.as_os_str().is_empty()
-            && match paths.bindings.try_exists() {
-                Ok(exists) => exists,
-                Err(_) if !play => false,
-                Err(error) => {
-                    return Err(error).context(
-                        "Checking the key bindings file (Settings → Launcher → Folders → Key bindings file)",
-                    );
-                }
-            };
-        if saved_bindings && play {
-            config::validate_path("bindings", &paths.bindings)
-                .context("Key bindings file (Settings → Launcher → Folders → Key bindings file)")?;
-        }
-        match config::data_dir(&paths.data_dir) {
-            Ok(data) => {
-                child.env("LARP_DATA_DIR", data);
+    // A moved game folder can leave a stale, automatically saved path (#311).
+    // Only a missing file should fall back. Keep reporting invalid or inaccessible paths.
+    let saved_bindings = play && !paths.bindings.as_os_str().is_empty()
+        && match paths.bindings.try_exists() {
+            Ok(exists) => exists,
+            Err(error) => {
+                return Err(error).context(
+                    "Checking the key bindings file (Settings → Launcher → Folders → Key bindings file)",
+                );
             }
-            Err(error) if !play => {
-                eprintln!("data folder unavailable, preparing without saved settings: {error:#}");
-            }
-            Err(error) => return Err(error),
+        };
+    if saved_bindings {
+        config::validate_path("bindings", &paths.bindings)
+            .context("Key bindings file (Settings → Launcher → Folders → Key bindings file)")?;
+    }
+    match config::data_dir(&paths.data_dir) {
+        Ok(data) => {
+            child.env("LARP_DATA_DIR", data);
         }
+        Err(error) if !play => {
+            eprintln!("data folder unavailable, preparing without saved settings: {error:#}");
+        }
+        Err(error) => return Err(error),
+    }
+    // Bindings, panel state and controller files are never consumed offline.
+    if play {
         let bindings_file = if saved_bindings {
             Some(paths.bindings.clone())
         } else if ctx.inherited("LARP_MNK_BINDINGS").is_some() {
             None
-        } else if !write || !play {
+        } else if !write {
             Some(crate::bindings::resolve_path(
                 Path::new(""),
                 &paths.game_dir,
@@ -386,12 +386,12 @@ pub(super) fn build_for_adapter(
         let overlay = &config.launch.overlay_language;
         if !overlay.is_empty() && overlay != "auto" {
             child.env("LARP_OVERLAY_LANG", overlay);
-        } else if config.language.len() >= 2 && config.language[..2].eq_ignore_ascii_case("zh") {
+        } else if config.language.get(..2).is_some_and(|lang| lang.eq_ignore_ascii_case("zh")) {
             child.env("LARP_OVERLAY_LANG", &config.language);
         }
     }
 
-    // Balanced looks up Play's warm manifest before checking previously drawn shaders.
+    // Shader preparation looks up Play's warm manifest before checking previously drawn shaders.
     // It hashes these environment values, including explicit defaults like LARP_RT.
     // The offline host skips presentation plugins and the title's mod loader.
     let dlss_dir = resolve_runtime_dir(root, &paths.game_dir, "dlss", "nvngx_dlss.dll")
@@ -512,7 +512,11 @@ pub(super) fn build_for_adapter(
     {
         child.env("LARP_XESS_FG", rate.to_string());
     }
-    let runtime = dlss_fg_runtime(launch, streamline_dir.is_some(), choice, || nvidia_arch);
+    let runtime = if fixed_off {
+        DlssFg::NoPlugin
+    } else {
+        dlss_fg_runtime(launch, streamline_dir.is_some(), choice, || nvidia_arch)
+    };
     let mfg = match resolve_mfg_unlocker(root, &paths.game_dir, launch, runtime) {
         Ok(path) => path,
         // A stale optional DLL path must not block offline preparation, or

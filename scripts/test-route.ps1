@@ -38,6 +38,9 @@ Seconds a run may take, start included, before it is closed. Default 1800 (the f
 compiles for a long time).
 .PARAMETER Analyze
 Read a saved frametimes.txt and return one timing report per marked segment. No launch or game files needed.
+.PARAMETER AnalyzeLog
+Read an exported text log without running the game. Count overlapping wait signals
+and population changes across the whole file, including loading and menus.
 .PARAMETER StaticProfile
 Disable adaptive population and the handheld background compilation cap for A/B runs.
 .PARAMETER Fsr
@@ -64,6 +67,7 @@ The game's folder or executable. Default: the one play.ps1 remembers (play.txt).
 param(
     [Parameter(Mandatory, ParameterSetName = 'Run')] [string]$Pack,
     [Parameter(Mandatory, ParameterSetName = 'Analyze')] [string]$Analyze,
+    [Parameter(Mandatory, ParameterSetName = 'Log')] [string]$AnalyzeLog,
     [string[]]$Scene = @('all'),
     [ValidateRange(1, 100)] [int]$Runs = 1,
     [switch]$Record,
@@ -320,6 +324,44 @@ function Invoke-Game([string]$gameExe, [string]$out, [int]$limit, [bool]$waitFor
 
 # --- Main -----------------------------------------------------------------------------------
 
+if ($AnalyzeLog) {
+    if (-not (Test-Path -LiteralPath $AnalyzeLog -PathType Leaf)) { throw "Missing log '$AnalyzeLog'." }
+    # Keep no file paths, game data or raw lines in the report. These timings
+    # can overlap on several threads. Do not assign each stall to a single cause.
+    $counts = [ordered]@{
+        LoggedHitches = 0; LongestLoggedMs = $null
+        WithPipelineWait = 0; WithTextureCreation = 0; WithGpuWait = 0
+        PopulationChanges = 0; LowestLoggedPercent = $null
+    }
+    $culture = [Globalization.CultureInfo]::InvariantCulture
+    foreach ($raw in [IO.File]::ReadLines((Get-Item -LiteralPath $AnalyzeLog).FullName)) {
+        if ($raw.Contains('hitch: frame interval exceeded threshold')) {
+            $line = $raw -replace '\x1b\[[0-9;]*m',''
+            if ($line -notmatch '\bdt_ms\s*=\s*(\d+(?:\.\d+)?)(?:\s|$|,)') { continue }
+            $dt = [double]::Parse($Matches[1], $culture)
+            if ($dt -le 0) { continue }
+            $counts.LoggedHitches++
+            if ($dt -gt $counts.LongestLoggedMs) { $counts.LongestLoggedMs = $dt }
+            if ($line -match '\bpso_wait_ms\s*=\s*(\d+(?:\.\d+)?)(?:\s|$|,)' -and
+                [double]::Parse($Matches[1], $culture) -ge 2) { $counts.WithPipelineWait++ }
+            if ($line -match '\btex_make_ms\s*=\s*(\d+(?:\.\d+)?)(?:\s|$|,)' -and
+                [double]::Parse($Matches[1], $culture) -ge 4) { $counts.WithTextureCreation++ }
+            if ($line -match '\bgpu_wait_ms\s*=\s*(\d+(?:\.\d+)?)(?:\s|$|,)' -and
+                [double]::Parse($Matches[1], $culture) -ge 4) { $counts.WithGpuWait++ }
+        } elseif ($raw.Contains('Boreal: ambient population relative to preset')) {
+            $line = $raw -replace '\x1b\[[0-9;]*m',''
+            if ($line -match '\bpercent\s*=\s*(50|65|80|100)\b') {
+                $pct = [int]$Matches[1]
+                $counts.PopulationChanges++
+                if ($null -eq $counts.LowestLoggedPercent -or $pct -lt $counts.LowestLoggedPercent) {
+                    $counts.LowestLoggedPercent = $pct
+                }
+            }
+        }
+    }
+    [pscustomobject]$counts
+    return
+}
 if ($Analyze) {
     if (-not (Test-Path -LiteralPath $Analyze -PathType Leaf)) { throw "Missing frame-time file '$Analyze'." }
     $segments = @(Read-Segments (Get-Item -LiteralPath $Analyze).FullName)

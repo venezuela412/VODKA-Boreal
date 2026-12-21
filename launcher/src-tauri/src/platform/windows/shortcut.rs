@@ -155,6 +155,7 @@ pub(crate) fn write(path: &Path, exe: &Path, entry: Entry) -> Result<()> {
         // SAFETY: all inputs are owned, NUL-terminated UTF-16 strings.
         unsafe {
             link.SetPath(&target)?;
+            link.SetShowCmd(SW_SHOWNORMAL)?;
             link.SetWorkingDirectory(&dir)?;
             link.SetIconLocation(&target, 0)?;
             if entry != Entry::Launcher {

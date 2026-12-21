@@ -54,9 +54,10 @@ test('trim and undo contain only affected controls and skip inactive features an
   assert.equal(fit.estimated_gb * 1024, 11076)
   assert.equal(fit.segments.find(s => s.id === 'neural_rendering').labelKey, 'Neural Rendering')
   assert.deepEqual(fit.trim_actions.map(a => a.key), [
-    'neural_rendering', 'ray_reconstruction', 'frame_warp', 'dlssPreset', 'texture_detail', 'texture_detail', 'frame_generation', 'upscaler_mode',
+    'neural_rendering', 'ray_reconstruction', 'dlssPreset', 'texture_detail', 'texture_detail', 'frame_generation', 'upscaler_mode',
   ])
   const { apply, undo } = trimEdits(cfg, values, fit.trim_actions)
+  for (const edit of [apply, undo]) assert.ok(!('frame_warp' in edit.settings))
   assert.deepEqual(apply.launch, { dlssPreset: 'default' })
   assert.deepEqual(undo.launch, { dlssPreset: 'M' })
   const after = evaluateConfigFit(ampere, config({ ...cfg.launch, ...apply.launch }), { ...values, ...apply.settings })
