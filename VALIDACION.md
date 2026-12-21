@@ -9,11 +9,13 @@
 | Tacto y mando simulados | Cambio de resolución y límite, cruceta, cancelación y panel de actualizaciones a 1040 × 700 y 820 × 560 |
 | Densidad ambiental | 7 de 7 en el módulo aislado con la plataforma simulada. Se comprobaron los límites, grupos incompatibles, sobrecarga sostenida, recuperación, pausa e intervalos irregulares |
 | PowerShell | Pruebas de perfiles, caché de componentes, conservación de datos y rutas con espacios. Recorridos simulados con perfiles fijos y adaptativos, cierres, capturas incompletas y cambios de resolución |
+| Windows x64 en Wine | 50 de 50 casos específicos de perfiles, preparación, validación de caché, arranque y actualizador |
+| Selección ampliada de Windows en Wine | 167 de 187. Los mismos 20 casos fallaron en pre.1. Se enumeran en el informe histórico de abajo. Algunas pruebas esperan modos de preparación antiguos u opciones de NVIDIA |
 
 ## Interpretación de los resultados
 
 - La versión anterior podía pedir una preparación completa y volver a procesar la lista de creación al iniciar el juego. La nueva ruta usa preparación rápida y compilación selectiva. Con caché válida conserva el trabajo reutilizable. Al cambiar el núcleo o el controlador puede reconstruirse el índice de pipelines. Las primeras visitas a una zona aún pueden producir pausas.
-- El control de densidad solo actúa al detectar que el juego dibuja el mundo y admite los ajustes de población. Se comprobó con intervalos simulados de 35 ms y una secuencia posterior estable. Una prueba de recuperación con el equipo de compilación ocupado no recuperó densidad. Se midieron 71 de 788 intervalos por encima de 24,44 ms. Superaba el 5 % de retrasos permitido para recuperar detalle. Una prueba con reloj simulado confirmó que se recupera un nivel por cada cuatro ventanas estables de dos segundos.
+- El control de densidad solo actúa al detectar que el juego dibuja el mundo y admite los ajustes de población. Se comprobó con intervalos simulados de 35 ms y una secuencia posterior estable. Una prueba de recuperación con el equipo de compilación ocupado no recuperó densidad. Se midieron 71 de 788 intervalos por encima de 24,44 ms. Superaba el 5 % de retrasos permitido para recuperar detalle. Al repetir con menos carga, 15 de 1 014 intervalos llegaron tarde y la densidad volvió a subir. Una prueba con reloj simulado confirmó que se recupera un nivel por cada cuatro ventanas estables de dos segundos.
 - Los controles táctiles y del mando se probaron en la interfaz web. Faltan la pantalla táctil física, XInput en la Apex y la presentación en la pantalla integrada. El selector de carpetas usa Windows.
 - El actualizador requiere una versión superior marcada como Latest y sus archivos. La comprobación de interfaz simula la respuesta de una versión futura. El reinicio automático después de una actualización pública entre dos versiones reales de Boreal está pendiente.
 
