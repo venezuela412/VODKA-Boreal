@@ -5,6 +5,10 @@ $route = Join-Path $PSScriptRoot 'test-route.ps1'
 if (-not (Test-Path -LiteralPath $route -PathType Leaf)) {
     $route = Join-Path (Split-Path -Parent $PSScriptRoot) 'test-route.ps1'
 }
+foreach ($cap in '45', '60') {
+    $portable = Get-PortableLaunch $cap '' @{}
+    if ($portable.Console -ne 'series-x') { throw 'Boreal must default to Series X.' }
+}
 $slow = Get-HandheldOptions 45
 $fast = Get-HandheldOptions 60
 foreach ($preset in $slow, $fast) {

@@ -33,7 +33,7 @@ function releaseSummary(info: UpdateInfo): string {
 
 function updateMenu(): string {
   return `<button type="button" class="rail-update-btn" id="rail-update-btn" popovertarget="update-menu"
-      aria-label="${tx('VODKA-RDNA version')}"></button>
+      aria-label="${tx('VODKA Boreal version')}"></button>
     <div class="action-menu" popover id="update-menu" role="group" aria-label="${tx('VODKA update')}">
       <p>${tx('Installed v{0}', state.boot.appVersion)}</p>
       ${state.boot.platform?.updateMode === 'manual' ? `
@@ -104,7 +104,7 @@ function drawUpdateUi(): void {
       <div class="update-banner-head">
         ${icons.download}
         <div class="update-banner-copy">
-          <strong>${tx('VODKA-RDNA {0} is available', available.latestVersion)}</strong>
+          <strong>${tx('VODKA Boreal {0} is available', available.latestVersion)}</strong>
           <small>${esc(releaseSummary(available))}</small>
         </div>
         <div class="update-banner-actions">
@@ -165,7 +165,7 @@ async function checkForUpdates(manual: boolean): Promise<void> {
       try { state.dismissedVersion = localStorage.getItem(laterKey) ?? '' } catch { /* session only */ }
     }
     if (manual) showCheckResult(info.updateAvailable
-      ? t('VODKA-RDNA {0} is available', info.latestVersion)
+      ? t('VODKA Boreal {0} is available', info.latestVersion)
       : t("You're up to date"))
   } catch (error) {
     if (manual) showCheckResult(backendText(String(error)), true)
@@ -188,7 +188,7 @@ function showUpdate(): void {
   dialog.setAttribute('aria-labelledby', 'version-title')
   const size = info.assetSize ? ` · ${formatBytes(info.assetSize)}` : ''
   dialog.innerHTML = `
-    <h2 id="version-title">${tx('VODKA-RDNA {0} is available', info.latestVersion)}${esc(size)}</h2>
+    <h2 id="version-title">${tx('VODKA Boreal {0} is available', info.latestVersion)}${esc(size)}</h2>
     <p>${tx('Installed v{0}', info.currentVersion)}</p>
     <p>${tx('VODKA will verify the download against the SHA-256 checksum from {0}.', info.source ?? 'GitHub')}</p>
     <div class="release-notes" tabindex="0" dir="auto">${esc(info.notes.trim() || info.releaseName)}</div>

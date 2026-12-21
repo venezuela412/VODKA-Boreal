@@ -858,7 +858,7 @@ const COMMUNITY_LINKS: &[(&str, &str)] = &[
     ),
     (
         "releases",
-        "https://github.com/VGLALALA/vodka-rdna/releases",
+        "https://github.com/venezuela412/VODKA-Boreal/releases",
     ),
     ("report-issue", diagnostics::ISSUE_URL),
     (
@@ -1213,7 +1213,7 @@ fn main() {
         let message = HSTRING::from(format!("Extract the complete launcher ZIP again.\n{error:#}"));
         // SAFETY: both message strings live until this modal dialog returns.
         unsafe {
-            let _ = MessageBoxW(None, &message, w!("VODKA RDNA"), MB_OK | MB_ICONERROR);
+            let _ = MessageBoxW(None, &message, w!("VODKA Boreal"), MB_OK | MB_ICONERROR);
         }
         std::process::exit(1);
     }

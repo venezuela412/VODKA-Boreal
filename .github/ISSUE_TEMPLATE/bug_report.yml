@@ -7,14 +7,14 @@ body:
       value: |
         Thanks for reporting! Reports with **logs and specs** get fixed far faster; without them we usually can't do anything.
 
-        **Before you post:** update to the latest vodka-rdna (launcher sidebar → Check updates) and open **PC Setup** in the launcher; it fixes the most common causes of crashes (pagefile, GPU choice). Update your AMD driver (Adrenalin) too.
+        **Before you post:** download the latest VODKA Boreal build from Releases and open **PC Setup** in the launcher; it fixes the most common causes of crashes (pagefile, GPU choice). Update your AMD driver (Adrenalin) too.
 
-        vodka-rdna is made for **AMD Radeon** cards. On an NVIDIA card, use [VODKA](https://github.com/skuza-oss/vodka) itself.
+        VODKA Boreal is made for **AMD Radeon** cards. On an NVIDIA card, use [VODKA](https://github.com/skuza-oss/vodka) itself.
 
   - type: input
     id: version
     attributes:
-      label: vodka-rdna version
+      label: VODKA Boreal version
       description: Shown at the bottom of the launcher sidebar.
       placeholder: v1.1.0
     validations:
@@ -121,7 +121,7 @@ body:
     attributes:
       label: Checks
       options:
-        - label: I'm on the latest vodka-rdna version.
+        - label: I'm on the latest VODKA Boreal version.
           required: true
         - label: I opened PC Setup and applied the recommended fixes (or say below why not).
           required: false

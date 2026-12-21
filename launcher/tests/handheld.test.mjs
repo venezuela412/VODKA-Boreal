@@ -13,7 +13,7 @@ const { setLanguage } = await import('../src/i18n.ts')
 const { renderHardwarePresets, displayToken, activeTierId } = await import('../src/rdna-view.ts')
 
 test('a low-memory Radeon can select either portable cap without unlocking desktop tiers', async () => {
-  const base = { console: 'series-s', resolution: '1280x720', frameGeneration: 'off',
+  const base = { console: 'series-x', resolution: '1280x720', frameGeneration: 'off',
     textureDetail: '2 levels down', minVramGb: 0, minRamGb: 0 }
   state.boot = { presets: [
     { ...base, id: 'handheld-45', label: 'Handheld 45', frameRate: '45', rank: 0, upscalerMode: 'balanced' },
@@ -31,7 +31,7 @@ test('a low-memory Radeon can select either portable cap without unlocking deskt
   assert.match(html, /Portátil 60/)
   assert.match(html, /Límite de FPS · 45/)
   assert.match(html, /Límite de FPS · 60/)
-  assert.match(html, /1280×720 · FSR 3.1/)
+  assert.match(html, /Series X · 1280×720 · FSR 3.1/)
   assert.match(html, /Sin generación de fotogramas/)
   assert.equal(displayToken('handheld-60'), 'Handheld 60')
   assert.match(html, /data-tier="handheld-45" aria-pressed="true"/)

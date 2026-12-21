@@ -42,7 +42,7 @@ Read a saved frametimes.txt and return one timing report per marked segment. No 
 1080p or 1200p. Series X, the title's 1/1 scale with TAA and no frame generation.
 Use -FrameRate 45 (default) or 60. This writes scaling_mode and taa to the data folder.
 .PARAMETER Handheld
-45 or 60. Series S at 1280x720 with FSR 3.1 and frame generation off.
+45 or 60. Series X at 1280x720 with FSR 3.1 and frame generation off.
 Explicit Console, Resolution and FrameRate arguments override these defaults.
 .PARAMETER Game
 The game's folder or executable. Default: the one play.ps1 remembers (play.txt).
@@ -408,6 +408,7 @@ foreach ($name in $scenes) {
         # a different title data directory. This is not a GPU buffer readback.
         $fallback = $false
         $nativeRead = $null
+        $reportedConsole = $null
         if ($Native) {
             $ratioRead = $false
             $outputRead = $false
@@ -415,6 +416,9 @@ foreach ($name in $scenes) {
                 $path = Join-Path $out $file
                 if (-not (Test-Path -LiteralPath $path -PathType Leaf)) { continue }
                 foreach ($line in [IO.File]::ReadLines($path)) {
+                    if ($line -match '^\s*console\s+Xbox Series ([XS])\s*$') {
+                        $reportedConsole = 'series-' + $Matches[1].ToLowerInvariant()
+                    }
                     if ($line.Contains('output 1920x1200 is not one of the title')) { $fallback = $true }
                     if ($line.Contains('settings.ini:') -and $line.Contains('scaling_mode=1/1') -and
                         $line.Contains('taa=1') -and $line.Contains('upscaler=off') -and $line.Contains('frame_generation=off')) {
@@ -423,12 +427,14 @@ foreach ($name in $scenes) {
                     if ($line.Contains("output size this run: $Resolution from ")) { $outputRead = $true }
                 }
             }
-            $nativeRead = $ratioRead -and $outputRead
+            $nativeRead = $ratioRead -and $outputRead -and $reportedConsole -eq 'series-x'
         }
         if ($how -eq 'done') {
             if ((Get-Item -LiteralPath (Join-Path $out 'crashes.log') -ErrorAction SilentlyContinue).Length -gt 0) { $how = 'crash log' }
             elseif ($fallback) { $how = 'resolution fallback' }
             elseif (-not $measured.Count) { $how = 'no frame times' }
+            elseif ($Native -and $reportedConsole -eq 'series-s') { $how = 'wrong console' }
+            elseif ($Native -and -not $reportedConsole) { $how = 'console unconfirmed' }
             elseif ($Native -and -not $nativeRead) { $how = 'native settings unconfirmed' }
         }
         $lines = @("scene $name, run ${run}: $how", ($measured | Format-Table -AutoSize | Out-String -Width 200).TrimEnd())
@@ -438,7 +444,7 @@ foreach ($name in $scenes) {
         foreach ($m in $measured) {
             $rows.Add([pscustomobject]@{
                     Scene = $name; Run = $run; Result = $how; Handheld = $Handheld; Native = $Native; NativeSettingsRead = $nativeRead; Fallback = $fallback
-                    Cap = $vars.LARP_FRAME_RATE; Output = $vars.LARP_RESOLUTION; Console = $Console
+                    Cap = $vars.LARP_FRAME_RATE; Output = $vars.LARP_RESOLUTION; Console = $Console; ReportedConsole = $reportedConsole
                     P99Ms = $m.P99Ms; Over45Pct = $m.Over45Pct; Over60Pct = $m.Over60Pct; Over50ms = $m.Over50ms
                     Segment = $m.Segment; Frames = $m.Frames
                     AvgFps = $m.AvgFps; Low1Fps = $m.Low1Fps; Low01Fps = $m.Low01Fps; LongestMs = $m.LongestMs

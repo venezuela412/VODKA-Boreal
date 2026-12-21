@@ -10,7 +10,7 @@ Then it starts the game.
 1080p or 1200p. Series X, the title's 1/1 scale with TAA and no frame generation.
 Use -FrameRate 45 (default) or 60. This writes scaling_mode and taa to the data folder.
 .PARAMETER Handheld
-45 or 60. Series S at 1280x720 with FSR 3.1 and frame generation off.
+45 or 60. Series X at 1280x720 with FSR 3.1 and frame generation off.
 Explicit Console, Resolution and FrameRate arguments override these defaults.
 .PARAMETER Game
 Your copy of the game: its folder (the one with MicrosoftGame.config), or its executable. Asked for once and

@@ -141,7 +141,7 @@ impl Tier {
 
     pub const fn console(self) -> &'static str {
         match self {
-            Tier::Handheld45 | Tier::Handheld60 | Tier::Low | Tier::Medium => "series-s",
+            Tier::Low | Tier::Medium => "series-s",
             _ => "series-x",
         }
     }
@@ -491,7 +491,7 @@ mod tests {
             apply_to_launch(tier, &mut launch);
             assert_eq!(launch.graphics_preset, id);
             assert_eq!(launch.resolution, "1280x720");
-            assert_eq!(launch.console, "series-s");
+            assert_eq!(launch.console, "series-x");
             assert_eq!(launch.subrender_workers, 5);
             assert!(!launch.lazy_pipelines && !launch.use_mfg_unlocker);
             let dir = tempfile::tempdir().unwrap();

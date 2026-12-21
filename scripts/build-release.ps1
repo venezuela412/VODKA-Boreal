@@ -260,7 +260,7 @@ Assert-BuildId 'vodka-launcher.exe' ([IO.File]::ReadAllBytes($launcherExe)) $bui
 $shaderFiles = @()
 
 
-$package = 'vodka-rdna-win64'
+$package = 'VODKA-Boreal-Win64'
 $zipName = "$package.zip"
 $setupName = 'VODKA-Setup.exe'
 $nrZipName = 'vodka-nr-win64.zip'

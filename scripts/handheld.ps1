@@ -48,7 +48,7 @@ function Get-PortableLaunch {
         }
     }
     [pscustomobject]@{
-        Console = if ($Bound.ContainsKey('Console')) { $Bound['Console'] } else { 'series-s' }
+        Console = if ($Bound.ContainsKey('Console')) { $Bound['Console'] } else { 'series-x' }
         Resolution = if ($Bound.ContainsKey('Resolution')) { $Bound['Resolution'] } else { '1280x720' }
         Rate = if ($Bound.ContainsKey('FrameRate')) { $Bound['FrameRate'] } else { [int]$Handheld }
         Options = Get-HandheldOptions $Handheld

@@ -990,7 +990,7 @@ function mountShell(): void {
       </div>
 
       <header class="top" data-tauri-drag-region>
-        <div class="brand" data-tauri-drag-region title="VODKA-RDNA, based on VODKA by skuza and VGLALALA">${brandMark}<b data-tauri-drag-region>VODKA-RDNA</b></div>
+        <div class="brand" data-tauri-drag-region title="VODKA Boreal · AMD Radeon · VODKA by skuza and VGLALALA">${brandMark}<b data-tauri-drag-region>VODKA Boreal</b></div>
         <nav class="nav" role="tablist" aria-label="${tx('Primary views')}">
           <span class="slab"></span>
           ${primary.map(id => `<button class="nv" id="tab-${id}" role="tab" data-tab="${id}" aria-controls="pane"
@@ -1000,9 +1000,9 @@ function mountShell(): void {
         </nav>
         <div class="grow" data-tauri-drag-region></div>
         <div class="rail-links">
-          <button type="button" class="rail-link releases" data-action="open-link" data-link="releases" aria-label="${tx('VODKA-RDNA releases')}" title="${tx('VODKA-RDNA releases on GitHub (VGLALALA/vodka-rdna)')}">
+          <button type="button" class="rail-link releases" data-action="open-link" data-link="releases" aria-label="${tx('VODKA Boreal releases')}" title="${tx('VODKA Boreal releases on GitHub (venezuela412/VODKA-Boreal)')}">
             <span class="rail-link-icon">${icons.download}</span>
-            <span class="rail-link-text"><strong>${tx('Releases')}</strong><small>VGLALALA/vodka-rdna</small></span>
+            <span class="rail-link-text"><strong>${tx('Releases')}</strong><small>venezuela412/VODKA-Boreal</small></span>
           </button>
         </div>
       </header>

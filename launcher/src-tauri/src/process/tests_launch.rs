@@ -254,9 +254,14 @@ fn portable_play_and_preparation_agree_despite_stale_xess() {
                     child_env(&command, "LARP_UPSCALER"),
                     Some(std::ffi::OsStr::new("off"))
                 );
-                if kind == Kind::Play {
-                    assert!(command.get_args().any(|arg| arg == "series-x"));
-                }
+            }
+            if kind == Kind::Play {
+                let args: Vec<_> = command.get_args().collect();
+                assert!(
+                    args.windows(2)
+                        .any(|pair| pair[0] == "--console" && pair[1] == "series-x")
+                );
+                assert!(!args.iter().any(|arg| *arg == "series-s"));
             }
         }
     }
