@@ -236,3 +236,6 @@ fn enabled_by_default(name: &str) -> bool {
         value == "0" || value.eq_ignore_ascii_case("off")
     })
 }
+
+/// Last present showed notable pipeline or texture creation work.
+pub use host::asset_stall;

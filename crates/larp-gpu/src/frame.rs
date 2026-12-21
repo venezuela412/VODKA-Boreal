@@ -50,6 +50,18 @@ pub fn boreal_target_fps() -> Option<u32> {
     })
 }
 
+/// Read the cap installed by settings, including a manual override. Do not
+/// chase 60 when a user explicitly limits the game to a different rate.
+pub fn population_target() -> Option<u32> {
+    let requested = boreal_target_fps()?;
+    Some(match MIN_INTERVAL_US.load(Ordering::Acquire) {
+        0 => requested,
+        16_667 => 60,
+        22_222 => 45,
+        _ => 0,
+    })
+}
+
 pub(crate) fn even_pacing() -> bool {
     static ON: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
     *ON.get_or_init(|| {

@@ -175,7 +175,7 @@ pub(crate) fn on_present() {
         cell::Cell,
         time::{Duration, Instant},
     };
-    let Some(fps) = larp_gpu::frame::boreal_target_fps() else {
+    let Some(fps) = larp_gpu::frame::population_target() else {
         return;
     };
     if !STATE.is_crowd_hooked() && !STATE.is_traffic_hooked() {
@@ -198,11 +198,16 @@ pub(crate) fn on_present() {
         let now = Instant::now();
         if let Some(last) = last {
             let elapsed = now.saturating_duration_since(last).as_micros() as u64;
-            if let Some(percent) = load.record(elapsed, fps) {
+            let busy = larp_gpu::overlay::perf::gpu_busy();
+            let saturated = busy.is_some_and(|pct| pct >= 95.0);
+            let blocked = larp_gpu::asset_stall();
+            if let Some(percent) = load.sample(elapsed, fps, blocked, saturated) {
                 STATE.adapt(percent);
                 tracing::info!(
                     fps,
                     percent,
+                    gpu_busy = ?busy,
+                    blocked,
                     "Boreal: ambient population relative to preset"
                 );
             }

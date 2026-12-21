@@ -105,7 +105,7 @@ pub(crate) fn second(busy_percent: f64, copied_mb: f64) {
 
 /// The card's busy share of the last second, percent; `None` before the
 /// first.
-pub(super) fn gpu_busy() -> Option<f32> {
+pub fn gpu_busy() -> Option<f32> {
     Some(f32::from_bits(BUSY.load(Ordering::Relaxed))).filter(|b| !b.is_nan())
 }
 

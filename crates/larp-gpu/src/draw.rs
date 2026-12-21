@@ -10,6 +10,8 @@
 
 use std::sync::atomic::{AtomicU64, Ordering};
 
+mod vertex_slots;
+
 use larp_shader::{ResourceType, RootType, UsedResource};
 
 use crate::askwhy::{Ask, Who};
@@ -3738,10 +3740,11 @@ impl State {
             let mut whole = true;
             let mut views = [D3D12_VERTEX_BUFFER_VIEW::default(); 32];
             let mut count = 0;
-            for (slot, (view, &v)) in views.iter_mut().zip(&self.vertex).enumerate() {
-                if slots & 1 << slot == 0 {
-                    continue;
-                }
+            // Input layouts in crowds often use only a few of the 32 slots.
+            // Keep holes zeroed and submit through the highest enabled slot.
+            for slot in vertex_slots::active(slots) {
+                let v = self.vertex[slot];
+                let view = &mut views[slot];
                 count = slot + 1;
                 if v.address == 0 || v.size == 0 {
                     continue;

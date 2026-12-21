@@ -1659,6 +1659,15 @@ pub(crate) const HITCH_TEX_MAKE: usize = 10;
 /// Host textures placed in heaps this frame (a count, not microseconds).
 pub(crate) const HITCH_TEX_COUNT: usize = 11;
 static HITCH_US: [std::sync::atomic::AtomicU64; 12] = [const { std::sync::atomic::AtomicU64::new(0) }; 12];
+// Published with the latest present. These counters can overlap, so use
+// their presence as a hint only, never as additive frame times.
+static ASSET_STALL: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
+/// A significant pipeline or texture creation wait in the last frame.
+pub fn asset_stall() -> bool {
+    ASSET_STALL.load(Ordering::Relaxed)
+}
+
 static HITCH_DRAWN_PREV: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
 
 #[inline]
@@ -14932,6 +14941,7 @@ impl Meter {
     fn frame(&mut self, hwnd: HWND) {
         let now = std::time::Instant::now();
         let h_us = HITCH_US.each_ref().map(|c| c.swap(0, Ordering::Relaxed));
+        ASSET_STALL.store(h_us[HITCH_PSO_WAIT] >= 2_000 || h_us[HITCH_TEX_MAKE] >= 4_000, Ordering::Relaxed);
         let drawn_now = crate::draw::drawn();
         let frame_draws = drawn_now.saturating_sub(HITCH_DRAWN_PREV.swap(drawn_now, Ordering::Relaxed));
         if let Some(before) = self.presented.replace(now) {
