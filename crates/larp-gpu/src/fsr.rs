@@ -277,27 +277,19 @@ fn version_key(name: &str) -> Vec<u32> {
     name.trim().split('.').map(|part| part.trim().parse().unwrap_or(0)).collect()
 }
 
-/// The provider to pin for the context about to be made: the version asked
-/// for or this host's default, where the runtime offers it; `None` (the
-/// newest it offers) otherwise.
-fn pinned_version() -> Option<(u64, String)> {
-    let major = wanted_major()?;
-    let offered = ffx::versions(ffx::CREATE_UPSCALE);
-    let found = pick_version(&offered, major);
-    let asked = ASKED_VERSION.load(Relaxed) != 0;
-    match &found {
-        Some((_, name)) => tracing::info!(
-            version = %name,
-            by = if asked { "fsr_version" } else { "the card's default" },
-            "FSR: upscaler version picked"
-        ),
-        None => tracing::warn!(
-            major,
-            offered = ?offered.iter().map(|(_, n)| n.as_str()).collect::<Vec<_>>(),
-            "FSR: the runtime offers no such upscaler version; the newest is taken"
-        ),
+// Keep fallback one-way. Never promote a 3.1 request to an experimental
+// provider on an older GPU. An empty list means the runtime cannot enumerate.
+fn candidates(offered: &[(u64, String)], major: u32) -> Vec<(u64, String)> {
+    let mut list = Vec::new();
+    if let Some(first) = pick_version(offered, major) {
+        list.push(first);
     }
-    found
+    if major == 4 {
+        if let Some(previous) = pick_version(offered, 3) {
+            list.push(previous);
+        }
+    }
+    list
 }
 
 /// The FSR version option's line for the menu: what is asked for and what
@@ -334,43 +326,62 @@ pub(crate) fn create(desc: *const u8) -> (Context, u32) {
         (Context { runtime: None }, if result == ffx::OK { ffx::ERROR } else { result })
     };
     let Some(api) = ffx::api() else { return refused("no FidelityFX runtime", ffx::ERROR) };
-    let Some(mut backend) = ffx::backend() else { return refused("no host device", ffx::ERROR) };
+    let major = wanted_major();
+    let choices = major.map(|n| candidates(&ffx::versions(ffx::CREATE_UPSCALE), n)).unwrap_or_default();
+    if major == Some(4) && choices.first().is_some_and(|(_, name)| name.trim().starts_with("3.1")) {
+        tracing::warn!("FSR 4 unavailable, using FSR 3.1");
+    }
+    let mut index = 0;
     let version = title_version(desc);
-    let pinned = pinned_version();
-    let mut version_desc = UpscaleVersion { header: Header::new(ffx::CREATE_UPSCALE_VERSION), version: version.unwrap_or(0) };
-    let mut override_desc = ffx::OverrideVersion {
-        header: Header::new(ffx::OVERRIDE_VERSION),
-        version_id: pinned.as_ref().map_or(0, |(id, _)| *id),
-    };
-    if pinned.is_some() {
-        override_desc.header.next = if version.is_some() { &mut version_desc.header } else { std::ptr::null_mut() };
-        backend.header.next = &mut override_desc.header;
-    } else if version.is_some() {
-        backend.header.next = &mut version_desc.header;
-    }
-    let mut create = CreateUpscale {
-        header: Header { kind: ffx::CREATE_UPSCALE, next: &mut backend.header },
-        flags: title.flags,
-        max_render: title.max_render,
-        max_upscale: title.max_upscale,
-        message: Some(message as Message),
-    };
-    let mut context: ffx::Context = std::ptr::null_mut();
-    // (What the context takes of the card is in no pool of the account:
-    // the system's figures around its making say it.)
-    let memory = |when| {
-        if let Some(host) = crate::host::host() {
-            host.log_video_memory(when);
+    let mut context = loop {
+        // Rebuild every descriptor, including the backend, before retrying.
+        let Some(mut backend) = ffx::backend() else { return refused("no host device", ffx::ERROR) };
+        let pinned = choices.get(index);
+        if let Some((_, name)) = pinned {
+            tracing::info!(version = %name, "FSR: upscaler version picked");
         }
+        let mut version_desc = UpscaleVersion { header: Header::new(ffx::CREATE_UPSCALE_VERSION), version: version.unwrap_or(0) };
+        let mut override_desc = ffx::OverrideVersion {
+            header: Header::new(ffx::OVERRIDE_VERSION),
+            version_id: pinned.map_or(0, |(id, _)| *id),
+        };
+        if pinned.is_some() {
+            override_desc.header.next = if version.is_some() { &mut version_desc.header } else { std::ptr::null_mut() };
+            backend.header.next = &mut override_desc.header;
+        } else if version.is_some() {
+            backend.header.next = &mut version_desc.header;
+        }
+        let mut create = CreateUpscale {
+            header: Header { kind: ffx::CREATE_UPSCALE, next: &mut backend.header },
+            flags: title.flags,
+            max_render: title.max_render,
+            max_upscale: title.max_upscale,
+            message: Some(message as Message),
+        };
+        let mut context: ffx::Context = std::ptr::null_mut();
+        // (What the context takes of the card is in no pool of the account:
+        // the system's figures around its making say it.)
+        let memory = |when| {
+            if let Some(host) = crate::host::host() {
+                host.log_video_memory(when);
+            }
+        };
+        memory("right before the FSR context is made");
+        // SAFETY: the runtime's call with a chain of our descriptions, alive
+        // for the call.
+        let result = unsafe { (api.create)(&mut context, &mut create.header, std::ptr::null()) };
+        memory("right after the FSR context is made");
+        if result == ffx::OK && !context.is_null() {
+            break context;
+        }
+        // Only retry a clean refusal. A non-null handle on an error has
+        // unspecified ownership. Do not reuse it or call another provider.
+        if !context.is_null() || index + 1 >= choices.len() {
+            return refused("the runtime refused it", result);
+        }
+        tracing::warn!(result, "FSR 4 context rejected, retrying FSR 3.1");
+        index += 1;
     };
-    memory("right before the FSR context is made");
-    // SAFETY: the runtime's call with a chain of our descriptions, alive
-    // for the call.
-    let result = unsafe { (api.create)(&mut context, &mut create.header, std::ptr::null()) };
-    memory("right after the FSR context is made");
-    if result != ffx::OK || context.is_null() {
-        return refused("the runtime refused it", result);
-    }
     CREATED.fetch_add(1, Relaxed);
     let running = ffx::provider(&mut context);
     tracing::info!(
@@ -655,6 +666,15 @@ mod tests {
         assert_eq!(pick_version(&offered(), 3).map(|v| v.1).as_deref(), Some("3.1.10"));
         assert_eq!(pick_version(&offered()[1..3], 4), None, "no FSR 4 offered");
         assert_eq!(pick_version(&[(3, "2.3.4".to_owned())], 3), None, "FSR 2 is not 3.1");
+    }
+
+    #[test]
+    fn four_can_fall_back_to_the_latest_three_but_never_the_reverse() {
+        let list = offered();
+        assert_eq!(candidates(&list, 4), vec![list[0].clone(), list[3].clone()]);
+        assert_eq!(candidates(&list[1..], 4), vec![list[3].clone()]);
+        assert_eq!(candidates(&list, 3), vec![list[3].clone()]);
+        assert!(candidates(&[], 4).is_empty());
     }
 
     #[test]
