@@ -33,7 +33,7 @@ La receta compila el núcleo y la interfaz, comprueba el cargador de WebView2 de
 
 1. Cambia la versión en `launcher/package.json`, `launcher/src-tauri/Cargo.toml`, `launcher/src-tauri/tauri.conf.json` y `CHANGELOG.md`. Actualiza `Cargo.lock` y compila el núcleo y la interfaz con el mismo identificador.
 2. Genera el ZIP portátil y su SHA-256. Conserva el nombre `VODKA-Boreal-Win64.zip` y el directorio interno `VODKA-Boreal/`. Incluye los dos ejecutables. El actualizador valida que el cargador de WebView2 siga siendo el mismo. Un cambio de cargador requiere extraer el ZIP completo en una carpeta nueva.
-3. Crea una etiqueta de versión superior, por ejemplo `v1.0.0-pre.5`. Adjunta el ZIP, `SHA256SUMS.txt` y las fuentes correspondientes al borrador en GitHub. Comprueba los archivos y publica como **Latest**. Usa **Preview** en el título si es experimental.
+3. Crea una etiqueta de versión superior, por ejemplo `v1.0.0-pre.6`. Adjunta el ZIP, `SHA256SUMS.txt` y las fuentes correspondientes al borrador en GitHub. Comprueba los archivos y publica como **Latest**. Usa **Preview** en el título si es experimental.
 4. Comprueba que `https://api.github.com/repos/venezuela412/VODKA-Boreal/releases/latest` devuelve esa etiqueta y los dos archivos del actualizador. Un commit o una etiqueta sin publicación no activa la actualización.
 
 El usuario de pre.2 o posterior puede pulsar **Actualizaciones → Buscar actualizaciones → Actualizar y reiniciar** o activar **Instalar al abrir**. El programa comprueba la suma SHA-256, guarda una copia de las partidas antes de instalar e intenta reiniciarse desde la misma carpeta. El hash detecta descargas dañadas. Esta compilación carece de firma digital.

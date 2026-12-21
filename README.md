@@ -1,18 +1,26 @@
 # VODKA Boreal
 
-**Español** · [English](README.en.md) · [v1.0.0-pre.4 (Preview)](https://github.com/venezuela412/VODKA-Boreal/releases/tag/v1.0.0-pre.4)
+**Español** · [English](README.en.md) · [v1.0.0-pre.5 (Preview)](https://github.com/venezuela412/VODKA-Boreal/releases/tag/v1.0.0-pre.5)
 
 Launcher portátil para consolas de mano con Windows y gráficos AMD Radeon. Elige la carpeta del juego y Boreal ajusta el perfil de Xbox Series X según la GPU y la pantalla.
 
-**[Descargar ZIP para Windows x64](https://github.com/venezuela412/VODKA-Boreal/releases/download/v1.0.0-pre.4/VODKA-Boreal-Win64.zip)** · [SHA-256](https://github.com/venezuela412/VODKA-Boreal/releases/download/v1.0.0-pre.4/SHA256SUMS.txt) · [Versiones](https://github.com/venezuela412/VODKA-Boreal/releases)
+**[Descargar ZIP para Windows x64](https://github.com/venezuela412/VODKA-Boreal/releases/download/v1.0.0-pre.5/VODKA-Boreal-Win64.zip)** · [SHA-256](https://github.com/venezuela412/VODKA-Boreal/releases/download/v1.0.0-pre.5/SHA256SUMS.txt) · [Versiones](https://github.com/venezuela412/VODKA-Boreal/releases)
 
-![Inicio de Boreal con la Radeon 8060S, 1200p y límite de 45 FPS. Datos simulados.](https://raw.githubusercontent.com/venezuela412/VODKA-Boreal/v1.0.0-pre.4/docs/boreal-es.png)
+![Inicio de Boreal con la Radeon 8060S, 1200p y límite de 45 FPS. Datos simulados.](https://raw.githubusercontent.com/venezuela412/VODKA-Boreal/v1.0.0-pre.5/docs/boreal-es.png)
 
 ## Empezar
 
 1. Extrae el ZIP completo en una carpeta con permiso de escritura. Abre **`vodka-launcher.exe`**. Deja `vodka.exe` y la carpeta `webview2` a su lado.
 2. Pulsa **Elegir carpeta** y selecciona la que contiene `MicrosoftGame.config`. Si ya aparece la ruta correcta, pulsa **Usar esta carpeta**.
 3. Pulsa **Recomendado** y luego **Jugar**. El primer inicio puede tardar mientras descarga componentes y prepara shaders. **EN** cambia el idioma.
+
+## Grabar una partida con tirones
+
+1. Pulsa **Grabar y jugar**. Elige dónde guardar el informe. Boreal recuerda esa carpeta y puedes cambiarla en **Carpeta de informes**.
+2. Juega hasta que notes el problema. Cierra el juego o pulsa **Detener**. Deja abierto el launcher hasta que termine de guardar.
+3. Pulsa **Abrir carpeta** para adjuntar el ZIP o **Copiar resumen** para pegar el texto en un chat. Hay un TXT junto al ZIP.
+
+**Jugar** abre una partida sin grabar. El informe contiene tiempos por fotograma, uso de CPU, GPU y memoria, ajustes gráficos y eventos del juego. Todo queda en tu equipo hasta que decidas compartirlo. [Qué incluye el informe y cómo leerlo](AMD-PORTATIL.md#grabar-un-informe)
 
 ## Controles
 
@@ -51,7 +59,7 @@ Para medir el coste de cada versión, [compara el mismo recorrido con FSR 3.1 y 
 
 Para probar **60 FPS sin Frame Gen**, pulsa **Recomendado** y después selecciona **1080p** y **60 FPS**. Desactiva AFMF en Adrenalin. Compara el mismo cruce con la caché preparada. A 60 FPS cada fotograma tiene 16,67 ms. Usa **F9** para ver el rendimiento y **F10** para confirmar el escalador. Prueba **TAA 1:1** si quieres renderizado nativo.
 
-Si los fotogramas se retrasan de forma sostenida, Boreal reduce gradualmente los peatones y vehículos ambientales donde el juego lo permite. Con el ritmo recuperado vuelve a subir la densidad. [Medir el efecto de los NPC](AMD-PORTATIL.md#comparar-la-densidad-de-población) · [Analizar los tirones del registro](AMD-PORTATIL.md#analizar-un-registro)
+Si los fotogramas se retrasan de forma sostenida, Boreal reduce gradualmente los peatones y vehículos ambientales donde el juego lo permite. Con el ritmo recuperado vuelve a subir la densidad. [Medir el efecto de los NPC](AMD-PORTATIL.md#comparar-la-densidad-de-población) · [Grabar un informe](AMD-PORTATIL.md#grabar-un-informe)
 
 ## Actualizar sin perder partidas
 

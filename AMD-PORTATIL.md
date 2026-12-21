@@ -10,6 +10,31 @@ Guía para Windows x64 con gráficos AMD Radeon, desde Ryzen Z1 Extreme hasta la
 4. Toca **Recomendado → Jugar**. La Radeon 8060S usa 1080p en 16:9 o 1200p en 16:10 si la pantalla lo admite. El límite inicial es 45 FPS. Comprueba que ninguna variable personalizada fuerce otro escalador o la generación de fotogramas.
 5. Regula la potencia en la utilidad del fabricante. Mantén el mismo perfil de energía y refrigeración durante cada comparación. Boreal no modifica el TDP, el voltaje, las frecuencias, la BIOS, la reserva UMA ni los límites térmicos.
 
+## Grabar un informe
+
+Pulsa **Grabar y jugar** al lado de **Jugar**. Elige una carpeta local con espacio libre. Si cancelas el selector, el juego queda cerrado. En las siguientes partidas basta con pulsar ese botón. **Carpeta de informes** cambia el destino. **Jugar** inicia una partida sin grabación.
+
+Reproduce el problema y sal del juego. También puedes pulsar **Detener**. Si el juego se cierra inesperadamente, el launcher guarda los datos recibidos hasta ese momento. Déjalo abierto hasta que aparezca el resultado.
+
+![Informe de ejemplo con datos simulados y botones para abrir la carpeta o copiar el resumen](https://raw.githubusercontent.com/venezuela412/VODKA-Boreal/v1.0.0-pre.5/docs/boreal-informe.png)
+
+**Abrir carpeta** muestra el ZIP y el TXT del mismo nombre. **Copiar resumen** copia el texto al portapapeles. Para investigar una caída breve, adjunta el ZIP y añade la zona, lo que estabas haciendo, el minuto aproximado y los vatios configurados. Para comparar, pasa dos veces por el mismo cruce con los mismos ajustes. La captura incluye los tiempos de ambas pasadas aunque una pausa dure menos de un segundo.
+
+| Archivo del ZIP | Contenido |
+|---|---|
+| `summary.txt` | Versión, hardware, controlador, ajustes iniciales, estado de salida y resumen de los fotogramas del mundo estimado |
+| `frames.csv` | Intervalos de presentación en microsegundos, dibujo, esperas, creación de texturas, compilación y ajuste de peatones y tráfico |
+| `system.csv` | Aproximadamente cada segundo, uso de CPU y del hilo más ocupado, GPU, memoria, compilaciones y últimas dimensiones conocidas del escalador |
+| `events.csv` | Eventos reconocidos como la creación de FSR, los avisos de memoria o la pérdida del dispositivo gráfico |
+
+Los tiempos empiezan al arrancar el núcleo del juego. Divide `elapsed_us` entre 1 000 000 para obtener segundos. Los eventos usan la última marca de tiempo disponible. Una casilla vacía indica que falta la medición. Un tamaño de escalado cero indica que aún se desconoce.
+
+El resumen aparta la carga inicial mediante una estimación del estado del juego. Puede incluir menús o transiciones posteriores. P99 es el tiempo que no supera el 99 % de los intervalos. En las pausas de más de 50 ms se cuentan las esperas de GPU desde 4 ms, de pipelines desde 2 ms y la creación de texturas desde 4 ms. Pueden coincidir en un mismo fotograma. `population_pct` indica el ajuste respecto al perfil. El número real de NPC, las temperaturas y los vatios quedan fuera de la captura.
+
+El informe se guarda localmente. Excluye vídeo, audio, pulsaciones, partidas, rutas personales, volcados y registros completos. Revisa el contenido antes de compartirlo. El botón **Zip logs** de los ajustes avanzados puede incluir datos privados. Para tirones usa **Grabar y jugar**.
+
+**Informe parcial** señala muestras ausentes o descartadas, un límite de captura o un problema de escritura. Cada sesión admite dos millones de fotogramas (unas nueve horas a 60 FPS), 86 400 muestras del sistema y 20 000 eventos. Si falla la compresión o se interrumpe también el launcher, busca los archivos que hayan quedado en la subcarpeta `Boreal-…`. Con un corte de corriente, el disco lleno o una unidad desconectada se pueden perder datos.
+
 ## Mandos y actualización
 
 En el juego, pulsa **View + R3** para ver los FPS o **View + Menu** para abrir los ajustes. Pulsa las dos teclas juntas. También puedes usar **F9** o **F10**. En el launcher entra en **Mods** o pulsa **Ctrl + M** para gestionar archivos con el juego cerrado.
@@ -31,7 +56,7 @@ El launcher gráfico conserva el requisito del proyecto de AMD Adrenalin 26.11.2
 
 Los perfiles portátiles piden Series X con cinco hilos de grabación de comandos, trazado de rayos por hardware y generación de fotogramas desactivada. El launcher limita a ocho una selección manual superior de hilos de compilación. **Imagen** permite elegir la escala sin cambiar la salida.
 
-![Opciones de imagen con la configuración de una Radeon 8060S simulada](https://raw.githubusercontent.com/venezuela412/VODKA-Boreal/v1.0.0-pre.4/docs/boreal-imagen.png)
+![Opciones de imagen con la configuración de una Radeon 8060S simulada](https://raw.githubusercontent.com/venezuela412/VODKA-Boreal/v1.0.0-pre.5/docs/boreal-imagen.png)
 
 | Renderizado | Escala por eje antes del redondeo | Para qué sirve |
 |---|---|---|
@@ -92,6 +117,8 @@ Cada paso aplica el 100 %, 80 %, 65 % o 50 % de la densidad inicial. A 60 FPS se
 El cambio solo afecta a los grupos de peatones y tráfico que reconoce el núcleo en esa versión del juego. En el registro, `Boreal: ambient population relative to preset` indica un cambio. Si aparece `population hooks incomplete`, ese grupo queda a cargo del juego. El ajuste conserva la resolución y los valores guardados. La cantidad visible de NPC puede tardar en cambiar. El coste de los efectos, las físicas y los personajes de misión puede seguir provocando caídas.
 
 ### Analizar un registro
+
+Para leer un `launcher.log` anterior, usa el script incluido. Para una sesión nueva, pulsa **Grabar y jugar**.
 
 Abre la carpeta de registros desde el launcher. En PowerShell, desde la carpeta extraída, sustituye la ruta por la de tu archivo.
 
@@ -178,7 +205,7 @@ Para comparar con el temporizador anterior en la misma escena, añade `LARP_FRAM
 
 ## Si el juego se cierra
 
-1. Guarda los archivos de `logs` junto al launcher y el registro `crashes.log` si existe. En una ruta de prueba revisa también `summary.txt` y los dos archivos de salida. Evita compartir partidas o rutas personales.
+1. Si usaste **Grabar y jugar**, busca el código de salida en el TXT. Conserva los archivos de `logs` y `crashes.log` en tu equipo si necesitas investigar el cierre. En una ruta de prueba revisa también `summary.txt` y los dos archivos de salida. Evita compartir partidas o rutas personales.
 2. Si el proceso termina con los códigos DXGI `0x887A0005`, `0x887A0006`, `0x887A0007` o `0x887A0020`, la interfaz intenta un arranque de recuperación al siguiente inicio. Desactiva la generación y Anti-Lag y habilita el diagnóstico automático si no había otra selección. En estos perfiles ya están desactivados ambos efectos.
 3. Si la preparación se interrumpió, deja que el launcher vuelva a comprobar la caché. Examina la cabecera, los extremos del índice y una entrada reciente. No valida toda la caché en cada inicio. Una muestra inválida vuelve a habilitar la preparación sin borrar la carpeta desde el launcher. Si un fallo se repite en la misma escena, conserva los registros y evita repetir lanzamientos indefinidamente.
 

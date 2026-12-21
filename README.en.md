@@ -1,18 +1,26 @@
 # VODKA Boreal
 
-[Español](README.md) · **English** · [v1.0.0-pre.4 (Preview)](https://github.com/venezuela412/VODKA-Boreal/releases/tag/v1.0.0-pre.4)
+[Español](README.md) · **English** · [v1.0.0-pre.5 (Preview)](https://github.com/venezuela412/VODKA-Boreal/releases/tag/v1.0.0-pre.5)
 
 Portable launcher for AMD handheld PCs running Windows. Choose your game folder and Boreal selects an Xbox Series X preset based on your GPU and display.
 
-**[Download the Windows x64 ZIP](https://github.com/venezuela412/VODKA-Boreal/releases/download/v1.0.0-pre.4/VODKA-Boreal-Win64.zip)** · [SHA-256](https://github.com/venezuela412/VODKA-Boreal/releases/download/v1.0.0-pre.4/SHA256SUMS.txt) · [Releases](https://github.com/venezuela412/VODKA-Boreal/releases)
+**[Download the Windows x64 ZIP](https://github.com/venezuela412/VODKA-Boreal/releases/download/v1.0.0-pre.5/VODKA-Boreal-Win64.zip)** · [SHA-256](https://github.com/venezuela412/VODKA-Boreal/releases/download/v1.0.0-pre.5/SHA256SUMS.txt) · [Releases](https://github.com/venezuela412/VODKA-Boreal/releases)
 
-![Boreal home screen with a simulated Radeon 8060S, 1200p and a 45 FPS cap.](https://raw.githubusercontent.com/venezuela412/VODKA-Boreal/v1.0.0-pre.4/docs/boreal-en.png)
+![Boreal home screen with a simulated Radeon 8060S, 1200p and a 45 FPS cap.](https://raw.githubusercontent.com/venezuela412/VODKA-Boreal/v1.0.0-pre.5/docs/boreal-en.png)
 
 ## Quick start
 
 1. Extract the entire ZIP into a writable folder. Open **`vodka-launcher.exe`**. Keep `vodka.exe` and the `webview2` folder next to it. Tap **EN** to switch from Spanish.
 2. Tap **Choose folder** and select the folder containing `MicrosoftGame.config`. If the saved path is correct, tap **Use this folder**.
 3. Select **Recommended**, then **Play**. The first launch can take a while as components download and shaders compile.
+
+## Record a stutter or crash
+
+1. Select **Record & play** and choose where to save reports. Boreal remembers the folder. Use **Report folder** to change it.
+2. Play until the issue occurs. Exit the game or press **Stop**. Keep the launcher open until it finishes saving.
+3. Select **Open folder** to attach the ZIP or **Copy summary** to paste the text into a chat. A matching TXT sits next to the ZIP.
+
+**Play** starts a session without recording. Reports include frame times, CPU, GPU and memory usage, graphics settings and selected events. They stay on your device until you share them. If the game crashes, Boreal saves the data it received. If the launcher also stops, look for a partial `Boreal-…` folder.
 
 ## Controls
 
@@ -51,13 +59,9 @@ For a repeatable comparison, record a route with `test-route.ps1`. Run it once p
 
 For **60 FPS without frame generation**, select **Recommended**, then **1080p** and **60 FPS**. Turn off AFMF in Adrenalin. Drive through the same busy junction with a warm cache. At 60 FPS each frame has 16.67 ms. Use **F9** for performance and **F10** to check the active upscaler. For native rendering, choose **TAA 1:1**.
 
-If frames keep running late, Boreal gradually reduces ambient pedestrians and traffic where supported. It restores density as frame times settle. To check for pipeline, texture or GPU waits, open the logs folder in the launcher. From the extracted ZIP folder run the following command with the path to your log.
+If frames keep running late, Boreal gradually reduces ambient pedestrians and traffic where supported. It restores density as frame times settle. Use **Record & play** and include the approximate time of the slowdown, what happened on screen and the power limit in watts. Pipeline, texture and GPU waits can overlap.
 
-```powershell
-.\test-route.ps1 -AnalyzeLog 'D:\Logs\launcher.log' | Format-List
-```
-
-The report covers the whole file. Several waits can overlap in one frame. A crowd or traffic warning means the game build did not expose all required controls for that group. For a recorded route, compare `-Population Fixed` with `-Population Adaptive` using the same `-Native 1080p -FrameRate 60` options. Both runs cap background pipeline workers at two.
+For repeatable tests with `test-route.ps1`, compare `-Population Fixed` with `-Population Adaptive` using the same `-Native 1080p -FrameRate 60` options. Both runs cap background pipeline workers at two.
 
 ## Update and keep your saves
 

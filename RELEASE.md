@@ -1,25 +1,23 @@
 ## Español
 
-**[Descargar VODKA-Boreal-Win64.zip](https://github.com/venezuela412/VODKA-Boreal/releases/download/v1.0.0-pre.4/VODKA-Boreal-Win64.zip)** · [Guía](https://github.com/venezuela412/VODKA-Boreal/blob/v1.0.0-pre.4/README.md)
+[Descargar VODKA Boreal para Windows x64](https://github.com/venezuela412/VODKA-Boreal/releases/download/v1.0.0-pre.5/VODKA-Boreal-Win64.zip) · [Guía](https://github.com/venezuela412/VODKA-Boreal/blob/v1.0.0-pre.5/README.md)
 
-Extrae todo el ZIP y abre **vodka-launcher.exe**. Desde pre.2 o pre.3 puedes pulsar la versión abajo a la izquierda y elegir **Buscar actualizaciones → Actualizar y reiniciar**.
+Esta versión para portátiles AMD añade **Grabar y jugar**. Elige una carpeta la primera vez, reproduce el tirón y cierra el juego. Deja abierto el launcher hasta que termine de guardar. Si el juego falla, Boreal conserva los datos recibidos.
 
-- Para probar **Series X a 60 FPS sin Frame Gen**, elige **Recomendado → 1080p → 60 FPS** y desactiva AFMF en Adrenalin. **F9** muestra los FPS y **F10** abre los ajustes.
-- En zonas con tráfico, Boreal responde antes a caídas sostenidas. Puede reducir peatones y vehículos ambientales sin cambiar la resolución. Una espera de compilación o de texturas ya no cuenta por sí sola como motivo para reducir la densidad.
-- Se corrigieron la migración de ajustes, la preparación de shaders y la carga de un complemento de generación de NVIDIA en perfiles que la desactivan.
-- El [diagnóstico de tirones](https://github.com/venezuela412/VODKA-Boreal/blob/v1.0.0-pre.4/AMD-PORTATIL.md#analizar-un-registro) resume el registro y permite comparar la población fija con la adaptativa.
+- **Abrir carpeta** muestra el ZIP con los tiempos por fotograma, las muestras del sistema y los eventos. Al lado queda un TXT.
+- **Copiar resumen** te permite pegar el texto en un chat. Añade el minuto aproximado, la escena y la potencia configurada.
+- **Jugar** sigue abriendo el juego sin grabación. Los informes se quedan en tu equipo.
 
-Versión experimental sin firma para portátiles AMD. Los 60 FPS son un objetivo pendiente de medir con el juego. [Pruebas](https://github.com/venezuela412/VODKA-Boreal/blob/v1.0.0-pre.4/VALIDACION.md)
+Actualiza desde el launcher o extrae el ZIP completo y abre `vodka-launcher.exe`. Usa los dos ejecutables de esta versión. Compilación experimental sin firma digital. El rendimiento en una partida real sigue pendiente de medición.
 
 ## English
 
-**[Download VODKA-Boreal-Win64.zip](https://github.com/venezuela412/VODKA-Boreal/releases/download/v1.0.0-pre.4/VODKA-Boreal-Win64.zip)** · [Guide](https://github.com/venezuela412/VODKA-Boreal/blob/v1.0.0-pre.4/README.en.md)
+[Download VODKA Boreal for Windows x64](https://github.com/venezuela412/VODKA-Boreal/releases/download/v1.0.0-pre.5/VODKA-Boreal-Win64.zip) · [Getting started](https://github.com/venezuela412/VODKA-Boreal/blob/v1.0.0-pre.5/README.en.md)
 
-Extract the full ZIP and open **vodka-launcher.exe**. From pre.2 or pre.3, select the version at the lower left, then **Check for updates → Update and restart**.
+This AMD handheld PC preview adds **Record & play**. Choose a folder once, reproduce the stutter and exit the game. Keep the launcher open until it finishes saving. If the game crashes, Boreal saves the data it received.
 
-- For **Series X at a 60 FPS cap without frame generation**, select **Recommended → 1080p → 60 FPS** and turn off AFMF in Adrenalin. **F9** toggles FPS. **F10** opens settings.
-- Boreal responds sooner to sustained frame drops in traffic. It can reduce ambient pedestrians and vehicles while keeping resolution unchanged. Pipeline and texture stalls alone no longer trigger density cuts.
-- Fixed settings migration, shader preparation and loading a saved NVIDIA frame generation plugin when the handheld profile turns it off.
-- [Log analysis and route tests](https://github.com/venezuela412/VODKA-Boreal/blob/v1.0.0-pre.4/README.en.md#frame-drops-in-traffic) help compare fixed and adaptive population.
+- **Open folder** shows the ZIP with frame times, system samples and events. A separate TXT contains the summary.
+- **Copy summary** lets you paste the text into a chat. Include the approximate time, scene and power limit.
+- **Play** starts the game without recording. Reports stay on your device.
 
-Unsigned preview for AMD handheld PCs. Sustained 60 FPS still needs in-game testing. [Test results](https://github.com/venezuela412/VODKA-Boreal/blob/v1.0.0-pre.4/VALIDACION.md)
+Update from the launcher or extract the entire ZIP and run `vodka-launcher.exe`. Use both executables from this release. This experimental build is unsigned. In-game performance still needs testing on AMD hardware.

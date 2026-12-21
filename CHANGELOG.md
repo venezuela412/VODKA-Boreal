@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.0.0-pre.5 · VODKA Boreal
+
+- **Grabar y jugar** registra una sola partida en la carpeta elegida y recuerda el destino. **Jugar** conserva su funcionamiento habitual.
+- Al salir, detener el juego o recibir un fallo, el launcher crea un ZIP con tiempos por fotograma, muestras del sistema y eventos. Guarda un TXT junto al ZIP.
+- **Abrir carpeta** y **Copiar resumen** permiten compartir el resultado. Si faltan datos, el launcher avisa y conserva lo que pudo guardar.
+
 ## 1.0.0-pre.4 · VODKA Boreal
 
 - Respuesta más rápida a caídas sostenidas a 60 FPS. Las esperas de compilación y creación de texturas se distinguen al ajustar la densidad de peatones y tráfico.
