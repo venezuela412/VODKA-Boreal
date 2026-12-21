@@ -218,6 +218,7 @@ fn main() -> Result<()> {
     #[cfg(windows)]
     tune_allocator();
     larp_core::logging::init();
+    larp_gpu::overlay::set_version(env!("BOREAL_VERSION"));
     larp_loader::report_crashes();
     if let Some(crash_log) = std::env::var_os("LARP_CRASH_LOG").filter(|v| !v.is_empty()) {
         larp_loader::log_crashes_to(PathBuf::from(crash_log));

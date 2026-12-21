@@ -76,6 +76,13 @@ fn windows_icon() {
 /// release script looks for that exact text in the executable it packages,
 /// so it cannot ship an executable left over from an earlier build.
 fn build_id() {
+    // Use the launcher's public version for the two in-game panels.
+    let manifest = "../../launcher/src-tauri/Cargo.toml";
+    println!("cargo:rerun-if-changed={manifest}");
+    let manifest = std::fs::read_to_string(manifest).expect("launcher manifest");
+    let version = manifest.lines().find_map(|line| line.strip_prefix("version = "))
+        .expect("launcher version").trim_matches('"');
+    println!("cargo:rustc-env=BOREAL_VERSION={version}");
     println!("cargo:rerun-if-env-changed=VODKA_BUILD_ID");
     let id = std::env::var("VODKA_BUILD_ID").ok().filter(|v| !v.is_empty());
     println!("cargo:rustc-env=VODKA_BUILD_ID={}", id.as_deref().unwrap_or("dev"));

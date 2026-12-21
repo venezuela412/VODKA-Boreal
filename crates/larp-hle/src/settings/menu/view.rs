@@ -113,23 +113,34 @@ fn setting(s: &State, item: Item) -> Setting {
             let opt = option(s, key).unwrap();
             let def = opt.def;
             let current = effective(s, opt);
+            let label = || {
+                if def.key == "upscaler" && current == Some(0.0)
+                    && option(s, "scaling_mode").and_then(|scale| effective(s, scale)) == Some(0.0)
+                {
+                    if option(s, "taa").and_then(|taa| effective(s, taa)) == Some(0.0) {
+                        return "1:1".to_owned();
+                    }
+                    return "TAA 1:1".to_owned();
+                }
+                value(opt, current)
+            };
             let control = if matches!(def.target, OptionTarget::OutputSize { .. }) {
                 let (w, h) = output();
                 Control::Fixed(if w == 0 { value(opt, current) } else { format!("{w}×{h}") })
             } else if opt.env.is_some() {
-                Control::Fixed(value(opt, current))
+                Control::Fixed(label())
             } else {
                 let steps = Steps::option(s, opt);
                 let index = steps.at.unwrap_or_default();
                 let count = steps.order.len();
                 match catalog::kind(def) {
-                    Kind::Fixed => Control::Fixed(value(opt, current)),
+                    Kind::Fixed => Control::Fixed(label()),
                     Kind::Switch => Control::Switch(current.is_some_and(|v| v != 0.0)),
                     Kind::Slider => Control::Slider {
                         value: value(opt, current),
                         fraction: index as f32 / count.saturating_sub(1).max(1) as f32,
                     },
-                    Kind::Stepper => Control::Stepper { value: value(opt, current), index, count },
+                    Kind::Stepper => Control::Stepper { value: label(), index, count },
                 }
             };
             let saved = pending.or(opt.wanted);
