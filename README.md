@@ -1,76 +1,43 @@
-![VODKA Boreal para AMD Radeon](docs/boreal.svg)
+![VODKA Boreal](docs/boreal.svg)
 
-# VODKA Boreal
+**Español** · [English — Quick start](README.en.md) · [v1.0.0-pre.1 (Preview)](https://github.com/venezuela412/VODKA-Boreal/releases/tag/v1.0.0-pre.1)
 
-**Launcher experimental para Windows x64 y AMD Radeon.** Boreal incluye cuatro perfiles de imagen nativa para la ONEXFLY Apex con Ryzen AI Max+ 395 y Radeon 8060S. Los cuatro seleccionan Xbox Series X, usan la escala 1/1 del juego con TAA y desactivan la generación de fotogramas.
+VODKA Boreal es un launcher optimizado para consolas portátiles con Windows y gráficos AMD Radeon. Incluye perfiles de Xbox Series X para 1080p y 1200p. En la ONEXFLY Apex con Radeon 8060S, una instalación nueva empieza en **1080p a 45 FPS**.
 
-[Descargar para Windows](https://github.com/venezuela412/VODKA-Boreal/releases/download/v1.0.0-pre.1/VODKA-Boreal-Win64.zip) · [Guía de la Apex](AMD-PORTATIL.md) · [Pruebas y limitaciones](VALIDACION.md) · [Versiones](https://github.com/venezuela412/VODKA-Boreal/releases)
+**[Descargar para Windows x64](https://github.com/venezuela412/VODKA-Boreal/releases/download/v1.0.0-pre.1/VODKA-Boreal-Win64.zip)** · [Todas las versiones](https://github.com/venezuela412/VODKA-Boreal/releases)
 
-## Empezar en la Apex
+## Primer arranque
 
-1. Descomprime **VODKA-Boreal-Win64.zip** en una carpeta nueva. Si ya usabas RDNA, conserva tu copia anterior y respalda los datos. Boreal reutiliza las rutas de configuración para mantener las partidas y los controles.
-2. Abre `vodka-launcher.exe` y selecciona la carpeta de tu copia del juego para Xbox Series, con `MicrosoftGame.config`. Si te pide el núcleo, usa el `vodka.exe` de la misma descarga.
-3. En **Ajustes → Gráficos → Perfil gráfico** selecciona **1080p · 45 FPS** para una pantalla 16:9 o **1200p · 45 FPS** para una pantalla 16:10. Comprueba que la tarjeta muestre **Series X** y **TAA 1:1**. Desactiva los ajustes manuales si quieres conservar el perfil bloqueado.
-4. Deja terminar la preparación de shaders. Prueba la misma escena con la caché caliente antes de pasar a 60 FPS. Entre 40 y 65 W, ajusta la potencia en la utilidad de la consola y registra la temperatura y el consumo sostenidos.
+Necesitas tu propia copia del juego para Xbox Series, [WebView2](https://developer.microsoft.com/microsoft-edge/webview2/) e Internet para instalar los componentes que falten. El ZIP no incluye el juego.
 
-> **45 y 60 FPS son límites configurados.** Falta medir el rendimiento y la estabilidad sobre una 8060S real. La compilación no tiene firma digital.
+1. Extrae **VODKA-Boreal-Win64.zip** en una carpeta nueva. Si ya usabas RDNA, haz primero una copia de tus partidas y ajustes. Ambas versiones pueden compartir los mismos datos.
+2. Abre `vodka-launcher.exe` y elige la carpeta del juego que contiene `MicrosoftGame.config`. Si te pide el núcleo, selecciona el `vodka.exe` que acabas de extraer.
+3. En **Ajustes → Gráficos → Perfil gráfico**, elige **1080p · 45 FPS** para una pantalla 16:9 o **1200p · 45 FPS** para una 16:10.
+4. Pulsa la flecha junto a **Jugar** y selecciona **Preparar y jugar**. Espera a que termine la preparación de shaders. En los siguientes arranques puedes pulsar **Jugar**.
 
-## Perfiles de imagen nativa
+Para cambiar la interfaz al español, abre **Settings → Launcher → Appearance → Launcher Language** y elige **Español**.
 
-| Perfil | Salida solicitada | Presupuesto por fotograma | Distancia de dibujado | Peatones y tráfico |
-|---|---|---|---|---|
-| 1080p · 45 FPS | 1920 × 1080 | 22,22 ms | 60 % | 50 % |
-| 1080p · 60 FPS | 1920 × 1080 | 16,67 ms | 50 % | 40 % |
-| 1200p · 45 FPS | 1920 × 1200 | 22,22 ms | 60 % | 50 % |
-| 1200p · 60 FPS | 1920 × 1200 | 16,67 ms | 50 % | 40 % |
+## Qué perfil elegir
 
-El perfil inicial de una Radeon 8060S sin ajustes guardados es 1080p a 45 FPS. Los perfiles alternativos **Portátil 45** y **Portátil 60** también seleccionan Series X por defecto y utilizan FSR 3.1 a 720p. Los perfiles de escritorio Bajo y Medio siguen disponibles con Series S.
+| Pantalla | Para empezar | Para probar 60 FPS |
+|---|---|---|
+| 1920 × 1080 (16:9) | 1080p · 45 FPS | 1080p · 60 FPS |
+| 1920 × 1200 (16:10) | 1200p · 45 FPS | 1200p · 60 FPS |
 
-### Cómo comprobar que está activo Series X
+Los cuatro perfiles solicitan escala nativa **TAA 1:1** y desactivan la generación de fotogramas. Los de 60 FPS reducen la distancia de dibujado, el tráfico y los peatones. Si el juego no acepta el modo 16:10, puede volver a 1080p.
 
-El launcher pasa `--console series-x` al [núcleo de ejecución](apps/larp/src/run.rs). Esto selecciona el perfil de consola que el juego detecta y la distribución de memoria de Series X. Necesitas tus propios archivos compatibles de Xbox Series. El launcher no incluye ni convierte una copia del juego.
+**45 y 60 FPS son límites.** Aún falta medir el rendimiento sostenido en la Radeon 8060S. Para comparar, recorre la misma zona con ambos perfiles y mantén la misma potencia. Boreal no modifica el TDP.
 
-Busca esta línea en el registro del juego.
+Para confirmar el perfil de consola, busca `console        Xbox Series X` en el registro del juego. La [guía de la Apex](AMD-PORTATIL.md) explica cómo medir los tiempos de fotograma y detectar si el juego cambió la resolución.
 
-```text
-console        Xbox Series X
-```
+## Requisitos y actualizaciones
 
-En una [prueba de recorrido](AMD-PORTATIL.md#cómo-saber-si-mantiene-el-ritmo) revisa `ReportedConsole=series-x`, `NativeSettingsRead=True`, `Fallback=False` y `Result=done`. Si falta la confirmación de Series X, la prueba se guarda en el CSV y queda fuera del promedio.
+- Windows x64, CPU x86-64-v3 con AVX2 y GPU compatible con Direct3D 12, Shader Model 6.6, mesh shaders y trazado de rayos por hardware.
+- El launcher comprueba que AMD Adrenalin sea 26.11.2 o posterior.
+- Esta versión experimental no tiene firma digital. Para actualizar, descarga el ZIP de [Releases](https://github.com/venezuela412/VODKA-Boreal/releases) y extráelo en otra carpeta. Mantén juntos los dos ejecutables de la misma versión.
 
-**1200p** necesita el soporte 16:10 integrado. Si no se aplica, el juego puede volver a 1080p. El registro confirma los ajustes leídos. Medir el tamaño efectivo de los búferes y la cadencia requiere una captura en el dispositivo.
-
-## Requisitos
-
-- Windows x64, procesador x86-64-v3 con AVX2 y GPU con Direct3D 12, Shader Model 6.6, mesh shaders y trazado de rayos por hardware.
-- AMD Adrenalin 26.11.2 o posterior según la comprobación heredada de RDNA. Usa un controlador compatible con tu equipo.
-- [Microsoft Edge WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/) y acceso a Internet para los componentes que falten en la primera instalación.
-- Tu copia del juego. El paquete no contiene el juego, claves ni partidas.
-
-## Inicio por PowerShell
-
-Desde la carpeta del ZIP extraído, sustituye la ruta de ejemplo por la del juego.
-
-```powershell
-.\play.ps1 -Game 'D:\Juegos\MiCopia' -Native 1080p -FrameRate 45
-.\play.ps1 -Native 1200p -FrameRate 60
-```
-
-Para comprobar perfiles y análisis de tiempos sin abrir el juego, ejecuta `.\scripts\test-handheld.ps1`. Consulta la [guía de configuración y copias de seguridad](AMD-PORTATIL.md#powershell) antes de usar los scripts.
-
-## Actualizaciones y código
-
-Las actualizaciones de Boreal son manuales. Usa [Releases](https://github.com/venezuela412/VODKA-Boreal/releases) y extrae cada versión en una carpeta nueva. Comprueba la descarga con `Get-FileHash .\VODKA-Boreal-Win64.zip -Algorithm SHA256` y compara el resultado con `SHA256SUMS.txt`.
-
-- [Diagnóstico de problemas en AMD y comparación con otras versiones](AMD-PORTATIL.md#diagnóstico-y-fuentes)
-- [Compilación desde el código fuente](COMPILAR.md)
-- [Cambios de Boreal](CHANGELOG.md)
-- [Informe de validación](VALIDACION.md)
-- [Documentación de la base RDNA en inglés](README-RDNA.md)
-- [Informar de un fallo](https://github.com/venezuela412/VODKA-Boreal/issues/new?template=bug_report.yml)
-
-Al informar de un cierre incluye perfil, controlador, TDP sostenido y pasos para reproducirlo. Revisa los registros y elimina datos personales antes de adjuntarlos.
+[Pruebas y fallos conocidos](VALIDACION.md) · [Uso con PowerShell](AMD-PORTATIL.md#powershell) · [Compilación](COMPILAR.md) · [Cambios](CHANGELOG.md) · [Informar de un fallo](https://github.com/venezuela412/VODKA-Boreal/issues/new?template=bug_report.yml)
 
 ## Origen y licencia
 
-Boreal deriva de [VGLALALA/vodka-rdna](https://github.com/VGLALALA/vodka-rdna/tree/d1d41b3c473be35acbacfb80e9831b65f4d375f6), basado en [VODKA de skuza](https://github.com/skuza-oss/vodka) y larp. Conserva los [créditos del proyecto original](README-RDNA.md#license-and-credits) y el historial de contribuciones. Se distribuye bajo la [GNU GPL v3 o posterior](LICENSE). Los componentes de terceros conservan sus propios avisos y licencias.
+Boreal deriva de [VGLALALA/vodka-rdna](https://github.com/VGLALALA/vodka-rdna/tree/d1d41b3c473be35acbacfb80e9831b65f4d375f6), basado en [VODKA de skuza](https://github.com/skuza-oss/vodka) y larp. Se distribuye bajo la [GNU GPL v3 o posterior](LICENSE). Consulta los [créditos originales](README-RDNA.md#license-and-credits) y las licencias de los componentes de terceros.

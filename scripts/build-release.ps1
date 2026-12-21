@@ -271,7 +271,7 @@ $payload = Join-Path $stage $package
 $backup = Join-Path $stage 'previous'
 $makensis = if (-not $SkipInstaller) { Find-Makensis } else { $null }
 
-$rootFiles = @('vodka.exe', 'vodka-znver5.exe', 'vodka-launcher.exe', 'LICENSE', 'README.md', 'README-RDNA.md', 'RELEASE.md', 'COMPILAR.md', 'VALIDACION.md', 'README.zh-CN.md', 'CHANGELOG.md', 'AMD-PORTATIL.md', 'play.ps1', 'test-route.ps1')
+$rootFiles = @('vodka.exe', 'vodka-znver5.exe', 'vodka-launcher.exe', 'LICENSE', 'README.md', 'README.en.md', 'README-RDNA.md', 'RELEASE.md', 'COMPILAR.md', 'VALIDACION.md', 'README.zh-CN.md', 'CHANGELOG.md', 'AMD-PORTATIL.md', 'play.ps1', 'test-route.ps1')
 $subfolders = @{
     'docs' = '^boreal\.svg$'
     'scripts' = '^(get-runtimes\.ps1|handheld\.ps1|test-handheld\.ps1|shader-pack\.sha256|test-route-example\.txt)$'
@@ -283,6 +283,7 @@ $subfolders = @{
 $copies = [ordered]@{
     'LICENSE' = 'LICENSE'
     'README.md' = 'README.md'
+    'README.en.md' = 'README.en.md'
     'README-RDNA.md' = 'README-RDNA.md'
     'RELEASE.md' = 'RELEASE.md'
     'VALIDACION.md' = 'VALIDACION.md'

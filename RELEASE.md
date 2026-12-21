@@ -1,14 +1,25 @@
-# VODKA Boreal 1.0.0-pre.1
+**[Windows x64 · VODKA-Boreal-Win64.zip](https://github.com/venezuela412/VODKA-Boreal/releases/download/v1.0.0-pre.1/VODKA-Boreal-Win64.zip)**
 
-Primera versión experimental para Windows x64, orientada a la ONEXFLY Apex con Ryzen AI Max+ 395 y Radeon 8060S.
+## English
 
-**Descarga** `VODKA-Boreal-Win64.zip` y extrae la carpeta completa. Abre `vodka-launcher.exe` y selecciona tu copia del juego de Xbox Series. Necesitas WebView2 y acceso a Internet durante la primera instalación. El paquete carece de firma digital y no contiene el juego.
+**VODKA Boreal v1.0.0-pre.1 (Preview)** is optimized for AMD handheld PCs running Windows. The Xbox Series X presets request native 1080p or 1200p with TAA and frame generation off.
 
-- Los perfiles de 1080p y 1200p arrancan con Series X, escala 1/1 del juego, TAA y generación de fotogramas desactivada.
-- Elige 45 FPS para la primera prueba y compara con 60 FPS una vez que termine la preparación de shaders.
-- Las pruebas nativas comprueban qué consola registró el núcleo. El informe excluye de las medias las ejecuciones sin confirmar, con fallos o con cambio de resolución.
-- Los perfiles portátiles de 720p conservan FSR 3.1 y ahora seleccionan Series X por defecto.
+1. Extract the Windows ZIP and open `vodka-launcher.exe`.
+2. Select your Xbox Series game folder containing `MicrosoftGame.config`.
+3. In **Settings → Graphics**, start with **1080p · 45 FPS** or **1200p · 45 FPS** for a 16:10 screen. Click the arrow next to **Play** and choose **Prepare & play**.
 
-En 1200p, el soporte 16:10 integrado puede volver a 1080p si el ajuste no se aplica. Queda pendiente medir los FPS y la estabilidad sobre una 8060S real.
+The 45 and 60 FPS options set frame rate caps. Sustained performance on the Radeon 8060S is unverified. If 16:10 mode fails, the game may fall back to 1080p. This preview is unsigned. You need [WebView2](https://developer.microsoft.com/microsoft-edge/webview2/) and your own copy of the game.
 
-Consulta la [guía de la Apex](https://github.com/venezuela412/VODKA-Boreal/blob/v1.0.0-pre.1/AMD-PORTATIL.md) y el [informe de pruebas](https://github.com/venezuela412/VODKA-Boreal/blob/v1.0.0-pre.1/VALIDACION.md). El archivo de fuentes corresponde a esta versión y `SHA256SUMS.txt` incluye las sumas de ambos ZIP.
+[English setup guide](https://github.com/venezuela412/VODKA-Boreal/blob/main/README.en.md) · [SHA-256 checksums](https://github.com/venezuela412/VODKA-Boreal/releases/download/v1.0.0-pre.1/SHA256SUMS.txt)
+
+## Español
+
+**VODKA Boreal v1.0.0-pre.1 (Preview)** está optimizado para consolas portátiles con AMD y Windows. Los perfiles de Xbox Series X solicitan 1080p o 1200p nativos con TAA y sin generación de fotogramas.
+
+1. Extrae el ZIP de Windows y abre `vodka-launcher.exe`.
+2. Selecciona la carpeta de tu copia del juego para Xbox Series que contiene `MicrosoftGame.config`.
+3. En **Ajustes → Gráficos**, empieza con **1080p · 45 FPS** o **1200p · 45 FPS** si tu pantalla es 16:10. Pulsa la flecha junto a **Jugar** y elige **Preparar y jugar**.
+
+Las opciones de 45 y 60 FPS fijan el límite de fotogramas. Falta medir el rendimiento sostenido en la Radeon 8060S. Si falla el modo 16:10, el juego puede volver a 1080p. Esta versión no tiene firma digital. Necesitas [WebView2](https://developer.microsoft.com/microsoft-edge/webview2/) y tu propia copia del juego.
+
+[Guía en español](https://github.com/venezuela412/VODKA-Boreal/blob/main/README.md) · [Pruebas y fallos conocidos](https://github.com/venezuela412/VODKA-Boreal/blob/main/VALIDACION.md) · [Sumas SHA-256](https://github.com/venezuela412/VODKA-Boreal/releases/download/v1.0.0-pre.1/SHA256SUMS.txt)
