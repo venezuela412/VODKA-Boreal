@@ -66,7 +66,7 @@ body:
     id: settings
     attributes:
       label: Resolution, upscaler and frame generation
-      placeholder: 1920x1080, TAA 1/1, 45 FPS, frame generation off
+      placeholder: 1920x1080, FSR 3.1 Quality, 45 FPS, frame generation off
     validations:
       required: true
 
@@ -74,7 +74,7 @@ body:
     id: handheld
     attributes:
       label: Handheld model, sustained power and temperature
-      placeholder: ONEXFLY Apex, 55 W, 75 °C
+      placeholder: Ryzen Z1 Extreme, 25 W, 75 °C
 
   - type: dropdown
     id: when

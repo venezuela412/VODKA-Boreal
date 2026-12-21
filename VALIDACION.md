@@ -1,6 +1,32 @@
+# Validación de VODKA Boreal 1.0.0-pre.3
+
+**Faltan pruebas con el juego en hardware AMD.** No se ha medido la estabilidad de 45 o 60 FPS en el mundo abierto. Tampoco se han podido reproducir los destellos blancos, los fallos de texturas o la desconexión de un mando físico. La solicitud experimental de FSR 4 no garantiza que el controlador ofrezca ese proveedor.
+
+| Prueba | Resultado |
+|---|---|
+| Interfaz | 351 de 351 pruebas, comprobación de tipos y compilación de producción. Incluye la selección de FSR para Z1 Extreme, Z2 Extreme y Ryzen AI Max |
+| Paneles y controles | 48 de 48 en `larp-overlay`. Tres pruebas aisladas de combinaciones de mando y selección de proveedores de FSR |
+| Chromium con respuestas de Windows simuladas | Carpeta, perfil recomendado, cambios de escalador y texturas, F9, F10, Mods, cambio de idioma y actualización. Con consultas de XInput de 85 ms y un corte de 750 ms el indicador se mantuvo conectado. Tras 2,5 s de ausencia ya indicaba desconexión |
+| PowerShell | Comparación de seis recorridos simulados. Aceptó proveedores confirmados 4.1.2 y 3.1.10. Excluyó proveedor de reserva, versión sin confirmar, cambios de proveedor y fallo de FSR |
+| Launcher de Windows x64 en Wine | 52 de 52 casos específicos, entre ellos las seis combinaciones de salida y límite, el inicio con FSR sin generación y el actualizador |
+| Selección ampliada en Wine | 169 de 189. Coinciden los 20 fallos de pre.2 que se enumeran al final. Incluyen diferencias de migración, preparación, entorno del proceso y funciones NVIDIA |
+
+Los grupos de pruebas se solapan. Los valores del hardware y de las rutas simuladas sirven para comprobar la lógica. Las capturas del README y la [vista del panel F10](https://raw.githubusercontent.com/venezuela412/VODKA-Boreal/v1.0.0-pre.3/docs/boreal-f10.png) usan datos de ejemplo. Ninguna de estas pruebas permite concluir que el juego mantenga una tasa determinada o que esté libre de fallos.
+
+Se comprobó el SHA-256 del archivo `amd_fidelityfx_upscaler_dx12.dll` de [AMD FSR SDK 2.4.0](https://github.com/GPUOpen-LibrariesAndSDKs/FidelityFX-SDK/releases/tag/v2.4.0) frente al valor del catálogo del launcher. El proveedor consultado con `ffxQuery` identifica la versión de la interfaz creada. El SDK decide qué modelo utiliza internamente.
+
+## Comprobar en el dispositivo
+
+- Repite la misma escena con la caché preparada, potencia y temperatura comparables, y la interpolación del controlador desactivada. Revisa P99, pausas por minuto, FPS y detalle fino al mover la cámara.
+- Compara FSR 3.1 y FSR 4 solo si cambia el proveedor activo. Para investigar destellos, usa TAA 1:1 con la misma salida, sin mods y sin cambiar las texturas.
+- Verifica la reconexión del mando integrado y las combinaciones View + R3 y View + Menu dentro del juego.
+- [Procedimiento y criterios para el recorrido](AMD-PORTATIL.md#cómo-saber-si-mantiene-el-ritmo)
+
+---
+
 # Validación de VODKA Boreal 1.0.0-pre.2
 
-**Sigue pendiente una prueba con el juego en la ONEXFLY Apex.** No se ha reproducido aquí la pantalla negra en 52 010 de 102 452 pipelines, ni se ha medido la estabilidad a 40–65 W. Los límites de 45 y 60 FPS indican la configuración solicitada.
+**Sigue pendiente una prueba con el juego en una portátil AMD.** No se ha reproducido aquí la pantalla negra en 52 010 de 102 452 pipelines, ni se ha medido la estabilidad a 40–65 W. Los límites de 45 y 60 FPS indican la configuración solicitada.
 
 | Prueba | Resultado |
 |---|---|
@@ -16,16 +42,16 @@
 
 - La versión anterior podía pedir una preparación completa y volver a procesar la lista de creación al iniciar el juego. La nueva ruta usa preparación rápida y compilación selectiva. Con caché válida conserva el trabajo reutilizable. Al cambiar el núcleo o el controlador puede reconstruirse el índice de pipelines. Las primeras visitas a una zona aún pueden producir pausas.
 - El control de densidad solo actúa al detectar que el juego dibuja el mundo y admite los ajustes de población. Se comprobó con intervalos simulados de 35 ms y una secuencia posterior estable. Una prueba de recuperación con el equipo de compilación ocupado no recuperó densidad. Se midieron 71 de 788 intervalos por encima de 24,44 ms. Superaba el 5 % de retrasos permitido para recuperar detalle. Al repetir con menos carga, 15 de 1 014 intervalos llegaron tarde y la densidad volvió a subir. Una prueba con reloj simulado confirmó que se recupera un nivel por cada cuatro ventanas estables de dos segundos.
-- Los controles táctiles y del mando se probaron en la interfaz web. Faltan la pantalla táctil física, XInput en la Apex y la presentación en la pantalla integrada. El selector de carpetas usa Windows.
+- Los controles táctiles y del mando se probaron en la interfaz web. Faltan la pantalla táctil física, XInput en una portátil AMD y la presentación en la pantalla integrada. El selector de carpetas usa Windows.
 - El actualizador requiere una versión superior marcada como Latest y sus archivos. La comprobación de interfaz simula la respuesta de una versión futura. El reinicio automático después de una actualización pública entre dos versiones reales de Boreal está pendiente.
 
-Para medir en el equipo, compara dos pasadas de la misma escena con igual potencia, caché ya preparada y el mismo límite de FPS. Revisa `P99Ms`, `LatePct` y `HitchesPerMin`. La [guía de la Apex](AMD-PORTATIL.md#tirones-en-el-mundo-abierto) explica el modo de comparación.
+Para medir en el equipo, compara dos pasadas de la misma escena con igual potencia, caché ya preparada y el mismo límite de FPS. Revisa `P99Ms`, `LatePct` y `HitchesPerMin`. La [guía para portátiles AMD](AMD-PORTATIL.md#tirones-en-el-mundo-abierto) explica el modo de comparación.
 
 ---
 
 # Validación de VODKA Boreal 1.0.0-pre.1
 
-**Compilación experimental para Windows x64.** El launcher puede pedir 1920 × 1080 y 1920 × 1200 a escala 1/1 con un límite de 45 o 60 FPS. Las pruebas verifican la configuración, los archivos y el comportamiento del lanzador. No se ejecutó el juego ni se midieron los FPS en una ONEXFLY Apex. Faltan la validación del búfer de imagen, el tiempo de fotograma, las temperaturas y la estabilidad bajo carga.
+**Compilación experimental para Windows x64.** El launcher puede pedir 1920 × 1080 y 1920 × 1200 a escala 1/1 con un límite de 45 o 60 FPS. Las pruebas verifican la configuración, los archivos y el comportamiento del lanzador. No se ejecutó el juego ni se midieron los FPS en una portátil AMD. Faltan la validación del búfer de imagen, el tiempo de fotograma, las temperaturas y la estabilidad bajo carga.
 
 ## Qué cambió
 
@@ -61,7 +87,7 @@ Las pruebas se solapan. No se suman entre sí. Para revisar el analizador sin ej
 
 ## Fallos reproducidos en ambas versiones
 
-Hay diferencias entre el proyecto y las pruebas sobre migración de configuraciones, preparación de shaders, variables de entorno y funciones NVIDIA. Son fallos de pruebas automatizadas. Se desconoce su impacto en una partida real de la Apex. Algunas pruebas esperan opciones de una rama anterior, como la preparación `balanced`, mientras este núcleo ofrece `full` y `fast`. No se desactivaron los controles de integridad para hacer pasar esas pruebas.
+Hay diferencias entre el proyecto y las pruebas sobre migración de configuraciones, preparación de shaders, variables de entorno y funciones NVIDIA. Son fallos de pruebas automatizadas. Se desconoce su impacto en una partida real en un dispositivo AMD. Algunas pruebas esperan opciones de una rama anterior, como la preparación `balanced`, mientras este núcleo ofrece `full` y `fast`. No se desactivaron los controles de integridad para hacer pasar esas pruebas.
 
 En particular, `default_play_command` espera un nombre de ejecutable fijo, aunque el manifiesto de prueba especifica `title.exe`. El ejecutable real se determina leyendo `MicrosoftGame.config`. Otros casos esperan valores de DLSS o del generador de fotogramas de NVIDIA, que los perfiles portátiles de AMD desactivan. Queda por comprobar en Windows la migración de configuraciones antiguas, las anulaciones por variables de entorno y las rutas de recuperación de shaders.
 

@@ -40,6 +40,11 @@ compiles for a long time).
 Read a saved frametimes.txt and return one timing report per marked segment. No launch or game files needed.
 .PARAMETER StaticProfile
 Disable adaptive population and the handheld background compilation cap for A/B runs.
+.PARAMETER Fsr
+Benchmark FSR 3.1 or 4 without generated frames. Use -FsrMode NativeAA,
+UltraQuality (default), Quality, Balanced or Performance, -Resolution 1920x1080
+or 1920x1200 and -FrameRate 45 or 60. -TextureDrop is 0 for full, 1 for half
+and 2 for quarter size. Unconfirmed or different providers are excluded from means.
 .PARAMETER Native
 1080p or 1200p. Series X, the title's 1/1 scale with TAA and no frame generation.
 Use -FrameRate 45 (default) or 60. This writes scaling_mode and taa to the data folder.
@@ -68,6 +73,9 @@ param(
     [string]$Game,
     [ValidateSet('45', '60')] [string]$Handheld,
     [ValidateSet('1080p', '1200p')] [string]$Native,
+    [Parameter(ParameterSetName = 'Run')] [ValidateSet('3.1','4')] [string]$Fsr,
+    [Parameter(ParameterSetName = 'Run')] [ValidateSet('NativeAA','UltraQuality','Quality','Balanced','Performance')] [string]$FsrMode = 'UltraQuality',
+    [Parameter(ParameterSetName = 'Run')] [ValidateSet('0','1','2')] [string]$TextureDrop = '2',
     [ValidateSet('series-x', 'series-s')] [string]$Console = 'series-x',
     [string]$Resolution,
     [ValidateRange(20, 240)] [int]$FrameRate = 60
@@ -76,16 +84,28 @@ $ErrorActionPreference = 'Stop'
 $here = $PSScriptRoot
 $exe = Join-Path $here 'vodka.exe'
 $portable = @{}
-if ($Handheld -or $Native) {
+if (-not $Fsr -and ($PSBoundParameters.ContainsKey('FsrMode') -or $PSBoundParameters.ContainsKey('TextureDrop'))) {
+    throw 'Specify -Fsr 3.1 or -Fsr 4 for this benchmark.'
+}
+if ($Handheld -or $Native -or $Fsr) {
     $helper = Join-Path $here 'scripts\handheld.ps1'
     if (-not (Test-Path -LiteralPath $helper -PathType Leaf)) { $helper = Join-Path $here 'handheld.ps1' }
     . $helper
-    $profileOptions = Get-PortableLaunch $Handheld $Native $PSBoundParameters
-    $portable = $profileOptions.Options
+    if ($Fsr) {
+        if (-not $Resolution) { $Resolution = '1920x1080' }
+        if (-not $PSBoundParameters.ContainsKey('FrameRate')) { $FrameRate = 45 }
+        if ($Native -or $Handheld -or $Console -ne 'series-x' -or $Resolution -notin '1920x1080','1920x1200' -or $FrameRate -notin 45,60) {
+            throw 'FSR requires Series X, 1920x1080 or 1920x1200 and 45 or 60 FPS. Omit -Handheld and -Native.'
+        }
+        $portable = Get-FsrBenchmark $Fsr $FsrMode $FrameRate $TextureDrop
+    } else {
+        $profileOptions = Get-PortableLaunch $Handheld $Native $PSBoundParameters
+        $portable = $profileOptions.Options
+        $Resolution = $profileOptions.Resolution
+        $Console = $profileOptions.Console
+        $FrameRate = $profileOptions.Rate
+    }
     if ($StaticProfile) { $portable.LARP_BOREAL_TARGET_FPS = '0' }
-    $Resolution = $profileOptions.Resolution
-    $Console = $profileOptions.Console
-    $FrameRate = $profileOptions.Rate
 }
 
 # --- Paths shared with play.ps1 -------------------------------------------------------------
@@ -238,14 +258,14 @@ function Read-SceneEnv([string]$dir) {
 function Join-Vars($base, $scene, $run) {
     $all = [ordered]@{}
     foreach ($table in @($base, $scene, $run)) { foreach ($e in $table.GetEnumerator()) { $all[$e.Key] = $e.Value } }
-    if ($Native) {
+    if ($Native -or $Fsr) {
         # A stale scene.ini must not silently change the tested resolution or cap.
         foreach ($k in $base.Keys) {
             if ($scene.Contains($k) -and $scene[$k] -ne $base[$k]) {
-                throw "scene.ini setting $k conflicts with -Native."
+                throw "scene.ini setting $k conflicts with the selected benchmark."
             }
         }
-        Set-NativeTitleSettings $run.LARP_DATA_DIR
+        if ($Native) { Set-NativeTitleSettings $run.LARP_DATA_DIR }
     }
     $all
 }
@@ -417,7 +437,11 @@ foreach ($name in $scenes) {
         $fallback = $false
         $nativeRead = $null
         $reportedConsole = $null
-        if ($Native) {
+        $provider = $null
+        $providerChanged = $false
+        $fsrSettings = $false
+        $fsrError = $false
+        if ($Native -or $Fsr) {
             $ratioRead = $false
             $outputRead = $false
             foreach ($file in 'stdout.txt', 'log.txt') {
@@ -432,26 +456,44 @@ foreach ($name in $scenes) {
                         $line.Contains('taa=1') -and $line.Contains('upscaler=off') -and $line.Contains('frame_generation=off')) {
                         $ratioRead = $true
                     }
+                    if ($Fsr -and $line.Contains('FSR:')) {
+                        $observed = Get-FsrProvider $line
+                        if ($observed) {
+                            if ($provider -and $provider -ne $observed) { $providerChanged = $true }
+                            $provider = $observed
+                        }
+                        if ($line -match 'FSR: (a call failed|a dispatch recorded nothing|the title.s upscaler context was not made)') { $fsrError = $true }
+                    }
+                    if ($Fsr -and $line.Contains('settings.ini:') -and $line.Contains('upscaler=fsr (LARP_UPSCALER)') -and
+                        $line.Contains('frame_generation=off (LARP_FRAME_GENERATION)') -and
+                        $line.Contains("upscaler_mode=$($vars.LARP_UPSCALER_SCALE) (LARP_UPSCALER_SCALE)")) { $fsrSettings = $true }
                     if ($line.Contains("output size this run: $Resolution from ")) { $outputRead = $true }
                 }
             }
-            $nativeRead = $ratioRead -and $outputRead -and $reportedConsole -eq 'series-x'
+            if ($Native) { $nativeRead = $ratioRead -and $outputRead -and $reportedConsole -eq 'series-x' }
         }
         if ($how -eq 'done') {
             if ((Get-Item -LiteralPath (Join-Path $out 'crashes.log') -ErrorAction SilentlyContinue).Length -gt 0) { $how = 'crash log' }
             elseif ($fallback) { $how = 'resolution fallback' }
             elseif (-not $measured.Count) { $how = 'no frame times' }
-            elseif ($Native -and $reportedConsole -eq 'series-s') { $how = 'wrong console' }
-            elseif ($Native -and -not $reportedConsole) { $how = 'console unconfirmed' }
+            elseif (($Native -or $Fsr) -and $reportedConsole -eq 'series-s') { $how = 'wrong console' }
+            elseif (($Native -or $Fsr) -and -not $reportedConsole) { $how = 'console unconfirmed' }
+            elseif ($Fsr -and $fsrError) { $how = 'FSR error' }
+            elseif ($Fsr -and $providerChanged) { $how = 'FSR provider changed' }
+            elseif ($Fsr -and -not $provider) { $how = 'FSR unconfirmed' }
+            elseif ($Fsr -and $provider -ne $Fsr -and -not $provider.StartsWith("$Fsr.")) { $how = 'FSR fallback' }
+            elseif ($Fsr -and -not ($fsrSettings -and $outputRead)) { $how = 'FSR settings unconfirmed' }
             elseif ($Native -and -not $nativeRead) { $how = 'native settings unconfirmed' }
         }
         $lines = @("scene $name, run ${run}: $how", ($measured | Format-Table -AutoSize | Out-String -Width 200).TrimEnd())
+        if ($Fsr) { $lines += "FSR requested $Fsr, observed $provider, mode $FsrMode, texture drop $TextureDrop" }
         Set-Content -LiteralPath (Join-Path $out 'summary.txt') -Value $lines -Encoding utf8
         # Retain failures without manufacturing a zero-FPS measurement.
         if (-not $measured.Count) { $measured = @([pscustomobject]@{ Frames = 0 }) }
         foreach ($m in $measured) {
             $rows.Add([pscustomobject]@{
                     Scene = $name; Run = $run; Result = $how; Handheld = $Handheld; Native = $Native; NativeSettingsRead = $nativeRead; Fallback = $fallback
+                    FsrRequested = $Fsr; FsrRunning = $provider; FsrMode = if ($Fsr) { $FsrMode }; TextureDrop = $vars.LARP_TEXTURE_DETAIL
                     Cap = $vars.LARP_FRAME_RATE; Output = $vars.LARP_RESOLUTION; Console = $Console; ReportedConsole = $reportedConsole
                     P99Ms = $m.P99Ms; Over45Pct = $m.Over45Pct; Over60Pct = $m.Over60Pct; Over50ms = $m.Over50ms
                     AdaptiveTarget = $vars.LARP_BOREAL_TARGET_FPS; LatePct = $m.LatePct; HitchesPerMin = $m.HitchesPerMin
@@ -485,7 +527,7 @@ function Get-Means($table) {
         $g = $groups[$key]
         [pscustomobject]@{
             Key       = $key; Scene = $g[0].Scene; Segment = $g[0].Segment
-            Profile   = "$($g[0].Output) / $($g[0].Cap)"
+            Profile   = if ($g[0].FsrRequested) { "$($g[0].Output) / $($g[0].Cap) / FSR $($g[0].FsrRunning) $($g[0].FsrMode) / -$($g[0].TextureDrop)" } else { "$($g[0].Output) / $($g[0].Cap)" }
             Adaptive  = $g[0].AdaptiveTarget
             P99Ms     = [math]::Round(($g | ForEach-Object { [double]$_.P99Ms } | Measure-Object -Average).Average, 2)
             LatePct   = if ($null -ne $g[0].LatePct) { [math]::Round(($g | ForEach-Object { [double]$_.LatePct } | Measure-Object -Average).Average, 2) }

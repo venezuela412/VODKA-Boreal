@@ -6,9 +6,9 @@
 [![QQ group](https://img.shields.io/badge/QQ%20group-1137057759-12B7F5?logo=tencentqq&logoColor=white)](#community)
 [![Ko-fi](https://img.shields.io/badge/Ko--fi-support-FF5E5B?logo=kofi&logoColor=white)](https://ko-fi.com/VGLALALA)
 
-**English** · [简体中文](README.zh-CN.md) · [Guía de la ONEXFLY Apex en español](AMD-PORTATIL.md)
+**English** · [简体中文](README.zh-CN.md) · [Guía para portátiles AMD en español](AMD-PORTATIL.md)
 
-**AMD handheld build** · In Settings → Graphics select **1080p · 45 FPS** to start. A fresh Radeon 8060S configuration uses this profile. The 1080p and 1200p profiles request Series X, a 1/1 title render ratio and TAA with frame generation off. Each offers a 45 or 60 FPS cap. The older Handheld 45 and 60 options still use 720p and FSR 3.1. Actual frame rates and stability on the Apex still need measurement. See the [test procedure](AMD-PORTATIL.md).
+**Boreal for AMD handheld PCs** · Select **Recommended** on the home screen and adjust **Image** for FSR or native TAA. [English setup guide](README.en.md). The following notes describe the upstream RDNA project.
 
 [VODKA](https://github.com/skuza-oss/vodka) made to run on **AMD Radeon cards**. VODKA is skuza's fork of `larp`, the Xbox Series compatibility layer. This branch builds on the RDNA fixes for earlier AMD shader compilation crashes. VODKA 0.9 release candidates also have experimental Radeon support. It runs the Xbox Series version of the game on a Windows PC from **your own copy**.
 

@@ -1,6 +1,6 @@
-# VODKA Boreal para ONEXFLY Apex a 1080p y 1200p
+# VODKA Boreal para portátiles AMD
 
-Guía para Windows x64, Ryzen AI Max+ 395 y Radeon 8060S. Compilación experimental basada en [vodka-rdna 1.5.0-pre.2](https://github.com/VGLALALA/vodka-rdna/tree/d1d41b3c473be35acbacfb80e9831b65f4d375f6). **45 y 60 FPS son objetivos del limitador.** Falta medir la estabilidad en la consola con el juego. La tasa depende de la escena, la refrigeración, la potencia sostenida, el controlador y la presión de memoria.
+Guía para Windows x64 con gráficos AMD Radeon, desde Ryzen Z1 Extreme hasta las APU con Radeon 8060S. Compilación experimental basada en [vodka-rdna 1.5.0-pre.2](https://github.com/VGLALALA/vodka-rdna/tree/d1d41b3c473be35acbacfb80e9831b65f4d375f6). **45 y 60 FPS son objetivos del limitador.** Falta medir la estabilidad en la consola con el juego. La tasa depende de la escena, la refrigeración, la potencia sostenida, el controlador y la presión de memoria.
 
 ## Primer arranque
 
@@ -8,7 +8,13 @@ Guía para Windows x64, Ryzen AI Max+ 395 y Radeon 8060S. Compilación experimen
 2. Extrae el ZIP completo en una carpeta nueva con permiso de escritura. Abre `vodka-launcher.exe` y conserva `vodka.exe` y `webview2` a su lado. Necesitas [WebView2](https://developer.microsoft.com/microsoft-edge/webview2/) e Internet para los componentes que falten.
 3. Pulsa **Elegir carpeta** y selecciona la que contiene `MicrosoftGame.config`. Si muestra una ruta anterior, confírmala o cámbiala.
 4. Toca **Recomendado → Jugar**. La Radeon 8060S usa 1080p en 16:9 o 1200p en 16:10 si la pantalla lo admite. El límite inicial es 45 FPS. Comprueba que ninguna variable personalizada fuerce otro escalador o la generación de fotogramas.
-5. Regula la potencia con la utilidad de la Apex. Empieza por 40 W. Prueba después 55–65 W con alimentación y refrigeración adecuadas. Este launcher no cambia el TDP, el voltaje, las frecuencias, la BIOS, la reserva UMA ni los límites térmicos. Comprueba que la potencia elegida se mantiene durante la partida.
+5. Regula la potencia en la utilidad del fabricante. Mantén el mismo perfil de energía y refrigeración durante cada comparación. Boreal no modifica el TDP, el voltaje, las frecuencias, la BIOS, la reserva UMA ni los límites térmicos.
+
+## Mandos y actualización
+
+En el juego, pulsa **View + R3** para ver los FPS o **View + Menu** para abrir los ajustes. Pulsa las dos teclas juntas. También puedes usar **F9** o **F10**. En el launcher entra en **Mods** o pulsa **Ctrl + M** para gestionar archivos con el juego cerrado.
+
+En pre.2 o posterior, pulsa la versión abajo a la izquierda, busca actualizaciones y selecciona **Actualizar y reiniciar**. Si prefieres extraer el ZIP en otra carpeta, conserva la anterior y comprueba **Ajustes → Lanzador → Carpetas**. Si ambas instalaciones usan las mismas rutas de datos y caché, deja los archivos en su sitio. El valor guardado puede apuntar a una carpeta `data` o `cache` dentro de la instalación antigua. En ese caso haz una copia fuera de ella y cambia la ruta antes de retirarla. Abre tu partida y comprueba que puedes guardar. La caché puede regenerarse con otra versión del núcleo o del controlador.
 
 El launcher gráfico conserva el requisito del proyecto de AMD Adrenalin 26.11.2 o posterior. Si Windows no comunica una versión reconocible, la interfaz puede bloquear el inicio. Comprueba el controlador compatible con tu equipo en el fabricante. El núcleo requiere Direct3D 12, Shader Model 6.6, mesh shaders y trazado de rayos por hardware. El proyecto de origen recomienda al menos 8 GB de memoria gráfica. En una APU, CPU y GPU comparten memoria y ancho de banda. No sumes la reserva UMA a la RAM física ni fijes presupuestos de VRAM sin observar el uso real.
 
@@ -21,17 +27,57 @@ El launcher gráfico conserva el requisito del proyecto de AMD Adrenalin 26.11.2
 | **1200p · 45 FPS** | 1920 × 1200 | 22,22 ms | 50 % | 40 % |
 | 1200p · 60 FPS | 1920 × 1200 | 16,67 ms | 40 % | 25 % |
 
-Elige la resolución que Windows recomienda para tu pantalla. 1080p corresponde a 16:9 y 1200p a 16:10. Los cuatro perfiles piden un píxel interno por píxel de salida. Si el panel tiene otras dimensiones, el sistema puede volver a escalar la imagen para mostrarla. 1200p procesa un 11,1 % más de píxeles que 1080p. No se puede deducir la diferencia de FPS solo con ese porcentaje.
+**Recomendado** pide 45 FPS. Con una 780M, 880M, 890M o Z1/Z2 Extreme y un panel Full HD o superior, empieza en 1080p con FSR Calidad. Con una 8050S o 8060S usa FSR Ultra calidad a 45 FPS y Calidad a 60 FPS. Las pantallas inferiores a 1920 × 1080 usan salida de 720p. La detección depende del nombre que devuelve Windows. Puedes elegir otro tamaño sin desbloquear perfiles de escritorio.
 
-Se usa el modo **Series X** del juego, con `upscaler=off`, `scaling_mode=1/1` y `taa=1`. TAA suaviza los bordes. Se desactivan la generación de fotogramas, el renderizado neuronal y la reconstrucción de rayos. Se mantienen cinco hilos de grabación de comandos, el trazado de rayos por hardware y las texturas dos niveles por debajo del ajuste original. Puede haber menos detalle en superficies, menos tráfico y objetos que aparecen más cerca. Los límites automáticos del compilador siguen activos si no hay una selección manual. Con los perfiles portátiles el launcher limita a ocho una selección superior de hilos de compilación.
+Los perfiles portátiles piden Series X con cinco hilos de grabación de comandos, trazado de rayos por hardware y generación de fotogramas desactivada. El launcher limita a ocho una selección manual superior de hilos de compilación. **Imagen** permite elegir la escala sin cambiar la salida.
 
-La ruta de FSR en Series S limita las peticiones de escala nativa a dos tercios por una comprobación interna del juego. En Series X esa ruta redondea las dimensiones a bloques de 16, por lo que 1080 líneas pueden quedar en 1072. El perfil 1:1 usa el control de escala del propio juego. La resolución efectiva del renderizado aún requiere verificación en el dispositivo.
+![Opciones de imagen con la configuración de una Radeon 8060S simulada](https://raw.githubusercontent.com/venezuela412/VODKA-Boreal/v1.0.0-pre.3/docs/boreal-imagen.png)
+
+| Renderizado | Escala por eje antes del redondeo | Para qué sirve |
+|---|---|---|
+| TAA 1:1 | 100 % | Comparación con el suavizado nativo del juego |
+| FSR Native AA | 100 % | Antialiasing de FSR al mayor coste de estos modos FSR |
+| FSR Ultra calidad | 77 % | Conservar más detalle con menor carga que Native AA |
+| FSR Calidad | 66,7 % | Liberar más tiempo de GPU |
+| Equilibrado / Rendimiento | 58 % / 50 % | Reducir carga de GPU a cambio de detalle fino |
+
+FSR redondea las superficies a múltiplos de 16. Para pedir una relación exacta elige **TAA 1:1**. FSR usa RCAS con nitidez 0,2. Para evaluar nitidez compara letreros, vallas, pelo y movimiento de cámara en la misma escena. Si el límite lo pone la simulación de NPC, bajar la escala puede cambiar poco los FPS.
+
+### Cómo se elige FSR
+
+**Recomendado** pide la versión 4.x más reciente que ofrezca el SDK en las Radeon 8040S, 8050S, 8060S, 880M y 890M. Cuando el sistema solo informa de «AMD Radeon Graphics», Boreal busca un procesador Ryzen AI Max 300/400, Ryzen AI 9 300/400, Z2 Extreme o Z2 A. En una Radeon 780M o un Z1 Extreme deja la selección en **Auto**.
+
+[AMD FSR SDK 2.4.0](https://github.com/GPUOpen-LibrariesAndSDKs/FidelityFX-SDK/releases/tag/v2.4.0) incluye las versiones 4.1.2 y 3.1.6. Según [AMD](https://gpuopen.com/learn/amd-fsr-sdk-2-4-rx-6000-ryzen-apus/), una Radeon 8000S de la familia Ryzen AI Max ejecuta el modelo INT8 completo. Otras APU compatibles, como el Z2 Extreme, usan un modelo INT8 más ligero. El SDK selecciona el modelo. Los tiempos de cada uno dependen del equipo.
+
+**Auto** usa el criterio del núcleo. Solicita 3.1 en Radeon anteriores a RDNA 4 y 4.x en las RX 9000 compatibles. Puedes elegir **FSR 4** manualmente en **Imagen**. En equipos sin compatibilidad identificada se marca como experimental. El paquete utiliza los componentes de AMD verificados por SHA-256. No incluye mods para cambiar el modelo.
+
+Si el SDK enumera solo 3.1, se usa esa versión. Si rechaza 4 sin devolver un contexto y ofrece 3.1, el núcleo lo intenta de nuevo una vez. No hay recuperación automática de un reinicio del controlador o de errores posteriores durante el renderizado.
+
+Abre **F10 → Graphics → FSR version** y comprueba el campo `running`. El registro muestra el proveedor creado en `FSR: the title's upscaler context made`. El dato identifica la versión que devuelve el SDK. No distingue modelos internos ni garantiza el rendimiento.
+
+![Panel F10 generado por el núcleo con datos simulados. Los FPS son de ejemplo.](https://raw.githubusercontent.com/venezuela412/VODKA-Boreal/v1.0.0-pre.3/docs/boreal-f10.png)
+
+### Texturas y formato de pantalla
+
+En **Recomendado** con 24 GiB o más de RAM física visible para Windows, las texturas bajan un nivel en lugar de dos. Prueba **Completas** solo si el indicador de VRAM de F9 tiene margen en tu recorrido. Si aumentan las pausas, vuelve a **Medias** o **Ligeras**.
 
 **Atención a 1200p.** El juego enumera 1080p entre sus modos originales. Para 1200p, el núcleo activa automáticamente el soporte 16:10 integrado de VI-Ultrawide. Deja apagado el interruptor de resolución automática ultrapanorámica. Si el ajuste de tamaño falla, el núcleo puede volver a 1920 × 1080. Busca `output 1920x1200 is not one of the title's sizes` en la salida o en el registro. Si aparece esa advertencia, usa 1080p y guarda el registro para revisar el motivo.
 
-Los perfiles **Portátil 45** y **Portátil 60** también arrancan con Series X por defecto y usan 1280 × 720 con FSR 3.1. Boreal conserva tus selecciones manuales desde pre.2. Pulsa **Recomendado** para volver al modo automático. Desactiva temporalmente la interpolación del controlador, otros limitadores y las superposiciones de terceros cuando hagas las mediciones.
+Desactiva temporalmente la interpolación del controlador, otros limitadores y las superposiciones de terceros cuando hagas las mediciones. Las variables personalizadas de lanzamiento pueden anular los valores del perfil.
 
 ## Tirones en el mundo abierto
+
+### Destellos y objetos incompletos
+
+Boreal da prioridad durante la carga a los pipelines de sombras que identifica el núcleo si hay margen de RAM, memoria comprometida y memoria gráfica. **Esperar a la geometría** está activo en Recomendado. Si el núcleo puede mantener activo el temporizador del juego, espera a que se compile la geometría pendiente en vez de omitir ese dibujo. Esa espera puede causar una pausa con la caché fría. Desactiva la opción para comparar.
+
+Un destello blanco también puede tener otra causa. Repite el mismo giro de cámara con los mods desactivados, primero con TAA 1:1 y luego con FSR 3.1. Cambia una opción cada vez. Si ocurre con ambos, guarda el registro y anota la hora y el uso de VRAM. [Informar de un fallo](https://github.com/venezuela412/VODKA-Boreal/issues/new?template=bug_report.yml)
+
+### Aviso de memoria
+
+**Low Windows commit headroom** indica menos de 2 GiB de capacidad de memoria comprometida disponibles para el proceso según Windows. La capacidad depende de la RAM y del archivo de paginación. Comprueba **Administrador de tareas → Rendimiento → Memoria → Confirmada** y compara el uso con el límite. Si están cerca, cierra aplicaciones pesadas y revisa que el archivo de paginación pueda crecer y haya espacio libre en disco. La advertencia de VRAM usa un contador distinto.
+
+### Escenas con mucho tráfico
 
 El contador de pipelines mide trabajo de compilación. Puede terminar y aun así haber caídas en cruces, persecuciones o escenas con mucha gente. La preparación rápida traduce shaders si falta una caché utilizable. Al entrar en el juego se priorizan los pipelines de cómputo y los gráficos usados antes. Otros pueden compilarse al aparecer por primera vez. Si cambias de versión o controlador, puede reconstruirse el índice de la caché. Si el registro muestra `pipelines: selective startup for lazy compilation`, se activó la ruta selectiva.
 
@@ -63,26 +109,39 @@ En modo nativo el script instala los shaders y Direct3D si faltan. Para una prim
 Guarda en una zona exigente con tráfico y cierra el juego. Si solo usaste la interfaz, añade `-Game 'D:\Juegos\MiCopia'` a cada orden o ejecuta primero `play.ps1` como arriba. Elige un nombre de escena nuevo. `-Freeze` reemplaza la copia de datos de esa escena en el paquete de pruebas. `-Record` graba el mando hasta que cierres el juego. Para cada repetición se crea una copia temporal de la escena.
 
 ```powershell
-.\test-route.ps1 -Pack D:\ApexPruebas -Scene ciudad -Freeze
-.\test-route.ps1 -Pack D:\ApexPruebas -Scene ciudad -Native 1080p -Record
+.\test-route.ps1 -Pack D:\BorealPruebas -Scene ciudad -Freeze
+.\test-route.ps1 -Pack D:\BorealPruebas -Scene ciudad -Native 1080p -Record
 ```
 
-Graba al menos dos minutos. En `D:\ApexPruebas\ciudad\route.txt`, añade la línea `w30 mark recorrido` en orden cronológico antes del primer evento posterior al segundo 30. Así se separan el arranque y el asentamiento del mundo de la parte comparable. Haz una pasada de calentamiento y tres medidas por combinación. Deja fija la potencia para comparar perfiles. Repite con otro límite de potencia y anota temperatura y vatios sostenidos.
+Graba al menos dos minutos. En `D:\BorealPruebas\ciudad\route.txt`, añade la línea `w30 mark recorrido` en orden cronológico antes del primer evento posterior al segundo 30. Así se separan el arranque y el asentamiento del mundo de la parte comparable. Haz una pasada de calentamiento y tres medidas por combinación. Deja fija la potencia para comparar perfiles. Repite con otro límite de potencia y anota temperatura y vatios sostenidos.
 
 ```powershell
-.\test-route.ps1 -Pack D:\ApexPruebas -Scene ciudad -Native 1080p -FrameRate 45 -Runs 3
-.\test-route.ps1 -Pack D:\ApexPruebas -Scene ciudad -Native 1080p -FrameRate 60 -Runs 3
+.\test-route.ps1 -Pack D:\BorealPruebas -Scene ciudad -Native 1080p -FrameRate 45 -Runs 3
+.\test-route.ps1 -Pack D:\BorealPruebas -Scene ciudad -Native 1080p -FrameRate 60 -Runs 3
 ```
 
 Para probar 1200p sustituye `-Native 1080p` por `-Native 1200p`. Al cambiar de 45 a 60 también cambia el detalle de la escena. Para aislar la potencia, compara siempre el mismo perfil. Si `scene.ini` fuerza otra resolución u otro límite, quita esa opción del archivo antes de volver a probar.
 
-En `D:\ApexPruebas\results\<fecha-hora>\summary.csv` compara solo **recorrido** de pasadas completas. `AvgFps` es la media. `P99Ms` indica el tiempo que no supera el 99 % de los fotogramas. `Low1Fps` y `Low01Fps` son los recíprocos de P99 y P99,9. `Over45Pct` y `Over60Pct` cuentan qué porcentaje excedió 22 222 y 16 667 microsegundos. Son umbrales estrictos, sensibles a pequeñas desviaciones del limitador. `Over50ms` cuenta pausas de más de 50 ms y `LongestMs` es el peor intervalo. El CSV añade `LatePct` para el porcentaje que supera en más del 10 % el tiempo objetivo, `HitchesPerMin` para las pausas de más de 50 ms por minuto y `AdaptiveTarget` para el límite solicitado al ajuste dinámico. Un 0 indica la prueba estática. Los registros miden intervalos entre presentaciones.
+En `D:\BorealPruebas\results\<fecha-hora>\summary.csv` compara solo **recorrido** de pasadas completas. `AvgFps` es la media. `P99Ms` indica el tiempo que no supera el 99 % de los fotogramas. `Low1Fps` y `Low01Fps` son los recíprocos de P99 y P99,9. `Over45Pct` y `Over60Pct` cuentan qué porcentaje excedió 22 222 y 16 667 microsegundos. Son umbrales estrictos, sensibles a pequeñas desviaciones del limitador. `Over50ms` cuenta pausas de más de 50 ms y `LongestMs` es el peor intervalo. El CSV añade `LatePct` para el porcentaje que supera en más del 10 % el tiempo objetivo, `HitchesPerMin` para las pausas de más de 50 ms por minuto y `AdaptiveTarget` para el límite solicitado al ajuste dinámico. Un 0 indica la prueba estática. Los registros miden intervalos entre presentaciones.
 
 Busca la línea `console        Xbox Series X` en la salida del núcleo. `Console` contiene la opción del launcher y `ReportedConsole` la que escribió el núcleo durante una prueba nativa. Si el CSV muestra `wrong console` o `console unconfirmed`, revisa `stdout.txt` antes de comparar el rendimiento.
 
 El informe `compare.txt` solo promedia ejecuciones con `Result=done`. En el CSV, `NativeSettingsRead=True` confirma que el núcleo registró Series X, la escala 1/1, TAA, el escalador desactivado, la generación desactivada y la salida solicitada. Es una lectura de configuración. No mide el tamaño del búfer de la GPU. `Fallback=True` identifica el aviso de cambio de resolución. Las ejecuciones interrumpidas, sin tiempos, con registro de fallo, con cambio de resolución o sin confirmación de los ajustes nativos se conservan en el CSV y se excluyen del promedio. Si falta la confirmación, revisa `stdout.txt` y `log.txt` en la misma carpeta de la prueba.
 
 Si 60 presenta pausas repetidas o P99 supera con claridad 22,22 ms, usa 45. Si 1200p cae por debajo de 45, repite a 1080p con el mismo límite de potencia. Si mejora poco, revisa las alertas de memoria, compilación, temperatura y CPU antes de reducir más la calidad. Un P99 cercano al objetivo no garantiza que todos los fotogramas lo cumplan.
+
+### Comparar FSR 3.1 y 4 sin generar fotogramas
+
+Instala FSR desde el launcher y usa la misma escena congelada y el mismo recorrido. Para comparar el coste del escalador, mantén la densidad fija con `-StaticProfile`. Usa un límite que permita ver diferencias y repite después de calentar la caché.
+
+```powershell
+.\test-route.ps1 -Pack D:\BorealPruebas -Scene ciudad -Fsr 3.1 -FsrMode UltraQuality -Resolution 1920x1080 -FrameRate 60 -TextureDrop 1 -StaticProfile -Runs 3
+.\test-route.ps1 -Pack D:\BorealPruebas -Scene ciudad -Fsr 4   -FsrMode UltraQuality -Resolution 1920x1080 -FrameRate 60 -TextureDrop 1 -StaticProfile -Runs 3
+```
+
+El parámetro `-TextureDrop` acepta `0` para texturas completas, `1` para medias y `2` para ligeras. `-FsrMode` admite `NativeAA`, `UltraQuality`, `Quality`, `Balanced` o `Performance`. Ambos comandos solicitan Series X, RCAS 0,2, espera de geometría y generación de fotogramas desactivada.
+
+En `summary.csv`, compara `FsrRequested` con `FsrRunning`. El script lee el proveedor del contexto creado. Excluye del promedio las pasadas con proveedor distinto, desconocido o cambiante, errores de FSR y configuraciones sin confirmar. Un resultado válido confirma lo que indica el registro. Comprueba visualmente la calidad en movimiento. Elige la opción con menos pausas y menor P99 que conserve el detalle que necesitas.
 
 Para analizar una captura existente sin abrir el juego, pasa su ruta al analizador.
 

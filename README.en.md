@@ -1,50 +1,60 @@
 # VODKA Boreal
 
-[Español](README.md) · **English** · [v1.0.0-pre.2 (Preview)](https://github.com/venezuela412/VODKA-Boreal/releases/tag/v1.0.0-pre.2)
+[Español](README.md) · **English** · [v1.0.0-pre.3 (Preview)](https://github.com/venezuela412/VODKA-Boreal/releases/tag/v1.0.0-pre.3)
 
 Portable launcher for AMD handheld PCs running Windows. Choose your game folder and Boreal selects an Xbox Series X preset based on your GPU and display.
 
-**[Download the Windows x64 ZIP](https://github.com/venezuela412/VODKA-Boreal/releases/download/v1.0.0-pre.2/VODKA-Boreal-Win64.zip)** · [SHA-256](https://github.com/venezuela412/VODKA-Boreal/releases/download/v1.0.0-pre.2/SHA256SUMS.txt) · [Releases](https://github.com/venezuela412/VODKA-Boreal/releases)
+**[Download the Windows x64 ZIP](https://github.com/venezuela412/VODKA-Boreal/releases/download/v1.0.0-pre.3/VODKA-Boreal-Win64.zip)** · [SHA-256](https://github.com/venezuela412/VODKA-Boreal/releases/download/v1.0.0-pre.3/SHA256SUMS.txt) · [Releases](https://github.com/venezuela412/VODKA-Boreal/releases)
 
-![Boreal home screen with a simulated Radeon 8060S, 1200p and a 45 FPS cap.](https://raw.githubusercontent.com/venezuela412/VODKA-Boreal/v1.0.0-pre.2/docs/boreal-en.png)
+![Boreal home screen with a simulated Radeon 8060S, 1200p and a 45 FPS cap.](https://raw.githubusercontent.com/venezuela412/VODKA-Boreal/v1.0.0-pre.3/docs/boreal-en.png)
 
 ## Quick start
 
-1. Extract the entire ZIP into a folder you can write to. Run **`vodka-launcher.exe`**. Keep `vodka.exe` and the `webview2` folder next to it.
-2. Tap **Choose folder** and select the folder containing `MicrosoftGame.config`. If Boreal finds a saved path, tap **Use this folder** or **Change folder**.
-3. Leave **Recommended** selected and tap **Play**. If you kept custom settings from an earlier version, tap **Recommended** once to apply the new preset.
+1. Extract the entire ZIP into a writable folder. Open **`vodka-launcher.exe`**. Keep `vodka.exe` and the `webview2` folder next to it. Tap **EN** to switch from Spanish.
+2. Tap **Choose folder** and select the folder containing `MicrosoftGame.config`. If the saved path is correct, tap **Use this folder**.
+3. Select **Recommended**, then **Play**. The first launch can take a while as components download and shaders compile.
 
-Tap **EN** to switch from Spanish to English. On the home screen use the D-pad or left stick to move, **A** to select, **B** to go back, **X** to choose a folder and **Y** for settings. Windows handles the folder picker.
+## Controls
 
-## If shader preparation stalls
+| Where | Action | Keyboard | Gamepad |
+|---|---|---|---|
+| Game | Toggle FPS | F9 | View + R3 |
+| Game | Toggle settings | F10 | View + Menu |
+| Game | Change settings tab | Page Up / Page Down | LB / RB |
+| Home | Show FPS on launch | F9 | **FPS at launch** button |
+| Home | Settings and saves | F10 | Y |
+| Home | Manage mods | Ctrl + M | **Mods** button |
 
-If the previous release is still compiling, cancel preparation, close the old launcher and run the new one. Keep your cache. **Recommended → Play** translates shaders on a cold start and defers some graphics pipeline compilation until the game needs it. You may see stutter when entering a new area.
+View has two overlapping squares. Menu has three lines. R3 means pressing the right stick. Press both buttons together. Use the D-pad to move, A to select and B to go back. Close the game before changing mods.
 
-If the screen stays black, open **Logs** and save the last few lines, the driver version and the last visible counter. [Report an issue](https://github.com/venezuela412/VODKA-Boreal/issues/new?template=bug_report.yml)
+## Image quality and performance
 
-## ONEXFLY Apex
+Handheld presets use **Xbox Series X with frame generation off**. Start at the 45 FPS cap. Try 60 in the same scene with a warm cache. Sustained performance depends on the scene, power and cooling.
 
-| Active display | Recommended for the Radeon 8060S |
+| Hardware and display | Recommended starting point |
 |---|---|
-| 1920 × 1080 | 1080p · TAA 1:1 · 45 FPS |
-| 1920 × 1200 | 1200p · TAA 1:1 · 45 FPS |
+| Z1 Extreme, 780M, 880M or 890M at 1080p or above | 1080p · FSR Quality |
+| 8050S or 8060S at 1080p or 1200p | 1080p at 16:9 or 1200p at 16:10 · FSR Ultra Quality |
+| Display below 1920 × 1080 | 720p · FSR Ultra Quality |
 
-Select **60 FPS** on the home screen to try the higher cap. Both native modes disable frame generation. If the game rejects 16:10, it may fall back to 1080p. GPUs such as the Radeon 780M default to 720p with FSR. **45 and 60 FPS are caps**. Sustained performance on the Apex remains unmeasured. Use the handheld's own utility to control power.
+Open **Image** to change render scale, FSR version and textures. **TAA 1:1** requests native rendering. **FSR Native AA** requests a nominal 1.0 scale and rounds dimensions to multiples of 16. **FSR Ultra Quality** and **Quality** reconstruct the output from a smaller picture.
 
-In busy areas, Boreal reduces ambient pedestrian and traffic density after sustained frame delays, then gradually restores it as frame times settle. This requires a compatible game build and leaves your chosen resolution in place.
+**Recommended** requests FSR 4 on supported APUs that Boreal recognizes, including Radeon 8050S and 8060S. [AMD SDK 2.4](https://github.com/GPUOpen-LibrariesAndSDKs/FidelityFX-SDK/releases/tag/v2.4.0) includes FSR 4.1.2. The Z1 Extreme starts on FSR 3.1. You can try **Image → FSR 4 · Experimental** on hardware without confirmed support.
 
-## In-app updates
+**Auto** uses the core default of FSR 3.1 on pre-RDNA 4 Radeon GPUs and FSR 4 on RX 9000 cards. Check **F10 → Graphics → FSR version → running** for the provider reported by the SDK. [Sample panel with simulated data](https://raw.githubusercontent.com/venezuela412/VODKA-Boreal/v1.0.0-pre.3/docs/boreal-f10.png). If FSR 4 runs slower, switch to 3.1 and compare the same route. Boreal retries 3.1 when available if 4 refuses to initialize without returning a handle. No FSR mods are bundled.
 
-Coming from **pre.1**? Back up your saves and settings, download this ZIP once, extract it into a new folder and run the new launcher.
+For late objects, try **Image → Wait for geometry**. New shaders may cause longer pauses. For white flashes, compare with **TAA 1:1** at the same spot and save the **Logs**. The Windows commit warning refers to remaining allocation capacity. Check **Task Manager → Performance → Memory → Committed** and the system page file. [Report an issue](https://github.com/venezuela412/VODKA-Boreal/issues/new?template=bug_report.yml)
 
-From **pre.2** onward, tap the version in the lower left and turn on **Install on startup** to install future updates automatically. For manual updates, use **Updates → Check for updates → Update and restart**. The last button appears when an update is available.
+For a repeatable comparison, record a route with `test-route.ps1`. Run it once per provider with `-Fsr 3.1` and `-Fsr 4`, keeping `-FsrMode UltraQuality -StaticProfile` and the same cap. The CSV records the requested and running versions. Only confirmed runs enter the averages. See [the route commands](AMD-PORTATIL.md#comparar-fsr-31-y-4-sin-generar-fotogramas).
 
-Boreal checks this repository's **Latest** release and verifies the ZIP's SHA-256 checksum. Code changes reach users when a new release is published with its files.
+## Update and keep your saves
+
+From pre.2 onward, select the version at the lower left, then **Check for updates → Update and restart**. For a separate install, keep the old folder and back up your saves. Compare the data and cache paths in **Settings → Launcher → Folders**. If they match, there is nothing to move. Load your save before removing the old folder. Some shaders may rebuild.
 
 ## Requirements
 
 Windows x64, an x86-64-v3 CPU with AVX2, Direct3D 12, Shader Model 6.6, mesh shaders and hardware ray tracing. The launcher checks for AMD Adrenalin 26.11.2 or newer. Bring your own Xbox Series game files, [WebView2](https://developer.microsoft.com/microsoft-edge/webview2/) and an internet connection to fetch missing components. This preview is unsigned.
 
-[Apex guide](AMD-PORTATIL.md) · [Tests and known issues](VALIDACION.md) · [Build guide](COMPILAR.md) · [Changelog](CHANGELOG.md)
+[AMD handheld guide (Spanish)](AMD-PORTATIL.md) · [Tests and known issues](VALIDACION.md) · [Build guide](COMPILAR.md) · [Changelog](CHANGELOG.md)
 
 Based on [VGLALALA/vodka-rdna](https://github.com/VGLALALA/vodka-rdna/tree/d1d41b3c473be35acbacfb80e9831b65f4d375f6), [skuza's VODKA](https://github.com/skuza-oss/vodka) and larp. [GNU GPL v3 or later](LICENSE) · [Credits](README-RDNA.md#license-and-credits)

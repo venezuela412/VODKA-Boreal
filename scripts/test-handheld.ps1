@@ -80,3 +80,18 @@ try {
     [IO.File]::Delete($path)
 }
 Write-Output 'Portable profiles and timing checks passed.'
+
+foreach ($version in '3.1','4') {
+    foreach ($rate in '45','60') {
+        $fsr = Get-FsrBenchmark $version 'UltraQuality' $rate '1'
+        if ($fsr.LARP_FSR_VERSION -ne $version -or $fsr.LARP_UPSCALER_SCALE -ne '0.77' -or
+            $fsr.LARP_TEXTURE_DETAIL -ne '1' -or $fsr.LARP_FRAME_GENERATION -ne 'off' -or
+            $fsr.LARP_XESS_FG -ne '0' -or $fsr.LARP_BOREAL_TARGET_FPS -ne $rate) { throw 'Incorrect FSR workload.' }
+    }
+}
+if (Get-FsrProvider "FSR: upscaler version picked version=4.1.2") { throw 'A request is not a running provider.' }
+$esc = [char]27
+$context = "FSR: the title's upscaler context made flags=0x1 ${esc}[3mruns${esc}[0m=`"3.1.10`""
+if ((Get-FsrProvider $context) -ne '3.1.10') { throw 'Provider not recognized.' }
+if (Get-FsrProvider "FSR: the title's upscaler context made runs=?") { throw 'Unknown version accepted.' }
+Write-Host 'FSR benchmark profiles and provider checks passed.'

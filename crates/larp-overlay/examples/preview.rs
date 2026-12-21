@@ -1,5 +1,5 @@
 //! Render every panel to its own PNG, with the same transparent corners the game leaves out.
-//! Run `cargo run -p larp-overlay --example preview -- ember 1.25 output`.
+//! Run `cargo run -p larp-overlay --example preview -- boreal 1.25 output`.
 //! A theme may also be a full launcher theme string. The same scale applies to every view.
 
 use larp_overlay::perf::{Cpu, FrameGeneration, FrameWarp, Full, Lows, Pipelines};
@@ -10,7 +10,7 @@ use std::fs::{self, File};
 use std::io::{self, Write};
 use std::path::Path;
 
-const VERSION: &str = "0.7.8-beta.4";
+const VERSION: &str = "1.0.0-pre.3";
 const TABS: [&str; 5] = ["Graphics", "Display", "Controls", "Key bindings", "Advanced"];
 
 fn main() -> Result<(), Box<dyn Error>> {
@@ -61,7 +61,7 @@ fn main() -> Result<(), Box<dyn Error>> {
     save("progress-warning", compiling.draw(&theme, scale, 1280.0))?;
 
     let mut perf = PerfView {
-        version: "0.7.8".into(),
+        version: VERSION.into(),
         fps: Some(62.0),
         frames_ms: frames(480, &[
             (68, &[41.7]), (222, &[32.4, 35.1, 38.5, 39.2, 38.0, 35.2, 32.0]), (368, &[36.6]),
@@ -129,6 +129,31 @@ fn main() -> Result<(), Box<dyn Error>> {
         let file = format!("f10-{}", name.to_lowercase().replace(' ', "-"));
         save(&file, settings(tab).draw(&theme, scale))?;
     }
+    // A handheld example with synthetic timings, no generated frames and no game assets.
+    let mut handheld = settings(0);
+    handheld.fps = Some(43.0);
+    handheld.limiter = Some(Limiter { tip: Some("Lower the upscaling mode or draw distance".into()), ..limiter() });
+    handheld.rows.splice(1..3, [
+        setting("Upscaler", Control::Fixed("FSR".into())),
+        step("Upscaler mode", "Ultra quality", 4, 6),
+        step("FSR version", "FSR 4", 0, 2),
+    ]);
+    handheld.rows.retain(|row| !matches!(row, Row::Setting(s) if s.label.contains("Reflex") || s.label == "Ray Reconstruction"));
+    handheld.selected = 3;
+    handheld.info = Info {
+        title: "FSR version".into(),
+        about: "Which AMD FSR upscaler runs while FSR upscales: FSR 4 or FSR 3.1. By default FSR 4 on RX 9000 cards (RDNA 4), else FSR 3.1.".into(),
+        notice: Some("Asked: FSR 4; running: FSR 4.1.2.".into()),
+        facts: vec![("Default".into(), "Auto".into())],
+        reset: true,
+    };
+    save("f10-boreal", handheld.draw(&theme, scale))?;
+    let commit = Notice::Warning {
+        headline: "Low Windows commit headroom, 1.4 GB left".into(),
+        detail: "Check Memory > Committed in Task Manager and the Windows page file.".into(),
+        keys: vec![hint(&["F10"], "Settings"), hint(&["F11"], "Dismiss")],
+    };
+    save("warning-commit", commit.draw(&theme, scale, 1280.0))?;
     save("f10-graphics-blocked", blocked_frame_generation().draw(&theme, scale))?;
     Ok(())
 }

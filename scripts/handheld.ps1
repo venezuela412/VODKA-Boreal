@@ -114,3 +114,30 @@ function Set-NativeTitleSettings {
         if ([IO.File]::Exists($temp)) { [IO.File]::Delete($temp) }
     }
 }
+
+# A controlled A/B comparison. Pin the same Series X workload and disable
+# generated frames even if the copied title settings previously enabled them.
+function Get-FsrBenchmark {
+    param([ValidateSet('3.1','4')] [string]$Version,
+          [ValidateSet('NativeAA','UltraQuality','Quality','Balanced','Performance')] [string]$Mode,
+          [ValidateSet('45','60')] [string]$Rate,
+          [ValidateSet('0','1','2')] [string]$TextureDrop)
+    $scales = @{ NativeAA='1'; UltraQuality='0.77'; Quality='0.6666666666666666'; Balanced='0.58'; Performance='0.5' }
+    $options = Get-HandheldOptions $Rate
+    $options.LARP_UPSCALER_SCALE = $scales[$Mode]
+    $options.LARP_FSR_VERSION = $Version
+    $options.LARP_TEXTURE_DETAIL = $TextureDrop
+    $options.LARP_SHARPENING = '0.2'
+    $options.LARP_SHARPENER = 'rcas'
+    $options.LARP_WAIT_PIPELINES = '1'
+    $options
+}
+
+# A requested version is not proof of an active provider. Match only a successful
+# context creation. Strip terminal colours before interpreting the tracing field.
+function Get-FsrProvider([string]$line) {
+    $plain = $line -replace '\x1b\[[0-9;]*m',''
+    if ($plain -match "FSR: the title's upscaler context made.*?\bruns\s*=\s*[`"']?(?:FSR\s+)?(\d+\.\d+(?:\.\d+)*)(?:\s|$|[`"'])") {
+        $Matches[1]
+    }
+}

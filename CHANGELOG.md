@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.0.0-pre.3 · VODKA Boreal
+
+- Recorridos comparables con FSR 3.1 y 4. El CSV separa la versión solicitada del proveedor que creó el contexto.
+- Contador de FPS y ajustes con mando. Acceso a Mods desde el inicio. La detección espera la consulta de XInput y tolera interrupciones de hasta 1,8 segundos.
+- Icono de Boreal en ambos ejecutables, navegación lateral y paneles F9 y F10 renovados.
+- Selector de TAA 1:1, FSR Native AA y cuatro modos de escalado. Recomendado pide FSR 4 en las APU compatibles identificadas. Si el proveedor rechaza limpiamente la creación se intenta 3.1 cuando está disponible.
+- Perfiles portátiles sin generación de fotogramas, control de texturas, preparación de sombras con margen de memoria y espera opcional de geometría.
+- El aviso de memoria distingue el límite de memoria comprometida de Windows del uso de memoria de la GPU.
+
 ## 1.0.0-pre.2 · VODKA Boreal
 
 - Inicio táctil en español e inglés con confirmación de carpeta, mando, perfiles y acceso a los ajustes avanzados.

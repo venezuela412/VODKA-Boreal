@@ -4,7 +4,7 @@ El núcleo y la interfaz tienen que compartir el mismo identificador de compilac
 
 ## Windows con MSVC
 
-Desde una copia limpia del repositorio con su historial, instala Rust mediante rustup, el SDK de Windows, Visual Studio Build Tools con C++ para x64, DXC para x64, Node 24, Corepack y WebView2. El archivo `rust-toolchain.toml` fija el compilador de Rust y `launcher/package.json` fija pnpm.
+Usa una terminal de desarrollo x64 con `rc.exe` disponible para incrustar el icono del núcleo. Desde una copia limpia del repositorio con su historial, instala Rust mediante rustup, el SDK de Windows, Visual Studio Build Tools con C++ para x64, DXC para x64, Node 24, Corepack y WebView2. El archivo `rust-toolchain.toml` fija el compilador de Rust y `launcher/package.json` fija pnpm.
 
 Para un ZIP sin instalador ni variante específica de Zen 5, abre PowerShell desde la raíz y ejecuta lo siguiente.
 
@@ -15,6 +15,8 @@ Para un ZIP sin instalador ni variante específica de Zen 5, abre PowerShell des
 La salida está en `dist\VODKA-Boreal-Win64.zip` con las sumas en `dist\SHA256SUMS.txt`. Si DXC está en una ruta distinta de las habituales, establece la variable `DXC` con la ruta del ejecutable. El script comprueba la versión de los tres manifiestos y del historial de cambios.
 
 ## Compilación cruzada desde Linux
+
+El núcleo usa `x86_64-w64-mingw32-windres` de LLVM MinGW. La variable `WINDRES` permite especificar otra ruta.
 
 La versión distribuida se compiló con Rust 1.98.1, LLVM MinGW UCRT 20261215, DXC 1.10 para Linux, Node 24, Corepack y Python 3. Usa una instalación x86-64 con `x86_64-w64-mingw32-clang`, `llvm-strip`, `dxc` y `sha256sum` en la ruta de ejecutables.
 
@@ -31,7 +33,7 @@ La receta compila el núcleo y la interfaz, comprueba el cargador de WebView2 de
 
 1. Cambia la versión en `launcher/package.json`, `launcher/src-tauri/Cargo.toml`, `launcher/src-tauri/tauri.conf.json` y `CHANGELOG.md`. Actualiza `Cargo.lock` y compila el núcleo y la interfaz con el mismo identificador.
 2. Genera el ZIP portátil y su SHA-256. Conserva el nombre `VODKA-Boreal-Win64.zip` y el directorio interno `VODKA-Boreal/`. Incluye los dos ejecutables. El actualizador valida que el cargador de WebView2 siga siendo el mismo. Un cambio de cargador requiere extraer el ZIP completo en una carpeta nueva.
-3. Crea una etiqueta de versión superior, por ejemplo `v1.0.0-pre.3`. Adjunta el ZIP, `SHA256SUMS.txt` y las fuentes correspondientes al borrador en GitHub. Comprueba los archivos y publica como **Latest**. Usa **Preview** en el título si es experimental.
+3. Crea una etiqueta de versión superior, por ejemplo `v1.0.0-pre.4`. Adjunta el ZIP, `SHA256SUMS.txt` y las fuentes correspondientes al borrador en GitHub. Comprueba los archivos y publica como **Latest**. Usa **Preview** en el título si es experimental.
 4. Comprueba que `https://api.github.com/repos/venezuela412/VODKA-Boreal/releases/latest` devuelve esa etiqueta y los dos archivos del actualizador. Un commit o una etiqueta sin publicación no activa la actualización.
 
 El usuario de pre.2 puede pulsar **Actualizaciones → Buscar actualizaciones → Actualizar y reiniciar** o activar **Instalar al abrir**. El programa comprueba la suma SHA-256, guarda una copia de las partidas antes de instalar e intenta reiniciarse desde la misma carpeta. El hash detecta descargas dañadas. Esta compilación carece de firma digital.

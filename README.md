@@ -1,50 +1,60 @@
 # VODKA Boreal
 
-**Español** · [English](README.en.md) · [v1.0.0-pre.2 (Preview)](https://github.com/venezuela412/VODKA-Boreal/releases/tag/v1.0.0-pre.2)
+**Español** · [English](README.en.md) · [v1.0.0-pre.3 (Preview)](https://github.com/venezuela412/VODKA-Boreal/releases/tag/v1.0.0-pre.3)
 
 Launcher portátil para consolas de mano con Windows y gráficos AMD Radeon. Elige la carpeta del juego y Boreal ajusta el perfil de Xbox Series X según la GPU y la pantalla.
 
-**[Descargar ZIP para Windows x64](https://github.com/venezuela412/VODKA-Boreal/releases/download/v1.0.0-pre.2/VODKA-Boreal-Win64.zip)** · [SHA-256](https://github.com/venezuela412/VODKA-Boreal/releases/download/v1.0.0-pre.2/SHA256SUMS.txt) · [Versiones](https://github.com/venezuela412/VODKA-Boreal/releases)
+**[Descargar ZIP para Windows x64](https://github.com/venezuela412/VODKA-Boreal/releases/download/v1.0.0-pre.3/VODKA-Boreal-Win64.zip)** · [SHA-256](https://github.com/venezuela412/VODKA-Boreal/releases/download/v1.0.0-pre.3/SHA256SUMS.txt) · [Versiones](https://github.com/venezuela412/VODKA-Boreal/releases)
 
-![Inicio de Boreal con la Radeon 8060S, 1200p y límite de 45 FPS. Datos simulados.](https://raw.githubusercontent.com/venezuela412/VODKA-Boreal/v1.0.0-pre.2/docs/boreal-es.png)
+![Inicio de Boreal con la Radeon 8060S, 1200p y límite de 45 FPS. Datos simulados.](https://raw.githubusercontent.com/venezuela412/VODKA-Boreal/v1.0.0-pre.3/docs/boreal-es.png)
 
-## Primer arranque
+## Empezar
 
-1. Extrae el ZIP completo en una carpeta donde puedas escribir. Abre **`vodka-launcher.exe`**. Deja `vodka.exe` y la carpeta `webview2` a su lado.
-2. Pulsa **Elegir carpeta** y selecciona la que contiene `MicrosoftGame.config`. Si Boreal encuentra una ruta guardada, toca **Usar esta carpeta** o **Cambiar carpeta**.
-3. Deja **Recomendado** y pulsa **Jugar**. Si conservabas ajustes personalizados de otra versión, pulsa **Recomendado** una vez para aplicar el perfil nuevo.
+1. Extrae el ZIP completo en una carpeta con permiso de escritura. Abre **`vodka-launcher.exe`**. Deja `vodka.exe` y la carpeta `webview2` a su lado.
+2. Pulsa **Elegir carpeta** y selecciona la que contiene `MicrosoftGame.config`. Si ya aparece la ruta correcta, pulsa **Usar esta carpeta**.
+3. Pulsa **Recomendado** y luego **Jugar**. El primer inicio puede tardar mientras descarga componentes y prepara shaders. **EN** cambia el idioma.
 
-En la pantalla principal puedes cambiar de idioma con **EN**. Con el mando, usa la cruceta o el stick izquierdo para moverte, **A** para aceptar, **B** para volver, **X** para elegir carpeta e **Y** para abrir ajustes. El selector de carpetas es el de Windows.
+## Controles
 
-## Si la preparación de shaders tarda demasiado
+| Dónde | Acción | Teclado | Mando |
+|---|---|---|---|
+| Juego | Mostrar u ocultar FPS | F9 | View + R3 |
+| Juego | Abrir o cerrar ajustes | F10 | View + Menu |
+| Juego | Cambiar pestaña de ajustes | Re Pág / Av Pág | LB / RB |
+| Inicio | Mostrar FPS al arrancar | F9 | Botón **FPS al iniciar** |
+| Inicio | Ajustes y partidas | F10 | Y |
+| Inicio | Gestionar mods | Ctrl + M | Botón **Mods** |
 
-Si sigues en la cola de la versión anterior, cancela la preparación, cierra el launcher anterior y abre el del ZIP nuevo. Conserva la caché. Con **Recomendado → Jugar**, Boreal traduce los shaders cuando faltan y aplaza parte de la compilación gráfica hasta que el juego la necesita. Al visitar una zona nueva puede haber tirones.
+**View** tiene dos rectángulos y **Menu** tiene tres líneas. R3 es el clic del stick derecho. Pulsa las dos teclas del mando a la vez. Usa la cruceta para moverte, A para aceptar y B para volver. Cambia los mods con el juego cerrado.
 
-Si la pantalla sigue en negro, abre **Registro** y guarda las últimas líneas junto con la versión del controlador y el contador donde se detuvo. [Informar de un fallo](https://github.com/venezuela412/VODKA-Boreal/issues/new?template=bug_report.yml)
+## Imagen y rendimiento
 
-## Perfil de la ONEXFLY Apex
+Los perfiles portátiles usan **Xbox Series X sin generación de fotogramas**. El límite inicial es 45 FPS. Prueba 60 en la misma zona después de preparar la caché. Los FPS sostenidos dependen de la escena, la potencia y la temperatura.
 
-| Pantalla activa | Recomendado para la Radeon 8060S |
+| Equipo y pantalla | Punto de partida con Recomendado |
 |---|---|
-| 1920 × 1080 | 1080p · TAA 1:1 · 45 FPS |
-| 1920 × 1200 | 1200p · TAA 1:1 · 45 FPS |
+| Z1 Extreme, 780M, 880M o 890M con pantalla de 1080p o más | 1080p · FSR Calidad |
+| 8050S o 8060S con pantalla de 1080p o 1200p | 1080p en 16:9 o 1200p en 16:10 · FSR Ultra calidad |
+| Pantalla por debajo de 1920 × 1080 | 720p · FSR Ultra calidad |
 
-Puedes elegir **60 FPS** desde el inicio. Ambos modos nativos desactivan la generación de fotogramas. Si el juego rechaza el modo 16:10, puede volver a 1080p. En equipos como la Radeon 780M, Boreal selecciona 720p con FSR. **45 y 60 FPS son límites**. Falta medir el rendimiento sostenido en la Apex. El launcher deja el TDP en manos de la utilidad del equipo.
+Abre **Imagen** para cambiar la escala, la versión de FSR y las texturas. **TAA 1:1** pide resolución interna nativa. **FSR Native AA** aplica antialiasing a escala nominal 1,0 con redondeo de dimensiones. **FSR Ultra calidad** y **Calidad** reconstruyen la salida desde una resolución menor.
 
-En zonas concurridas, Boreal reduce los peatones y el tráfico ambiental si detecta caídas sostenidas. Cuando se estabiliza el ritmo, los recupera poco a poco. Depende de la versión del juego y mantiene la resolución elegida. [Cómo funciona y cómo medirlo](AMD-PORTATIL.md#tirones-en-el-mundo-abierto)
+**Recomendado** pide FSR 4 en las APU que Boreal reconoce como compatibles, incluidas las Radeon 8050S y 8060S. El [SDK 2.4 de AMD](https://github.com/GPUOpen-LibrariesAndSDKs/FidelityFX-SDK/releases/tag/v2.4.0) incluye FSR 4.1.2. En un Z1 Extreme se mantiene FSR 3.1. Puedes probar **Imagen → FSR 4 · Experimental** en equipos sin soporte confirmado.
 
-## Actualizar desde Boreal
+**Auto** deja elegir al núcleo. Su valor predeterminado es FSR 3.1 en Radeon anteriores a RDNA 4 y FSR 4 en las RX 9000. Mira **F10 → Graphics → FSR version → running** para ver el proveedor que declara el SDK. [Ejemplo del panel con datos simulados](https://raw.githubusercontent.com/venezuela412/VODKA-Boreal/v1.0.0-pre.3/docs/boreal-f10.png). Si FSR 4 va más lento, cambia a 3.1 y compara el mismo recorrido.
 
-Si usas **pre.1**, descarga y extrae este ZIP una vez. Guarda una copia de partidas y ajustes antes de cambiar. Elige una carpeta nueva y abre el ejecutable que acabas de extraer.
+Si aparecen objetos tarde, prueba **Imagen → Esperar a la geometría**. Puede introducir pausas al compilar algo nuevo. Si ves destellos blancos, compara con **TAA 1:1** en la misma escena y guarda el **Registro**. [Guía de diagnóstico](AMD-PORTATIL.md#tirones-en-el-mundo-abierto) · [Informar de un fallo](https://github.com/venezuela412/VODKA-Boreal/issues/new?template=bug_report.yml)
 
-Desde **pre.2**, toca la versión abajo a la izquierda y activa **Instalar al abrir** si quieres que Boreal instale la próxima versión al arrancar. Para hacerlo a mano, usa **Actualizaciones → Buscar actualizaciones → Actualizar y reiniciar**. La última opción aparece cuando hay una versión más reciente.
+Para medir el coste de cada versión, [compara el mismo recorrido con FSR 3.1 y 4](AMD-PORTATIL.md#comparar-fsr-31-y-4-sin-generar-fotogramas). El informe muestra el proveedor activo y descarta las pasadas que no puede confirmar.
 
-Boreal consulta la publicación **Latest** de este repositorio y comprueba el SHA-256 del ZIP. Los cambios en el código se distribuyen cuando se publica una versión nueva con sus archivos.
+## Actualizar sin perder partidas
+
+Desde pre.2, pulsa la versión abajo a la izquierda y elige **Buscar actualizaciones → Actualizar y reiniciar**. Si instalas el ZIP en otra carpeta, conserva la anterior y haz una copia de las partidas. Comprueba en **Ajustes → Lanzador → Carpetas** que las rutas de datos y caché sean las mismas. Si ya coinciden, no muevas nada. Verifica tu partida antes de borrar la carpeta anterior. Algunos shaders pueden recompilarse.
 
 ## Requisitos
 
 Windows x64, CPU con x86-64-v3 y AVX2, Direct3D 12, Shader Model 6.6, mesh shaders y trazado de rayos por hardware. El launcher comprueba AMD Adrenalin 26.11.2 o posterior. Necesitas tu propia copia del juego de Xbox Series, [WebView2](https://developer.microsoft.com/microsoft-edge/webview2/) e Internet para los componentes que falten. Versión experimental sin firma digital.
 
-[Guía de la Apex](AMD-PORTATIL.md) · [Pruebas y fallos conocidos](VALIDACION.md) · [Compilación](COMPILAR.md) · [Cambios](CHANGELOG.md)
+[Guía para portátiles AMD](AMD-PORTATIL.md) · [Pruebas y fallos conocidos](VALIDACION.md) · [Compilación](COMPILAR.md) · [Cambios](CHANGELOG.md)
 
 Boreal deriva de [VGLALALA/vodka-rdna](https://github.com/VGLALALA/vodka-rdna/tree/d1d41b3c473be35acbacfb80e9831b65f4d375f6), basado en [VODKA de skuza](https://github.com/skuza-oss/vodka) y larp. [GNU GPL v3 o posterior](LICENSE) · [Créditos](README-RDNA.md#license-and-credits)
