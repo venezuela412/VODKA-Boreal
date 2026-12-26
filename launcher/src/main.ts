@@ -225,7 +225,7 @@ function wireEvents(): void {
           await changePath('mfgUnlocker', '')
         } else {
           const defVal = state.boot.defaultLaunch[key as keyof LaunchOptions]
-          if (typeof defVal !== 'object' || defVal === null) setLaunchOptionValue(key as keyof LaunchOptions, defVal)
+          if (defVal !== undefined && (typeof defVal !== 'object' || defVal === null)) setLaunchOptionValue(key as keyof LaunchOptions, defVal)
         }
       } else if (button.dataset.logFilter) {
         state.logFilter = button.dataset.logFilter as LogFilter
@@ -637,7 +637,7 @@ async function main(): Promise<void> {
   state.runtimeAuto?.start(Promise.all([settings, runtimes, hardware]))
   mountBoreal({
     folder: () => pickPath('gameDir'),
-    apply: preset => applyTier(preset, false, true),
+    apply: (preset, profile) => applyTier(preset, false, true, profile),
     play: recording => launchProcess('play', false, recording),
     action: runAction,
     changeLanguage,

@@ -1,6 +1,6 @@
 import type { ConfigFit } from '../../budget'
 import { graphicsPresets, matchesPreset, presetHistory } from '../../graphics-presets'
-import { t } from '../../i18n'
+import { getLanguage, t } from '../../i18n'
 import { compactGpuName, displayChoice, el, formatChoiceLabel, formatSliderReadout, replaceContent, settingValue, tx } from '../../render'
 import { state } from '../../state'
 import { esc } from '../../ui'
@@ -44,6 +44,17 @@ export function renderGraphicsTop(fit: ConfigFit): string {
 export function showPreset(id?: string): void {
   const info = el('row-info')
   if (!info) return
+  if (state.mountDesk && !state.config.launch.graphicsOverride && state.config.launch.borealScaler) {
+    const es = getLanguage() === 'es'
+    const auto = state.config.launch.borealAuto === true
+    const hint = auto
+      ? es ? 'Boreal comprueba la GPU, la memoria y la pantalla antes de jugar.' : 'Boreal checks your GPU, memory and display before each launch.'
+      : es ? 'Boreal conservará tus ajustes hasta que elijas Usar automático.' : 'Boreal keeps your settings until you select Use automatic.'
+    info.dataset.preset = 'current'
+    info.innerHTML = `<h2>${es ? 'Perfil de juego' : 'Game profile'}</h2><p>${hint}</p>
+      <dl class="costs"><div><dt>FPS</dt><dd>F9</dd></div><div><dt>${es ? 'Ajustes' : 'Settings'}</dt><dd>F10</dd></div></dl>`
+    return
+  }
   const presets = graphicsPresets()
   const preset = id === 'custom' ? undefined : presets.find(item => item.id === id) ?? presets.find(matchesPreset)
   document.querySelector('.setting-row.focused')?.classList.remove('focused')
@@ -62,6 +73,7 @@ export function showPreset(id?: string): void {
 export function drawGraphicsTop(fit: ConfigFit, show: boolean): void {
   const host = el('graphics-top')
   if (!host) return
+  if (state.mountDesk && !state.config.launch.graphicsOverride && state.config.launch.borealScaler) show = false
   host.hidden = !show
   replaceContent(host, show ? renderGraphicsTop(fit) : '')
 }

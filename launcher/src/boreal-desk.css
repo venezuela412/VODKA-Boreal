@@ -1,0 +1,145 @@
+/* Windows tool pages. They share domain controls with the setup wizard. */
+#app.bo-workspace .bo-host {height:100%;isolation:isolate}
+#bo-desk {
+  height:100%;display:flex;flex-direction:column;overflow:hidden;
+  color:var(--fg);background:var(--bg);--panel:var(--bg-elevated);
+  --desk-pad:clamp(16px,2.4vw,36px);
+}
+#bo-desk .bo-headbar {
+  display:flex;align-items:center;gap:14px;min-height:64px;flex-shrink:0;
+  padding:0 12px 0 var(--desk-pad);border-bottom:1px solid var(--border);
+  background:color-mix(in srgb,var(--panel),var(--bg) 42%);
+}
+#bo-desk .bo-pages {display:flex;align-items:center;gap:5px}
+#bo-desk .bo-pages button,#bo-desk #boreal-back {
+  position:static;display:inline-flex;align-items:center;gap:9px;justify-content:center;
+  letter-spacing:0;font:600 15px/1.2 'Segoe UI Variable','Segoe UI',sans-serif;
+  color:var(--fg-muted);padding:0 14px;min-height:43px;background:none;
+  border:1px solid transparent;box-shadow:none;border-radius:12px;width:auto;cursor:pointer
+}
+#bo-desk .bo-pages svg{fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round;width:19px;height:19px}
+#bo-desk #boreal-back{padding:0 5px;color:var(--fg);min-width:0}
+#bo-desk .bo-return{padding-right:18px;border-right:1px solid var(--border)}
+#bo-desk #boreal-back img{width:30px}
+#bo-desk .bo-pages button:hover,#bo-desk #boreal-back:hover{background:var(--surface)}
+#bo-desk .bo-pages button[aria-current=page]{color:var(--accent);border-color:color-mix(in srgb,var(--accent),transparent 65%);background:color-mix(in srgb,var(--accent),transparent 90%)}
+#bo-desk #nav-badge-system:not([hidden]){font-size:12px;min-width:18px;padding:2px;background:var(--warn);color:#18202a;border-radius:8px}
+#bo-desk .bo-drag {flex:1;align-self:stretch}
+#bo-desk .win-controls{display:flex;position:static}
+#bo-desk #canvas {flex:1;min-height:0;overflow:auto;overscroll-behavior:contain}
+#bo-desk #canvas .canvas-inner {max-width:1680px;padding:20px var(--desk-pad);width:100%;margin-inline:auto}
+#bo-desk #canvas[data-screen=Settings] .canvas-inner{padding-block:0;min-height:100%}
+#bo-desk #section-tabs{padding-inline:var(--desk-pad);flex-shrink:0;background:var(--bg)}
+#bo-desk:has([data-screen=Logs]) #section-tabs,#bo-desk #section-tabs [data-sub=Logs]{display:none}
+#bo-desk #canvas[data-screen=Logs] .canvas-inner{height:100%;padding-block:12px}
+#bo-desk #canvas[data-screen=Logs] .console-surface {background:color-mix(in srgb,var(--bg),#000 26%);border:1px solid var(--border);border-radius:14px}
+#bo-desk #canvas[data-screen=Logs] .console-shell {gap:12px}
+#bo-desk #canvas[data-screen=Settings] #pane{min-width:0}
+#bo-desk .settings-shell {
+  display:grid;grid-template-columns:clamp(150px,16vw,235px) minmax(0,1fr);
+  grid-template-rows:auto minmax(0,1fr);column-gap:var(--desk-pad);width:100%;
+  flex:1;min-height:0;padding:0
+}
+#app #bo-desk .settings-shell>.tabs {display:contents}
+#bo-desk .settings-shell .tab-track{
+  display:flex;flex-direction:column;grid-column:1;grid-row:2;align-self:start;
+  align-items:stretch;gap:6px;max-width:none;overflow:visible;padding:0
+}
+#bo-desk .settings-shell .tab-track .tab{
+  display:flex;align-items:center;justify-content:space-between;text-align:left;
+  min-height:46px;font-size:15px;line-height:1.2;text-transform:none;text-wrap:wrap
+}
+#bo-desk .settings-shell .tab-track .tab[aria-selected=true]{box-shadow:inset 3px 0 var(--accent)}
+#bo-desk .settings-shell .search-wrap {grid-column:2;grid-row:1;width:min(460px,100%);align-self:center;justify-self:start;margin:14px 0}
+#bo-desk .settings-shell .pf{grid-column:1;grid-row:1;width:100%;max-width:100%;align-self:center;justify-content:space-between}
+#bo-desk #settings-scroll{grid-column:2;grid-row:2;padding:0 5px 16px;min-width:0;overflow:auto}
+#bo-desk .settings-layout{display:flex;align-items:flex-start;gap:18px;flex-wrap:wrap}
+#bo-desk #settings-content{flex:1 1 490px;min-width:0;width:100%}
+#bo-desk .settings-layout .inspector{flex:1 1 225px;min-width:0;max-width:100%}
+#bo-desk .bo-profile-panel{margin:0 0 16px;padding:0;border:0;background:transparent}
+#bo-desk .bo-spec {border:1px solid var(--border);border-radius:18px;overflow:hidden;background:var(--panel)}
+#bo-desk .bo-chip {
+  display:flex;align-items:center;justify-content:space-between;gap:15px;padding:19px 20px;
+  background:linear-gradient(100deg,var(--panel) 9%,color-mix(in srgb,var(--panel),transparent 19%)),url('/brand/polar.svg') center 35%/cover
+}
+#bo-desk .bo-chip small {color:var(--accent);font-weight:600;font-size:14px}
+#bo-desk .bo-chip h2 {margin:5px 0 3px;font-size:clamp(19px,1.9vw,28px);font-weight:650;line-height:1.15;text-transform:none;overflow-wrap:anywhere}
+#bo-desk .bo-chip p {color:var(--fg-muted);font-size:14px;margin:0}
+#bo-desk .bo-chip button {flex-shrink:0}
+#bo-desk .bo-measures{display:flex;gap:7px 21px;align-items:center;flex-wrap:wrap;padding:10px 20px;color:var(--fg-muted);font-size:14px;background:var(--surface)}
+#bo-desk .bo-spec h3 {margin:17px 20px 4px;font-size:16px;text-transform:none}
+#bo-desk .bo-spec dl{margin:0;padding:0 20px 16px;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(204px,100%),1fr));gap:0 24px}
+#bo-desk .bo-spec dl div {padding:10px 0;border-bottom:1px solid var(--border);display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+#bo-desk .bo-spec dt {font-size:14px;color:var(--fg-muted)}
+#bo-desk .bo-spec dd {font-size:15px;font-weight:600;margin:0}
+#bo-desk .bo-edits, #bo-desk .bo-overrides{display:flex;flex-wrap:wrap;gap:12px;align-items:center;padding:0 20px 16px}
+#bo-desk .bo-tiers {margin:10px 0;border-radius:12px;background:var(--panel);overflow:hidden}
+#bo-desk .bo-tiers summary {padding:14px 18px;font-size:15px;font-weight:600;cursor:pointer}
+#bo-desk .bo-tiers .preset-grid{padding:0 16px 16px}
+#bo-desk .bo-overrides{font-size:14px;color:var(--fg-muted)}
+#bo-desk .page-head h1{font-size:clamp(22px,2.2vw,32px);font-weight:650;letter-spacing:-.03em}
+#bo-desk .page-head {padding:16px 20px;border-radius:16px;background:var(--panel);border:1px solid var(--border)}
+#bo-desk .mods-page .page-cols,#bo-desk .saves-page .page-cols {display:grid;grid-template-columns: minmax(205px,24%) minmax(0,1fr);gap:20px}
+#bo-desk :is(.mods-page,.saves-page) .page-main{grid-column:2;grid-row:1;min-width:0}
+#bo-desk :is(.mods-page,.saves-page) .page-cols>aside {grid-column:1;grid-row:1;padding:16px;background:var(--panel);border-radius:16px;min-width:0;width:auto}
+#bo-desk .mods-page .side-card .btn {width:100%;justify-content:flex-start;white-space:normal;height:auto;min-height:42px}
+#bo-desk .mods-page .mod-folder{background:var(--panel);padding:15px;border-radius:14px;border:0}
+#bo-desk .mods-page .mod-group{border:0}
+#bo-desk .system-page .runtime-card,.bo-host .save-current {border-radius:14px}
+#bo-desk #canvas .system-hardware{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;padding:0}
+#bo-desk #canvas .system-hardware>div{border:1px solid var(--border);background:var(--panel);border-radius:12px;padding:12px}
+#bo-desk :is(.btn,.input,.pf){min-height:38px}
+#bo-desk .actionbar{padding:7px var(--desk-pad);height:auto;min-height:60px}
+#bo-desk .actionbar .btn{min-height:42px}
+#bo-desk .actionbar .btn-launch{border-radius:12px 0 0 12px}
+#bo-desk .actionbar #launch-more{border-radius:0 12px 12px 0}
+#bo-desk .actionbar .key-hints{flex:1}
+#bo-desk :is(.log-header-actions,.console-toolbar,.log-footer) {flex-wrap:wrap;height:auto;gap:10px}
+#bo-desk :is(dialog,[popover]){background:var(--panel);border:1px solid var(--border);border-radius:14px}
+@media (max-width:1040px){
+  #bo-desk .bo-headbar{gap:7px;min-height:56px;padding-right:6px}
+  #bo-desk .bo-return{padding-right:7px}
+  #bo-desk .bo-pages button {padding:0 8px;gap:6px;font-size:14px}
+  #bo-desk .bo-pages{gap:1px}
+  #app #bo-desk .win-btn{width:35px}
+  #bo-desk .settings-layout .inspector{position:static;width:100%}
+  #bo-desk .bo-chip{padding:16px}
+}
+@media (max-width:900px){
+  #bo-desk .bo-pages svg{display:none}
+  #bo-desk .bo-pages button{padding-inline:9px}
+  #bo-desk .bo-headbar{padding-inline:9px}
+  #bo-desk .settings-shell{grid-template-columns:130px minmax(0,1fr);column-gap:12px}
+  #bo-desk .bo-chip .btn{max-width:138px;height:auto;white-space:normal}
+}
+@media (max-width:735px){
+  #bo-desk .bo-headbar{flex-wrap:wrap;gap:2px;padding:2px 6px}
+  #bo-desk .bo-pages{order:4;justify-content:space-evenly;width:100%}
+  #bo-desk .bo-return{border:0}
+  #bo-desk .bo-pages button{min-height:36px;padding:0 4px}
+  #bo-desk .settings-shell{display:flex;flex-direction:column;gap:8px}
+  #bo-desk .settings-shell .tab-track{width:100%;overflow-x:auto;flex-direction:row}
+  #bo-desk :is(.mods-page,.saves-page) .page-cols{display:flex;flex-direction:column}
+}
+#app #bo-desk .settings-shell .tab-track{height:auto;flex-wrap:nowrap}
+#app #bo-desk .settings-shell .pf{max-width:100%}
+#bo-desk #settings-scroll{mask-image:none}
+#bo-desk .settings-layout .inspector{padding:10px}
+#bo-desk .bo-spec h3 {line-height:1.3}
+#bo-desk .bo-chip button {font-size:14px}
+#bo-desk #canvas .system-hardware>div{width:auto;min-width:0;justify-self:stretch}
+#bo-desk #canvas .system-hardware dd{line-height:1.4;margin:0}
+#bo-desk .bo-spec .btn,#bo-desk .bo-tiers .btn{font-weight:600}
+#bo-desk .bo-chip h2{margin-bottom:5px}
+#bo-desk :is(.settings-scroll,.tab-track,.canvas) {scrollbar-width:thin}
+#bo-desk .bo-tiers>summary:focus-visible {outline-offset:-3px}
+#bo-desk .bo-edits .btn:first-child{color:var(--accent)}
+#bo-desk .settings-shell:has(.bo-spec) #settings-scroll .settings-layout{display:grid;grid-template-columns:minmax(0,1fr) clamp(225px,21vw,290px)}
+@media(max-width:1100px){
+  #bo-desk .settings-shell:has(.bo-spec) #settings-scroll .settings-layout{display:block}
+  #bo-desk .settings-shell .settings-layout .inspector{position:static;width:100%;margin-top:12px}
+  #bo-desk .bo-spec dl{grid-template-columns:repeat(2,minmax(0,1fr))}
+  #bo-desk .bo-spec dl div{gap:4px;padding-block:8px}
+  #bo-desk .bo-spec .bo-chip{padding-block:14px}
+  #bo-desk .bo-spec .bo-measures{padding-block:8px}
+}

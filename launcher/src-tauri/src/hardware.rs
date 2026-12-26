@@ -45,6 +45,11 @@ pub struct RdnaFacts {
     /// An AMD Radeon RX 9000 (RDNA 4) card ([`is_rdna4`]).
     pub rdna4: bool,
     pub ram_bytes: Option<u64>,
+    /// Per-process local budget reported by DXGI. Separate from dedicated UMA.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub local_budget_bytes: Option<u64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub display_hz: Option<u32>,
     /// The installed Adrenalin version, highest among the registry's entries.
     pub amd_driver: Option<String>,
     pub amd_driver_ok: bool,
@@ -59,6 +64,8 @@ impl Default for RdnaFacts {
     fn default() -> Self {
         Self {
             rdna4: false,
+            local_budget_bytes: None,
+            display_hz: None,
             ram_bytes: None,
             amd_driver: None,
             amd_driver_ok: true,
@@ -83,6 +90,8 @@ impl RdnaFacts {
         let vram_gb = vram.unwrap_or(0) as f64 / (1u64 << 30) as f64;
         let ram_gb = ram_bytes.unwrap_or(0) as f64 / (1u64 << 30) as f64;
         Self {
+            local_budget_bytes: None,
+            display_hz: None,
             rdna4: is_rdna4(vendor_id, gpu),
             ram_bytes,
             amd_driver,

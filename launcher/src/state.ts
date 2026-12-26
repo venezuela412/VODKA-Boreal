@@ -136,6 +136,8 @@ class LauncherState {
   nrStatus: import('./types').NrStatus | undefined
   refreshNr: (() => Promise<void>) | undefined
   /** vodka-rdna: asks before a Play that would start without what it needs; false cancels. */
+  mountDesk?: () => void
+  prepareBoreal?: () => Promise<boolean>
   beforePlay: (() => Promise<boolean>) | undefined
 }
 

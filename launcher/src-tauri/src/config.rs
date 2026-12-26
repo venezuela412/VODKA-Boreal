@@ -213,6 +213,9 @@ pub struct LaunchOptions {
     pub boreal_distance: String,
     /// Base ambient density. Empty keeps the original preset and adaptive policy.
     pub boreal_population: String,
+    /// Absent in pre.10 and earlier. WebView migrates the old manual preference.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub boreal_auto: Option<bool>,
     /// Extra environment variables for the game, after the launcher's own.
     pub custom_env: BTreeMap<String, String>,
 }
@@ -315,6 +318,7 @@ impl Default for LaunchOptions {
             boreal_wait: false,
             boreal_distance: String::new(),
             boreal_population: String::new(),
+            boreal_auto: None,
             custom_env: BTreeMap::new(),
         }
     }
@@ -1168,6 +1172,7 @@ mod tests {
         config.active_profile = "Profile 1".into();
         config.launch.resolution = "2560x1440".into();
         config.launch.card_budget = Some(6144);
+        config.launch.boreal_auto = Some(false);
         config.theme.preset = "paper".into();
         config
             .theme

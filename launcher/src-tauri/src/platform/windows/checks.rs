@@ -778,6 +778,7 @@ mod tests {
             gpu: format!("Card {id}"),
             vendor,
             vram: 8 << 30,
+            local_budget: None,
             umd,
         };
         let second = || card(2, 0x10de, Some((32u64 << 48) | (15 << 16) | 7242));
@@ -814,6 +815,7 @@ mod tests {
             gpu: format!("Card {id}"),
             vendor,
             vram: 8 << 30,
+            local_budget: None,
             umd: Some((32u64 << 48) | (15 << 16) | 7242),
         };
         let fits = |table: &'static [(u32, HostFit)]| {

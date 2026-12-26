@@ -28,18 +28,41 @@ export function decodeTier(id: string) {
   return match ? { size: Number(match[2] || 720) as Size, limit: Number(match[3]) as Limit } : null
 }
 
-// Use the OS-selected display, not CSS dimensions after DPI scaling.
+// Distinguish the active adapter from an APU driving a discrete GPU. Use a
+// CPU name only for a generic Radeon adapter (some drivers omit the model).
+const GiB = 2 ** 30
+export function machine(hw: Hardware) {
+  const name = (hw.gpu || '').trim()
+  const amd = hw.vendorId == null || hw.vendorId === 0x1002
+  const generic = /^(?:AMD\s+)?Radeon(?:\(TM\))?(?:\s+Graphics)?$/i.test(name)
+  const cpu = generic ? hw.cpu?.name || '' : ''
+  const halo = amd && (/\b80[56]0s\b/i.test(name) || /\bRyzen\s+AI\s+Max\+?\s+(?:PRO\s+)?(?:385|390|395)\b/i.test(cpu))
+  const portable = amd && (/\b(?:780m|880m|890m|8040s|z[12]\s+extreme)\b/i.test(name) ||
+    /\b(?:Z[12]\s+Extreme|7840U|8840U|HX\s+(?:370|375))\b/i.test(cpu))
+  const high = halo || (amd && hw.arch === 'rdna4')
+  const ram = (hw.ramBytes ?? 0) / GiB
+  const budget = (hw.localBudgetBytes && hw.localBudgetBytes > 0 ? hw.localBudgetBytes : hw.vramBytes || 0) / GiB
+  // Leave room for streaming and the OS. Don't add shared memory to the
+  // local budget. Small UMA reservations alone don't identify a slow GPU.
+  const ample = high && ram >= 23 && budget >= 6 && (hw.logicalCores ?? 0) >= 12
+  const hz = hw.displayHz || 0
+  // Prefer a 45 FPS divisor on 90, 135 and 180 Hz panels. Windows rounds
+  // fractional modes down, e.g. 179.8 Hz. Refresh rate doesn't imply VRR.
+  const multipleOf45 = hz > 0 && (hz % 45 === 0 || (hz + 1) % 45 === 0)
+  const fifty = ample && (!hz || hz >= 99 || hz === 50) && !multipleOf45
+  return { high, halo, portable, ram, budget, ample, fifty }
+}
+
+// Use the OS-selected mode, independent of WebView size and desktop scaling.
 export function recommended(hw: Hardware): string {
   const w = hw.displayWidth ?? 1920
   const h = hw.displayHeight ?? 1080
+  const { high, portable, ram, budget, fifty } = machine(hw)
+  if (w < 1920 || h < 1080 || (ram > 0 && ram < 10)) return tier(720, 45)
+  if (portable) return tier(1080, 45)
   const suggested = decodeTier(hw.defaultPreset ?? '')
-  if (w < 1920 || h < 1080) return tier(720, 45)
-  const apu = (hw.gpu || '') + ' ' + (hw.cpu?.name || '')
-  if (/\b(?:780m|880m|890m|z[12]\s+extreme)\b/i.test(apu)) return tier(1080, 45)
-  if (suggested?.size === 720) return tier(720, 45)
-  const capacity = (hw.vramBytes || 0) / 2 ** 30
-  if (!suggested && (capacity < 6 || (hw.ramBytes != null && hw.ramBytes < 12 * 2 ** 30))) return tier(720, 45)
-  return tier(h >= 1200 && w * 10 === h * 16 ? 1200 : 1080, 45)
+  if (!high && (suggested?.size === 720 || (!suggested && (budget < 6 || (ram > 0 && ram < 12))))) return tier(720, 45)
+  return tier(h >= 1200 && w * 10 === h * 16 ? 1200 : 1080, fifty ? 50 : 45)
 }
 
 export type Direction = 'left' | 'right' | 'up' | 'down'
@@ -108,19 +131,36 @@ export function handheldFsr4(hw: Hardware): boolean {
 }
 
 export function recommendedImage(hw: Hardware, size: Size, cap: Limit): ImageOptions {
-  const high = /\b80[56]0s\b/i.test(hw.gpu || '') || hw.arch === 'rdna4'
-  // The UMA reservation is a poor speed indicator. Only raise texture residency
-  // with enough reported physical RAM, and leave the full set a manual choice.
-  const room = (hw.ramBytes ?? 0) >= 24 * 2 ** 30
+  const { high, ram, budget, ample } = machine(hw)
+  const compact = size <= 1200
+  const full = ample && compact && ram >= 30 && budget >= 11
+  const medium = (ram >= 23 && (budget === 0 || budget >= 4)) || (ram >= 16 && budget >= 7)
+  const tight = (budget > 0 && budget < 4) || (ram > 0 && ram < 12)
   return {
     borealScaler: size >= 2160 ? (high && cap === 45 ? 'quality' : 'balanced')
-      : size === 720 || (high && cap === 45 && size <= 1200) ? 'ultra quality' : 'quality',
-    borealTextures: room ? '1 level down' : '2 levels down',
-    borealFsr: handheldFsr4(hw) ? '4' : '',
+      : size === 720 || (high && !tight && cap === 45 && compact) ? 'ultra quality' : 'quality',
+    borealTextures: full ? 'full' : medium ? '1 level down' : '2 levels down',
+    borealFsr: handheldFsr4(hw) && !tight ? '4' : '',
     borealWait: true,
-    borealDistance: '',
-    borealPopulation: '',
+    borealDistance: ample && compact && budget >= 7 && cap <= 50 ? '100%' : '',
+    borealPopulation: ample && compact ? '50%' : '',
   }
+}
+
+export function autoEnabled(launch: {borealAuto?: boolean, graphicsOverride?: boolean}, manual: boolean) {
+  return !launch.graphicsOverride && (launch.borealAuto ?? !manual)
+}
+
+export function proposedProfile(hw: Hardware) {
+  const id = recommended(hw)
+  const { size, limit } = decodeTier(id)!
+  return { id, size, limit, image: recommendedImage(hw,size,limit) }
+}
+
+export function profileChanged(hw: Hardware, launch: Partial<ImageOptions> & {graphicsPreset: string, borealAuto?: boolean}) {
+  const { id, image } = proposedProfile(hw)
+  return launch.borealAuto !== true || launch.graphicsPreset !== id ||
+    (Object.keys(image) as (keyof ImageOptions)[]).some(k => launch[k] !== image[k])
 }
 
 export function imageOptions(cfg: Partial<ImageOptions>, size: Size, cap: Limit): ImageOptions {

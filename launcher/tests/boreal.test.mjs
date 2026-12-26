@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { outputs, outputWidth, estimatedRender, nativeDetail, controllerPresence, handheldFsr4, recommendedImage, imageLabel, imageOptions, tier, decodeTier, recommended, padAction, webPad, move } from '../src/boreal-model.ts'
+import { autoEnabled, profileChanged, proposedProfile, machine, outputs, outputWidth, estimatedRender, nativeDetail, controllerPresence, handheldFsr4, recommendedImage, imageLabel, imageOptions, tier, decodeTier, recommended, padAction, webPad, move } from '../src/boreal-model.ts'
 
 test('Boreal preserves all portable size and cap combinations', () => {
   for (const size of outputs) for (const limit of [45,50,60]) {
@@ -130,4 +130,61 @@ test('Population is independent of resolution, the cap and native detail', () =>
     assert.equal(imageOptions({},size,cap).borealPopulation,'')
     assert.equal(imageOptions({borealPopulation:'125%'},size,cap).borealPopulation,'')
   }
+})
+
+const GiB = 2 ** 30
+const halo = {gpu:'AMD Radeon 8060S Graphics',vendorId:0x1002,ramBytes:48*GiB,
+  localBudgetBytes:13*GiB,vramBytes:16*GiB,displayWidth:1920,displayHeight:1200,
+  displayHz:120,logicalCores:32}
+
+test('Balanced Series X uses DXGI local budget rather than adding shared RAM', () => {
+  const best = proposedProfile(halo)
+  assert.equal(best.id, 'native-1200p-50')
+  assert.deepEqual(best.image, {borealScaler:'quality',borealTextures:'full',borealWait:true,
+    borealDistance:'100%',borealPopulation:'50%',borealFsr:'4'})
+  const lower = proposedProfile({...halo,localBudgetBytes:6.5*GiB})
+  assert.equal(lower.limit,50)
+  assert.equal(lower.image.borealDistance,'')
+  assert.equal(lower.image.borealTextures,'1 level down')
+  assert.equal(lower.image.borealPopulation,'50%')
+  const tight = proposedProfile({...halo,localBudgetBytes:3*GiB})
+  assert.equal(tight.limit,45)
+  assert.equal(tight.image.borealTextures,'2 levels down')
+  assert.equal(tight.image.borealPopulation,'')
+  assert.equal(tight.image.borealFsr,'')
+  assert.equal(proposedProfile({...halo,logicalCores:8}).limit,45)
+  assert.equal(proposedProfile({...halo,ramBytes:12*GiB}).limit,45)
+  assert.equal(proposedProfile({...halo,ramBytes:8*GiB}).size,720)
+  assert.equal(proposedProfile({...halo,localBudgetBytes:undefined,vramBytes:8*GiB}).limit,50)
+})
+
+test('Automatic mode considers the physical panel, never the WebView size', () => {
+  for (const displayHz of [45,60,89,90,134,135,179,180]) assert.equal(proposedProfile({...halo,displayHz}).limit,45)
+  for (const displayHz of [50,100,119,120,144,165]) assert.equal(proposedProfile({...halo,displayHz}).limit,50)
+  assert.equal(recommended({...halo,displayWidth:3840,displayHeight:2160}),'native-1080p-50')
+  assert.equal(recommended({...halo,displayWidth:1280,displayHeight:800}),'handheld-45')
+})
+
+test('A generic Radeon can use the CPU hint without applying it to an external card', () => {
+  const cpu = {name:'AMD Ryzen AI Max+ PRO 395'}
+  assert.equal(machine({...halo,cpu,gpu:'AMD Radeon(TM) Graphics'}).halo,true)
+  assert.equal(machine({...halo,cpu,gpu:'AMD Radeon RX 6800'}).halo,false)
+  assert.equal(machine({...halo,cpu,gpu:'AMD Radeon Graphics',vendorId:0x10de}).halo,false)
+  for (const gpu of ['AMD Radeon 780M','AMD Radeon 890M','AMD Radeon 880M']) {
+    assert.equal(recommended({...halo,gpu}), 'native-1080p-45')
+  }
+})
+
+test('Automatic migration checks every image field, retains manual choices and avoids duplicate writes', () => {
+  const {id,image} = proposedProfile(halo)
+  const cfg = {...image,graphicsPreset:id,borealAuto:true}
+  assert.equal(profileChanged(halo,cfg),false)
+  for (const k of Object.keys(image)) assert.equal(profileChanged(halo,{...cfg,[k]:undefined}),true)
+  assert.equal(profileChanged({...halo,localBudgetBytes:8*GiB},cfg),true)
+  assert.equal(profileChanged(halo,{...cfg,borealAuto:undefined}),true)
+  assert.equal(autoEnabled({},false),true)
+  assert.equal(autoEnabled({},true),false)
+  assert.equal(autoEnabled(cfg,true),true)
+  assert.equal(autoEnabled({...cfg,borealAuto:false},false),false)
+  assert.equal(autoEnabled({...cfg,graphicsOverride:true},false),false)
 })

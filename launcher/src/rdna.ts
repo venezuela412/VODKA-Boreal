@@ -2,6 +2,7 @@
 // graphics tiers with Override, the AMD driver gate, custom environment
 // variables with diagnostic presets, script hooks, adding and removing mods,
 // and zipped logs.
+import type { ImageOptions } from './boreal-model'
 import { invoke } from '@tauri-apps/api/core'
 import { open } from '@tauri-apps/plugin-dialog'
 import { confirmAction } from './confirm'
@@ -22,15 +23,18 @@ const tx = (source: string, ...args: (string | number)[]) => esc(t(source, ...ar
  * Hardware-gated graphics tiers (`presets.rs`)
  * ------------------------------------------------------------------------- */
 
-export async function applyTier(preset: string, overrideEnabled: boolean, applyPresetValues: boolean): Promise<boolean> {
-  if (presetUi.applying || state.starting || state.process?.active || state.stopping || state.updateInstalling || state.editingProfile) return false
+export async function applyTier(preset: string, overrideEnabled: boolean, applyPresetValues: boolean,
+    profile?: { image: ImageOptions, automatic: boolean, preparing?: boolean }): Promise<boolean> {
+  if (presetUi.applying || (state.starting && !profile?.preparing) || state.process?.active || state.stopping || state.updateInstalling || state.editingProfile) return false
   presetUi.applying = true
   views.refreshSettingsViewPreservingFocus()
   try {
     await state.configQueue
     await state.settingsQueue
     const reply = await invoke<PresetApplyReply>('apply_graphics_preset', {
-      config: state.config, preset, overrideEnabled, applyPresetValues,
+      config: { ...state.config, launch: {
+        ...state.config.launch, ...profile?.image, borealAuto: profile?.automatic ?? false,
+      } }, preset, overrideEnabled, applyPresetValues,
     })
     state.config = reply.config
     state.values = reply.settings

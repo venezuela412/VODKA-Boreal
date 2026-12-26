@@ -8,6 +8,7 @@ pub(super) struct Adapter {
     pub gpu: String,
     pub vendor: u32,
     pub vram: usize,
+    pub local_budget: Option<u64>,
     pub umd: Option<u64>,
 }
 
@@ -16,6 +17,7 @@ pub(super) fn adapters() -> Vec<Adapter> {
     use windows::{
         Win32::Graphics::Dxgi::{
             CreateDXGIFactory1, DXGI_ADAPTER_FLAG_SOFTWARE, DXGI_GPU_PREFERENCE_HIGH_PERFORMANCE,
+            DXGI_MEMORY_SEGMENT_GROUP_LOCAL, DXGI_QUERY_VIDEO_MEMORY_INFO, IDXGIAdapter3,
             IDXGIAdapter1, IDXGIDevice, IDXGIFactory1, IDXGIFactory6,
         },
         core::Interface,
@@ -52,7 +54,15 @@ pub(super) fn adapters() -> Vec<Adapter> {
                     .ok()
                     .filter(|v| *v > 0)
                     .map(|v| v as u64);
+                // Ask the same adapter used for launch. An unavailable or zero
+                // budget is unknown, never a reason to sum all GPU reservations.
+                let local_budget = device.cast::<IDXGIAdapter3>().ok().and_then(|gpu| {
+                    let mut memory = DXGI_QUERY_VIDEO_MEMORY_INFO::default();
+                    gpu.QueryVideoMemoryInfo(0, DXGI_MEMORY_SEGMENT_GROUP_LOCAL, &mut memory).ok()?;
+                    (memory.Budget > 0).then_some(memory.Budget)
+                });
                 Some(Adapter {
+                    local_budget,
                     luid: desc.AdapterLuid,
                     gpu: String::from_utf16_lossy(&desc.Description)
                         .trim_end_matches('\0')
@@ -67,6 +77,10 @@ pub(super) fn adapters() -> Vec<Adapter> {
 }
 
 pub(crate) fn primary_display() -> Option<(u32, u32)> {
+    display_mode().map(|(width, height, _)| (width, height))
+}
+
+fn display_mode() -> Option<(u32, u32, Option<u32>)> {
     use windows::Win32::Graphics::Gdi::{DEVMODEW, ENUM_CURRENT_SETTINGS, EnumDisplaySettingsW};
     let mut mode = DEVMODEW {
         dmSize: std::mem::size_of::<DEVMODEW>() as u16,
@@ -75,7 +89,7 @@ pub(crate) fn primary_display() -> Option<(u32, u32)> {
     // SAFETY: the primary display writes its physical pixels to the sized structure.
     let ok = unsafe { EnumDisplaySettingsW(None, ENUM_CURRENT_SETTINGS, &mut mode) };
     (ok.as_bool() && mode.dmPelsWidth > 0 && mode.dmPelsHeight > 0)
-        .then_some((mode.dmPelsWidth, mode.dmPelsHeight))
+        .then_some((mode.dmPelsWidth, mode.dmPelsHeight, (mode.dmDisplayFrequency > 1).then_some(mode.dmDisplayFrequency)))
 }
 
 pub fn detect() -> Hardware {
@@ -102,7 +116,11 @@ pub fn detect() -> Hardware {
         "Windows".into()
     };
     let mut hw = describe(adapters(), os);
-    (hw.display_width, hw.display_height) = primary_display().unzip();
+    if let Some((width, height, hz)) = display_mode() {
+        hw.display_width = Some(width);
+        hw.display_height = Some(height);
+        hw.rdna.display_hz = hz;
+    }
     if let Some(tier) = hw
         .rdna
         .default_preset
@@ -131,11 +149,12 @@ fn describe(adapters: Vec<Adapter>, os: String) -> Hardware {
         .collect();
     let vendor_id = primary.as_ref().map(|card| card.vendor);
     let vram_bytes = primary.as_ref().map(|card| card.vram);
-    let rdna = crate::hardware::RdnaFacts::detect(
+    let mut rdna = crate::hardware::RdnaFacts::detect(
         vendor_id,
         primary.as_ref().map(|card| card.gpu.as_str()),
         vram_bytes,
     );
+    rdna.local_budget_bytes = primary.as_ref().and_then(|card| card.local_budget);
     Hardware {
         rdna,
         driver,
@@ -178,6 +197,7 @@ mod tests {
             gpu: format!("GPU {vendor:x}"),
             vendor,
             vram: 8 << 30,
+            local_budget: None,
             umd,
         }
     }
@@ -236,5 +256,19 @@ mod tests {
         assert!(hw.additional_adapters[1].driver_version.is_none());
         let empty = describe(vec![], "Windows".into());
         assert!(empty.gpu.is_none() && empty.driver_version.is_none());
+    }
+}
+
+#[cfg(test)]
+#[test]
+fn boreal_budget_belongs_to_the_primary_adapter_only() {
+    fn adapter(budget: Option<u64>) -> Adapter {
+        Adapter { luid: Default::default(), gpu: "Test".into(), vendor: 0,
+            vram: 8 << 30, local_budget: budget, umd: None }
+    }
+    for budget in [None, Some(6 << 30)] {
+        let hw = describe(vec![adapter(budget), adapter(Some(16 << 30))], "Windows".into());
+        assert_eq!(hw.rdna.local_budget_bytes, budget);
+        assert_eq!(hw.vram_bytes, Some(8 << 30));
     }
 }

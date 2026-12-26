@@ -370,6 +370,10 @@ fn header(config: &Config, hw: &Hardware) -> String {
         number(hw.rdna.ram_bytes.map(|n| n >> 20)),
         number(hw.vram_bytes.map(|n| (n >> 20) as u64))
     );
+    let _ = writeln!(out, "hardware_auto={}   display_hz={}   dxgi_local_budget_mib={}",
+        match l.boreal_auto { Some(true) => "on", Some(false) => "off", None => "legacy" },
+        number(hw.rdna.display_hz.map(u64::from)),
+        number(hw.rdna.local_budget_bytes.map(|n| n >> 20)));
     let _ = writeln!(
         out,
         "preset={}   console={}   output={}   override={}",

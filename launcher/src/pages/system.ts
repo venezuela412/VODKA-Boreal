@@ -526,7 +526,7 @@ function renderHardware(): string {
     [t('Graphics'), compactGpuName(hw?.gpu)],
     [t('VRAM'), hw?.vramBytes ? t('{0} GB', Math.round(hw.vramBytes / 2 ** 30)) : unknown],
     [t('Driver'), (hw?.amdDriver && `Adrenalin ${hw.amdDriver}`) || version || (driver?.detail ? backendText(driver.detail) : state.setupLoading ? t('Checking…') : t('Not reported'))],
-    [t('CPU'), hw?.cpu?.name ? `${hw.cpu.name} · ${t('{0} threads', hw.cpu.threads || hw.logicalCores)} · ${t(cpuTierLabel(hw.cpu.tier))}`
+    [t('CPU'), hw?.cpu?.name ? `${hw.cpu.name} · ${t('{0} threads', hw.cpu.threads || hw.logicalCores)}${hw.cpu.tier ? ' · ' + t(cpuTierLabel(hw.cpu.tier)) : ''}`
       : hw?.logicalCores ? t('{0} threads', hw.logicalCores) : unknown],
     [t('RAM'), hw?.ramBytes ? t('{0} GB', Math.round(hw.ramBytes / 2 ** 30)) : unknown],
     [t('OS'), hw?.os || unknown],

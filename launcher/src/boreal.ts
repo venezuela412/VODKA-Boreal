@@ -4,13 +4,16 @@ import { confirmAction } from './confirm'
 import { saveConfig } from './persistence'
 import { state } from './state'
 import { getLanguage } from './i18n'
-import { outputs, outputWidth, pixels, estimatedRender, nativeDetail, controllerPresence, handheldFsr4, imageLabel, imageOptions, recommendedImage, decodeTier, move, padAction, recommended, tier, webPad } from './boreal-model'
+import { autoEnabled, proposedProfile, profileChanged, outputs, outputWidth, pixels, estimatedRender, nativeDetail, controllerPresence, handheldFsr4, imageLabel, imageOptions, recommendedImage, decodeTier, move, padAction, recommended, tier, webPad } from './boreal-model'
+import type { Hardware } from './types'
 import type { ImageOptions, Direction, Limit, PadAction, Size } from './boreal-model'
+import { deskHeader } from './boreal-desk'
 import './boreal.css'
+import './boreal-desk.css'
 
 type Commands = {
   folder: () => Promise<boolean | undefined>
-  apply: (preset: string) => Promise<boolean>
+  apply: (preset: string, profile: { image: ImageOptions, automatic: boolean, preparing?: boolean }) => Promise<boolean>
   play: (recording?: { directory: string, spanish: boolean }) => Promise<void>
   action: (name: string) => Promise<void>
   changeLanguage: (lang: string) => Promise<void>
@@ -52,7 +55,7 @@ export function mountBoreal(commands: Commands) {
   back.id = 'boreal-back'
   back.type = 'button'
   back.hidden = true
-  document.body.append(root, back)
+  document.body.append(root)
   original.inert = true
   original.classList.add('bo-workspace')
   document.documentElement.classList.add('bo-windows')
@@ -137,7 +140,7 @@ export function mountBoreal(commands: Commands) {
     return true
   }
   let triedAuto = false
-  let autoPreset = read('manual') !== 'yes' && !state.config.launch.graphicsOverride
+  const autoPreset = () => autoEnabled(state.config.launch, read('manual') === 'yes')
   let issue = '', checked = false, lastProgress = '', progressAt = Date.now()
   const focus = (id: string) => { btn(id).focus({preventScroll:true}) }
   const busy = () => working || state.starting || state.stopping || state.updateInstalling ||
@@ -149,23 +152,54 @@ export function mountBoreal(commands: Commands) {
     approved = state.config.paths.gameDir
     store('game', approved)
   }
-  async function apply(id: string, automatic: boolean, image?: ImageOptions) {
-    const launch = state.config.launch
-    const before = { ...launch }
-    if (image) Object.assign(launch, image)
-    let saved = false
-    try { saved = await commands.apply(id) }
-    finally { if (!saved) Object.assign(launch, before) }
+  async function apply(id: string, automatic: boolean, image: ImageOptions, preparing = false) {
+    const saved = await commands.apply(id,{ image, automatic, preparing })
     if (!saved) {
       issue = state.notice?.text || bilingual('No se pudo guardar el perfil.', 'Could not save this preset.')
       return false
     }
-    state.runtimeAuto?.changed()
-    autoPreset = automatic
+    if (!preparing) state.runtimeAuto?.changed()
     store('manual', automatic ? 'no' : 'yes')
     return true
   }
+  let returnTo = 'main'
+  state.mountDesk = () => {
+    const frame = original.querySelector<HTMLElement>('#app-frame')!
+    // Transfer the live controls once per shell mount, including language
+    // changes. Only Boreal's own header, pages and footer are navigable.
+    const desk = document.createElement('section')
+    desk.id = 'bo-desk'
+    desk.innerHTML = deskHeader()
+    const header = desk.querySelector('header')!
+    header.querySelector('.bo-return')!.append(back)
+    header.append(frame.querySelector('.win-controls')!)
+    for (const item of ['#section-tabs','#canvas','.actionbar','#update-progress']) {
+      const live = frame.querySelector(item)
+      if (live) desk.append(live)
+    }
+    // Preserve the host ID for window state changes and delegated actions.
+    frame.className = 'bo-host'
+    frame.replaceChildren(desk)
+    back.innerHTML = '<img src="/brand/boreal.svg" alt=""><span>' + bilingual('Inicio','Home') + '</span>'
+    for (const button of desk.querySelectorAll<HTMLButtonElement>('.bo-pages [data-tab]')) {
+      if (button.dataset.tab === state.tab) button.setAttribute('aria-current','page')
+    }
+    desk.addEventListener('click', event => {
+      const control = (event.target as Element).closest<HTMLButtonElement>('[data-desk]')
+      if (!control || control.disabled || back.disabled || busy()) return
+      const action = control.dataset.desk!
+      if (action === 'auto') {
+        void run('auto')
+      } else {
+        back.click()
+        if (!root.hidden) void run(action)
+      }
+    })
+  }
+  state.mountDesk()
   function showAdvanced(tab: string) {
+    // Keep the originating shortcut as the return point for pad navigation.
+    returnTo = tab === 'Mods' ? 'mods' : tab === 'Logs' ? 'logs' : 'advanced'
     original.inert = false
     root.hidden = true
     back.hidden = false
@@ -178,13 +212,8 @@ export function mountBoreal(commands: Commands) {
     back.hidden = true
     document.documentElement.classList.remove('bo-advanced')
     root.hidden = false
-    if (state.hardware && (state.config.launch.graphicsOverride ||
-        recommended(state.hardware) !== state.config.launch.graphicsPreset)) {
-      autoPreset = false
-      store('manual','yes')
-    }
     draw()
-    focus('main')
+    focus(returnTo)
   }
   function showSheet(value: boolean, image = false, sizes = false) {
     const origin = sizing ? 'resolution' : 'image'
@@ -205,7 +234,7 @@ export function mountBoreal(commands: Commands) {
     const current = imageOptions(cfg,base.size,base.limit)
     const previous = recommendedImage(hw,base.size,base.limit)
     const follows = (Object.keys(previous) as (keyof ImageOptions)[]).every(k => previous[k] === current[k])
-    return automatic || autoPreset || follows || !cfg.borealScaler ? recommendedImage(hw,size,fps) : current
+    return automatic || autoPreset() || follows || !cfg.borealScaler ? recommendedImage(hw,size,fps) : current
   }
   function drawPicture() {
     text(get('#bo-picture-title'),sizing ? bilingual('Resolución de salida','Output resolution') : bilingual('Calidad de imagen','Image quality'))
@@ -394,8 +423,8 @@ export function mountBoreal(commands: Commands) {
       b.setAttribute('aria-pressed',String(!cfg.launch.graphicsOverride && n === selected?.limit))
     }
     btn('auto').disabled = blocked || !hw || !state.settingsLoaded
-    btn('auto').setAttribute('aria-pressed',String(autoPreset && !!hw && !cfg.launch.graphicsOverride && cfg.launch.graphicsPreset === recommended(hw)))
-    label('auto',bilingual('Recomendado','Recommended'))
+    btn('auto').setAttribute('aria-pressed',String(autoPreset() && !!hw && !cfg.launch.graphicsOverride && cfg.launch.graphicsPreset === recommended(hw)))
+    label('auto',autoPreset() ? bilingual('Automático','Automatic') : bilingual('Usar automático','Use automatic'))
     label('lang',bilingual('EN','ES'))
     label('advanced',bilingual('Ajustes','Settings'))
     label('logs', bilingual('Registro','Logs'))
@@ -405,7 +434,7 @@ export function mountBoreal(commands: Commands) {
     get('#bo-pad').classList.toggle('bo-on', pad)
     for (const [id, title] of [['win-close',bilingual('Cerrar','Close')],['win-max',bilingual('Maximizar','Maximize')],['win-min',bilingual('Minimizar','Minimize')]]) btn(id).setAttribute('aria-label',title)
     for (const id of ['advanced','mods','lang','updates','logs','win-close']) btn(id).disabled = state.updateInstalling || working
-    text(back, bilingual('‹  Inicio','‹  Home'))
+
     if (picture) return drawPicture()
     if (sheet) {
       text(get('#bo-sheet-head'),bilingual('Actualizaciones','Updates'))
@@ -503,14 +532,13 @@ export function mountBoreal(commands: Commands) {
           if (id === 'record' && !captureDir && !await pickDestination()) return
           copiedUntil = 0
           triedAuto = true
-          if (needsRecommendation() && state.hardware) {
-            const id = recommended(state.hardware)
-            const { size, limit } = decodeTier(id)!
-            if (!await apply(id,true,recommendedImage(state.hardware,size,limit))) return
-          }
           await commands.play(id === 'record' ? { directory: captureDir, spanish: getLanguage() === 'es' } : undefined)
         }
       } else if (state.hardware) {
+        if (id === 'auto' && root.hidden) {
+          const fresh = await invoke<Hardware>('hardware_info')
+          if (fresh) state.hardware = fresh
+        }
         const profile = decodeTier(state.config.launch.graphicsPreset) || decodeTier(recommended(state.hardware))!
         const size = profile.size
         const fps = id.startsWith('fps') ? Number(id.slice(3)) as Limit : profile.limit
@@ -528,13 +556,30 @@ export function mountBoreal(commands: Commands) {
   })
 
   function needsRecommendation() {
-    const launch = state.config.launch
-    return autoPreset && !!state.hardware && !state.boot.notice && !launch.graphicsOverride &&
-      (launch.graphicsPreset !== recommended(state.hardware) || !launch.borealScaler)
+    return autoPreset() && !!state.hardware && !state.boot.notice &&
+      profileChanged(state.hardware,state.config.launch)
+  }
+  state.prepareBoreal = async () => {
+    if (!autoPreset() || state.boot.notice) return true
+    try {
+      const current = await invoke<Hardware>('hardware_info')
+      if (current) state.hardware = current
+    } catch {
+      // A transient read failure can use the current session's startup snapshot.
+    }
+    const hw = state.hardware
+    if (!hw) return false
+    if (hw.amdDriverOk === false) {
+      issue = bilingual('Actualiza AMD Adrenalin.', 'Update AMD Adrenalin.')
+      return false
+    }
+    if (!needsRecommendation()) return true
+    const { id, image } = proposedProfile(hw)
+    return apply(id,true,image,true)
   }
   function tick() {
     if (root.hidden || document.hidden) return
-    if (!recommendedSet && !busy() && state.settingsLoaded && state.hardware) {
+    if (!recommendedSet && !busy() && !sheet && state.settingsLoaded && state.hardware) {
       recommendedSet = true
       if (needsRecommendation()) void run('auto')
     }
@@ -555,10 +600,11 @@ export function mountBoreal(commands: Commands) {
       if (action === 'back') {
         const pop = original.querySelector<HTMLElement>(':popover-open')
         if (pop) pop.hidePopover()
+        else if (state.paletteOpen) original.querySelector<HTMLButtonElement>('[data-action="close-palette"]')?.click()
         else if (!state.editingProfile && !working && !state.updateInstalling) back.click()
         return
       }
-      const controls = [back,...original.querySelectorAll<HTMLElement>('button:enabled,input:enabled,select:enabled,summary,[role="switch"]')]
+      const controls = [...original.querySelectorAll<HTMLElement>('button:enabled,input:enabled,select:enabled,summary,[role="switch"]')]
         .filter(el => el.getClientRects().length && !el.closest('[inert]') && getComputedStyle(el).visibility !== 'hidden')
       const current = controls.find(el => el === document.activeElement)
       if (!current) back.focus()
@@ -604,10 +650,16 @@ export function mountBoreal(commands: Commands) {
   window.addEventListener('keydown', e => {
     if (document.querySelector('dialog[open]')) return
     if (root.hidden) {
-      if (e.key === 'F10' && !state.editingProfile && !working && !state.updateInstalling) {
+      const editing = (e.target as Element)?.closest?.('input,textarea,select,[contenteditable=true]')
+      const overlay = state.paletteOpen || state.capturingBind || original.querySelector(':popover-open')
+      if ((e.key === 'F10' || (e.key === 'Escape' && !editing && !overlay)) && !state.editingProfile && !working && !state.updateInstalling) {
         e.preventDefault()
         e.stopImmediatePropagation()
         if (!e.repeat) back.click()
+      } else if (!editing && !overlay && e.key.startsWith('Arrow') && (e.target as Element)?.closest?.('.bo-headbar')) {
+        e.stopImmediatePropagation()
+        e.preventDefault()
+        navigate(e.key.slice(5).toLowerCase() as Direction)
       }
       return
     }

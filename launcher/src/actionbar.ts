@@ -2,7 +2,7 @@ import { graphicsPresets, matchesPreset } from './graphics-presets'
 import { graphicsSummary } from './pages/play'
 import { icons, pathsReady } from './controls'
 import { firstRunPlayHint, firstRunReady } from './pages/first-run'
-import { listSeparator, t } from './i18n'
+import { getLanguage, listSeparator, t } from './i18n'
 import { updateShaderDrawer } from './pages/play'
 import { playWhenDone, shadersReady } from './preparation'
 import { el, formatDuration, tx } from './render'
@@ -48,6 +48,11 @@ function statusText(): [string, string] {
   const activity = activityText()
   if (activity) return [activity, '']
   if (!firstRunReady()) return [firstRunPlayHint(), '']
+  const launch = state.config.launch
+  if (state.mountDesk && !launch.graphicsOverride && launch.borealScaler) {
+    const mode = launch.borealAuto ? (getLanguage() === 'es' ? 'Automático' : 'Automatic') : 'Manual'
+    return [t('Ready to play'),mode + ' · ' + graphicsSummary()]
+  }
   const preset = graphicsPresets().find(matchesPreset)
   return [t('Ready to play'), [preset ? t(preset.label) : t('Custom'), graphicsSummary()].join(listSeparator())]
 }

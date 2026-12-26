@@ -211,6 +211,17 @@ function updateChrome(): void {
   }
 
   updateSystemBadge()
+  const desk = el('bo-desk')
+  if (desk) {
+    for (const button of desk.querySelectorAll<HTMLButtonElement>('.bo-pages [data-tab]')) {
+      if (button.dataset.tab === state.tab) button.setAttribute('aria-current','page')
+      else button.removeAttribute('aria-current')
+      button.disabled = state.editingProfile || state.updateInstalling
+    }
+    const home = el<HTMLButtonElement>('boreal-back')
+    if (home) home.disabled = state.editingProfile || state.updateInstalling
+    if (state.tab === 'Logs') pane?.setAttribute('aria-labelledby','tab-Logs')
+  }
   positionMarks()
   updateHints()
   const nextLaunch = el('next-launch')
@@ -572,6 +583,10 @@ async function launchProcess(kind: ProcessKind, playAfter = false,
       if (requiredSetupFailure() || state.process?.active || state.runtimeBusy || state.setupBusy || state.updateInstalling ||
           edit !== state.cacheEdit || revision !== state.updateRevision || !pathsReady(kind, state.pathStates)) return
     }
+    // Home, the tools menu and queued Play all take this path after pending
+    // writes. The launch lock prevents edits during the final hardware read.
+    if (needsCache && state.prepareBoreal && !await state.prepareBoreal()) return
+    if (revision !== state.updateRevision || state.updateInstalling || !pathsReady(kind, state.pathStates)) return
     if (kind === 'play' && state.beforePlay && !await state.beforePlay()) return
     if (kind === 'shaders') setPlayWhenDone(playAfter)
     await invoke<void>('start_process', {
@@ -1056,7 +1071,8 @@ function mountShell(): void {
     if (entries.some(entry => entry.target !== menu)) fitShell()
     else positionUpdateMenu()
   })
-  shellObserver.observe(app.querySelector('.top')!)
+  const top = app.querySelector('.top')
+  if (top) shellObserver.observe(top)
   shellObserver.observe(menu)
   fitShell()
   for (const menu of app.querySelectorAll<HTMLElement>('.action-menu')) {
@@ -1069,6 +1085,7 @@ function mountShell(): void {
       }
     }
   }
+  state.mountDesk?.()
   app.onkeydown = event => {
     if ((event.target as Element).closest('#update-menu, #rail-update-btn, #update-banner, [data-action="previous-versions"]')) guardRepeat(event)
   }

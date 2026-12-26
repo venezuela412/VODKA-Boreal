@@ -3,6 +3,7 @@
 // Pure renderers; src/rdna.ts holds their actions.
 import { icons } from './controls'
 import { t, getLanguage } from './i18n'
+import { hardwarePanel } from './boreal-desk'
 import { decodeTier, imageLabel, imageOptions } from './boreal-model'
 import { state } from './state'
 import type { TierSpec } from './types'
@@ -86,6 +87,17 @@ export function renderHardwarePresets(): string {
   const toggle = override
     ? `<button type="button" class="btn sm" data-action="graphics-relock"${pending ? ' disabled' : ''}>${tx('Disable Override (Re-lock)')}</button>`
     : `<button type="button" class="btn sm" data-action="graphics-override"${pending ? ' disabled' : ''}>${tx('Enable Override')}</button>`
+  if (state.mountDesk && hw) {
+    const es = getLanguage() === 'es'
+    const advanced = es ? 'Perfiles manuales y desbloqueo' : 'Manual presets and override'
+    return `<div class="adv-section bo-profile-panel" data-row-key="graphicsPreset">
+      ${hardwarePanel()}
+      <details class="bo-tiers"${override ? ' open' : ''}><summary>${advanced}</summary>
+        <div class="bo-overrides"><span>${esc(summary(tiers().find(tier => tier.id === active) ?? tiers()[0]))}</span>${toggle}</div>
+        <div class="preset-grid">${cards}</div>
+      </details>
+    </div>`
+  }
   return `<div class="adv-section preset-panel${override ? ' is-override' : ''}" data-row-key="graphicsPreset">
     <div class="preset-panel-head">
       <div>
