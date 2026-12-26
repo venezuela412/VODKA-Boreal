@@ -37,6 +37,8 @@ La caché de copias se vaciaba recorriendo las 64 posiciones aunque hubiese una 
 | 32 | 5,489 ms | 6,010 ms |
 | 64 | 10,544 ms | 7,656 ms |
 
+En esta ejecución de Windows mejoraron seis tamaños y empeoró el de 32 entradas (+9,5 %). En cinco repeticiones locales en Linux x64, las 32 entradas mejoraron en las cinco, con medianas de 7,695 y 5,126 ms, respectivamente. El resultado depende del entorno y de la carga.
+
 Medianas de 11 muestras por tamaño en [Windows x64](https://github.com/venezuela412/VODKA-Boreal/actions/runs/52009573027). Cada muestra incluye 16.384 ciclos de inserción, consulta e invalidación. El tiempo es el total de la muestra. La prueba aísla la caché en CPU, sin Direct3D, y deja fuera la otra optimización de pipeline. La repercusión por fotograma depende del número real de operaciones.
 
 ```powershell
