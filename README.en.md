@@ -24,7 +24,7 @@ Portable launcher for AMD handheld PCs running Windows. Choose your game folder 
 
 Boreal uses the memory budget reported by Windows. On an APU this can differ from the BIOS reservation. A negative **Minimum VRAM headroom** means usage exceeded the reported budget. If GPU paging stalls also appear, start with lighter textures.
 
-**New in pre.9** · If frame times worsen just after traffic returns, Boreal waits longer before raising density again. Streets may stay quieter for longer. Resolution and image settings are unchanged. In [simulated routes](docs/population-pre9.csv), average time in slow frames fell at the 45 and 50 FPS caps and rose slightly at 60. In-game results remain unverified.
+**New in pre.9** · If frame times worsen just after traffic returns, Boreal waits longer before raising density again. Streets may stay quieter for longer. Resolution and image settings are unchanged. In [simulated routes](https://github.com/venezuela412/VODKA-Boreal/blob/v1.0.0-pre.9/docs/population-pre9.csv), average time in slow frames fell at the 45 and 50 FPS caps and rose slightly at 60. In-game results remain unverified.
 
 ## Above 1200p
 

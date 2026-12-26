@@ -14,7 +14,7 @@ Pre.9 espacia los intentos fallidos y exige retrasos recientes para volver a rec
 
 El [simulador](scripts/bench-population.rs) recorre una zona densa durante 120 segundos y otra tranquila durante 90. El modelo asigna 26 ms por fotograma si la población aplicada supera un umbral. Por debajo o justo en ese umbral, asigna el intervalo del limitador. Cada cambio tarda 0, 250 o 1000 ms en tener efecto.
 
-En los 27 casos que superaron el umbral hubo menos cambios de densidad y menos intervalos de 26 ms. Los 15 controles, incluidos los de saturación de GPU y carga de recursos, dieron el mismo resultado. [Ver los 42 casos](docs/population-steps-pre9.csv)
+En los 27 casos que superaron el umbral hubo menos cambios de densidad y menos intervalos de 26 ms. Los 15 controles, incluidos los de saturación de GPU y carga de recursos, dieron el mismo resultado. [Ver los 42 casos](https://github.com/venezuela412/VODKA-Boreal/blob/v1.0.0-pre.9/docs/population-steps-pre9.csv)
 
 Ejemplo con un umbral del 80 % del perfil y 250 ms de demora. La última columna mide cuánto tarda el controlador en volver a pedir el 100 % del perfil tras despejarse la calle. La densidad visible depende del juego.
 
@@ -26,7 +26,7 @@ Ejemplo con un umbral del 80 % del perfil y 250 ms de demora. La última columna
 
 ### Recorridos con carga variable
 
-En estos [1050 casos](docs/population-pre9.csv), la población efectiva se aproxima gradualmente al valor solicitado. Cada recorrido dura unos 180 segundos y combina zonas de tráfico intenso de 5 a 180 segundos, tramos tranquilos, pausas de carga, periodos con la GPU ocupada y variaciones de hasta 2 ms. Los costes y las demoras son supuestos de prueba. Se usaron durante el desarrollo para buscar regresiones.
+En estos [1050 casos](https://github.com/venezuela412/VODKA-Boreal/blob/v1.0.0-pre.9/docs/population-pre9.csv), la población efectiva se aproxima gradualmente al valor solicitado. Cada recorrido dura unos 180 segundos y combina zonas de tráfico intenso de 5 a 180 segundos, tramos tranquilos, pausas de carga, periodos con la GPU ocupada y variaciones de hasta 2 ms. Los costes y las demoras son supuestos de prueba. Se usaron durante el desarrollo para buscar regresiones.
 
 Se suma el tiempo de todos los intervalos de más de 22 223 µs. Se redondea hacia arriba el intervalo nominal de 45 FPS para que un fotograma exactamente al límite simulado no cuente como retraso. La tabla compara las dos versiones para cada combinación de parámetros y muestra el tiempo medio acumulado por recorrido. Menos es mejor.
 
