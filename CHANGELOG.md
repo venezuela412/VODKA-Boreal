@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.0.0-pre.12 · VODKA Boreal
+
+- Ajustes y Avanzado incorporan un índice de grupos, ayuda por opción, listas táctiles, teclado y editor numérico. Se puede cancelar la edición con B.
+- El mando permite cambiar de sección con LB/RB y de categoría con LT/RT. Los controles de perfiles, mods, partidas, sistema y registro comparten el estilo de Boreal.
+- F10 incorpora controles más grandes, desplazamiento táctil, salto de grupo con Y y apertura con un gesto desde la esquina superior izquierda.
+- Se mantienen los perfiles automáticos y manuales de pre.11. El cambio se centra en la interfaz.
+
 ## 1.0.0-pre.11 · VODKA Boreal
 
 - El modo automático revisa el perfil completo al arrancar y antes de jugar. Tiene en cuenta la frecuencia de la pantalla y el presupuesto local que Windows comunica para la GPU elegida.

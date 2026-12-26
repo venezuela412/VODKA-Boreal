@@ -1,14 +1,14 @@
 # VODKA Boreal
 
-**Español** · [English](README.en.md) · [v1.0.0-pre.11 (Preview)](https://github.com/venezuela412/VODKA-Boreal/releases/tag/v1.0.0-pre.11)
+**Español** · [English](README.en.md) · [v1.0.0-pre.12 (Preview)](https://github.com/venezuela412/VODKA-Boreal/releases/tag/v1.0.0-pre.12)
 
 Launcher portátil para consolas de mano con Windows y gráficos AMD Radeon. Elige la carpeta del juego y Boreal ajusta el perfil de Xbox Series X según la GPU y la pantalla.
 
-**[Descargar ZIP para Windows x64](https://github.com/venezuela412/VODKA-Boreal/releases/download/v1.0.0-pre.11/VODKA-Boreal-Win64.zip)** · [SHA-256](https://github.com/venezuela412/VODKA-Boreal/releases/download/v1.0.0-pre.11/SHA256SUMS.txt) · [Versiones](https://github.com/venezuela412/VODKA-Boreal/releases)
+**[Descargar ZIP para Windows x64](https://github.com/venezuela412/VODKA-Boreal/releases/download/v1.0.0-pre.12/VODKA-Boreal-Win64.zip)** · [SHA-256](https://github.com/venezuela412/VODKA-Boreal/releases/download/v1.0.0-pre.12/SHA256SUMS.txt) · [Versiones](https://github.com/venezuela412/VODKA-Boreal/releases)
 
 > **Si ya usas Boreal, actualiza desde el launcher** y conserva la carpeta `shader-replace` verificada. GitHub [bloqueó los repositorios originales](https://github.com/github/dmca/blob/master/2026/12/2026-12-22-take-two.md) el 22 de diciembre. Una instalación nueva puede quedarse sin el paquete de shaders necesario para arrancar. Ese paquete se descarga por separado.
 
-![Inicio de Boreal con la Radeon 8060S, 1200p y límite de 50 FPS. Datos simulados.](https://raw.githubusercontent.com/venezuela412/VODKA-Boreal/v1.0.0-pre.11/docs/boreal-es.png)
+![Inicio de Boreal con la Radeon 8060S, 1200p y límite de 50 FPS. Datos simulados.](https://raw.githubusercontent.com/venezuela412/VODKA-Boreal/v1.0.0-pre.12/docs/boreal-es.png)
 
 ## Empezar
 
@@ -22,11 +22,11 @@ Al abrir el launcher y antes de jugar, Boreal comprueba la GPU, los hilos dispon
 
 Si ya habías elegido un perfil manual, Boreal lo conserva. Para volver al modo automático, pulsa **Usar automático** una vez en Inicio. Cambiar la imagen, la resolución o el límite a mano vuelve a activar el modo manual. Cada perfil del launcher recuerda esa elección.
 
-![Ajustes automáticos con una Radeon 8060S simulada](https://raw.githubusercontent.com/venezuela412/VODKA-Boreal/v1.0.0-pre.11/docs/boreal-ajustes.png)
+![Ajustes automáticos con una Radeon 8060S simulada](https://raw.githubusercontent.com/venezuela412/VODKA-Boreal/v1.0.0-pre.12/docs/boreal-ajustes.png)
 
 **F10** abre Ajustes. En el launcher tienes acceso directo a **Mods**, **Partidas**, **Sistema** y **Registro**. Dentro del juego, el menú lateral de F10 permite cambiar de categoría. El panel compacto de **F9** muestra los FPS y los mínimos del 1 % y del 0,1 % cuando hay muestras disponibles sin generación de fotogramas.
 
-[Cómo se elige el perfil](AMD-PORTATIL.md#perfil-automático) · [Pruebas y limitaciones](VALIDACION.md#perfil-y-menús-de-boreal)
+[Cómo se elige el perfil](AMD-PORTATIL.md#perfil-automático) · [Pruebas y limitaciones](VALIDACION.md#mando-y-pantalla-táctil)
 
 ## Más de 1200p
 
@@ -51,11 +51,23 @@ También puedes elegir **3840 × 2160** o **3840 × 2400**. En una pantalla más
 | Juego | Mostrar u ocultar FPS | F9 | View + R3 |
 | Juego | Abrir o cerrar ajustes | F10 | View + Menu |
 | Juego | Cambiar pestaña de ajustes | Re Pág / Av Pág | LB / RB |
+| Juego | Siguiente grupo de ajustes | — | Y |
+| Juego | Restablecer el ajuste seleccionado | — | X |
+| Launcher | Cambiar de sección | — | LB / RB |
+| Ajustes | Cambiar de categoría | — | LT / RT |
+| Ajustes | Abrir Grupos o Detalles | — | Y / X |
+| Editor de texto o números | Borrar, aplicar o cancelar | Retroceso / Intro / Esc | X / Y / B |
 | Inicio | Mostrar FPS al arrancar | F9 | Botón **FPS al iniciar** |
-| Inicio | Ajustes y partidas | F10 | Y |
+| Inicio | Abrir ajustes | F10 | Y |
 | Inicio | Gestionar mods | Ctrl + M | Botón **Mods** |
 
 **View** tiene dos rectángulos y **Menu** tiene tres líneas. R3 es el clic del stick derecho. Pulsa las dos teclas del mando a la vez. Usa la cruceta para moverte, A para aceptar y B para volver. Cambia los mods con el juego cerrado.
+
+En **Ajustes → Avanzado**, pulsa **Y** para saltar a un grupo y **X** para ver qué hace una opción. Toca un valor para abrir la lista o el teclado. En el editor puedes cancelar con **B** sin cambiar el valor anterior. Para elegir archivos y carpetas se abre el selector de Windows.
+
+**En el juego**, desliza un dedo desde la esquina superior izquierda hacia la derecha al menos un octavo del ancho de la ventana, en menos de un segundo. Arrastra la lista por las etiquetas o pulsa las flechas de la barra lateral. Si Windows no envía el gesto a la ventana, usa **View + Menu** o **F10**. El panel del juego está en inglés y chino simplificado.
+
+[Ajustes avanzados](https://raw.githubusercontent.com/venezuela412/VODKA-Boreal/v1.0.0-pre.12/docs/boreal-avanzado.png) · [Grupos](https://raw.githubusercontent.com/venezuela412/VODKA-Boreal/v1.0.0-pre.12/docs/boreal-grupos.png) · [Teclado](https://raw.githubusercontent.com/venezuela412/VODKA-Boreal/v1.0.0-pre.12/docs/boreal-teclado.png) · [Panel F10 con datos simulados](https://raw.githubusercontent.com/venezuela412/VODKA-Boreal/v1.0.0-pre.12/docs/boreal-f10-advanced.png)
 
 ## Imagen y rendimiento
 
@@ -71,7 +83,7 @@ Abre **Imagen** para cambiar la escala, la versión de FSR, las texturas y la di
 
 **Automático** pide FSR 4 cuando hay margen de memoria en las APU que Boreal reconoce como compatibles, incluidas las Radeon 8050S y 8060S. El [SDK 2.4 de AMD](https://github.com/GPUOpen-LibrariesAndSDKs/FidelityFX-SDK/releases/tag/v2.4.0) incluye FSR 4.1.2. En un Z1 Extreme se mantiene FSR 3.1. Puedes probar **Imagen → FSR 4 · Experimental** en equipos sin soporte confirmado.
 
-**Auto** deja elegir al núcleo. Su valor predeterminado es FSR 3.1 en Radeon anteriores a RDNA 4 y FSR 4 en las RX 9000. Mira **F10 → Graphics → FSR version → running** para ver el proveedor que declara el SDK. [Ejemplo del panel con datos simulados](https://raw.githubusercontent.com/venezuela412/VODKA-Boreal/v1.0.0-pre.11/docs/boreal-f10.png). Si FSR 4 va más lento, cambia a 3.1 y compara el mismo recorrido.
+**Auto** deja elegir al núcleo. Su valor predeterminado es FSR 3.1 en Radeon anteriores a RDNA 4 y FSR 4 en las RX 9000. Mira **F10 → Graphics → FSR version → running** para ver el proveedor que declara el SDK. [Ejemplo del panel con datos simulados](https://raw.githubusercontent.com/venezuela412/VODKA-Boreal/v1.0.0-pre.12/docs/boreal-f10.png). Si FSR 4 va más lento, cambia a 3.1 y compara el mismo recorrido.
 
 Si aparecen objetos tarde, prueba **Imagen → Esperar a la geometría**. Puede introducir pausas al compilar algo nuevo. Si ves destellos blancos, compara con **TAA 1:1** en la misma escena y guarda el **Registro**. [Guía de diagnóstico](AMD-PORTATIL.md#tirones-en-el-mundo-abierto) · [Informar de un fallo](https://github.com/venezuela412/VODKA-Boreal/issues/new?template=bug_report.yml)
 

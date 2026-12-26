@@ -1,6 +1,16 @@
-# Validación de VODKA Boreal 1.0.0-pre.11
+# Validación de VODKA Boreal 1.0.0-pre.12
+
+## Mando y pantalla táctil
+
+Se probó la interfaz compilada en Chromium con respuestas simuladas de Windows, eventos táctiles y entradas de mando simuladas. Se recorrieron las cinco secciones en cinco tamaños de ventana y las seis categorías de Ajustes entre 820 × 520 y 1600 × 900. Se comprobó el cambio de sección y categoría, el salto a grupos, la ayuda, la validación y cancelación de números, la reasignación de teclas y el teclado en pantalla. Se creó un perfil al tacto y se renombró con el mando tras cancelar una edición. En Calidad de imagen se comprobó que Aplicar y Cancelar caben a 820 × 520 en español e inglés.
+
+El launcher pasó 360 pruebas de JavaScript. En [Windows con MSVC](https://github.com/venezuela412/VODKA-Boreal/actions/runs/52017668237) pasaron 444 pruebas del launcher, 51 del panel, 34 del control de fotogramas y una de reconocimiento del gesto. Se ejecutó por separado la prueba de uniones NTFS y pasó. La otra prueba omitida es un auxiliar que se ejecuta en un proceso hijo.
+
+**Pendiente en hardware real.** Abrir y cerrar F10 con un dedo y con mando, comprobar que el juego recupera la entrada y medir el tiempo de fotograma. El gesto depende de que Windows entregue a la ventana los eventos del contacto principal. Las capturas usan datos simulados y esta versión conserva el perfil gráfico de pre.11.
 
 ## Perfil y menús de Boreal
+
+Resultados de la versión pre.11.
 
 **Falta medir los FPS y los tirones con el juego en una portátil AMD.** El modo automático usa reglas de hardware. No mide la potencia sostenida ni ejecuta una escena de prueba. Los valores que aparecen en las capturas son simulados.
 

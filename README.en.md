@@ -1,14 +1,14 @@
 # VODKA Boreal
 
-[Español](README.md) · **English** · [v1.0.0-pre.11 (Preview)](https://github.com/venezuela412/VODKA-Boreal/releases/tag/v1.0.0-pre.11)
+[Español](README.md) · **English** · [v1.0.0-pre.12 (Preview)](https://github.com/venezuela412/VODKA-Boreal/releases/tag/v1.0.0-pre.12)
 
 Portable launcher for AMD handheld PCs running Windows. Choose your game folder and Boreal selects an Xbox Series X preset based on your GPU and display.
 
-**[Download the Windows x64 ZIP](https://github.com/venezuela412/VODKA-Boreal/releases/download/v1.0.0-pre.11/VODKA-Boreal-Win64.zip)** · [SHA-256](https://github.com/venezuela412/VODKA-Boreal/releases/download/v1.0.0-pre.11/SHA256SUMS.txt) · [Releases](https://github.com/venezuela412/VODKA-Boreal/releases)
+**[Download the Windows x64 ZIP](https://github.com/venezuela412/VODKA-Boreal/releases/download/v1.0.0-pre.12/VODKA-Boreal-Win64.zip)** · [SHA-256](https://github.com/venezuela412/VODKA-Boreal/releases/download/v1.0.0-pre.12/SHA256SUMS.txt) · [Releases](https://github.com/venezuela412/VODKA-Boreal/releases)
 
 > **Already using Boreal?** Update from the lower left of the launcher. Keep your verified `shader-replace` folder. GitHub [disabled the upstream repositories](https://github.com/github/dmca/blob/master/2026/12/2026-12-22-take-two.md) on December 22. A fresh install can stall if the required shader pack is unavailable. The ZIP does not include that pack.
 
-![Boreal home screen with a simulated Radeon 8060S, 1200p and a 50 FPS cap.](https://raw.githubusercontent.com/venezuela412/VODKA-Boreal/v1.0.0-pre.11/docs/boreal-en.png)
+![Boreal home screen with a simulated Radeon 8060S, 1200p and a 50 FPS cap.](https://raw.githubusercontent.com/venezuela412/VODKA-Boreal/v1.0.0-pre.12/docs/boreal-en.png)
 
 ## Quick start
 
@@ -22,7 +22,7 @@ Boreal checks your active GPU, CPU threads, memory and primary display on startu
 
 Boreal preserves existing manual settings. To switch back, tap **Use automatic** once on the home screen. Changing image settings, resolution or the FPS cap by hand returns to manual mode. Each launcher profile remembers its own choice.
 
-![Automatic settings on a simulated Radeon 8060S](https://raw.githubusercontent.com/venezuela412/VODKA-Boreal/v1.0.0-pre.11/docs/boreal-settings.png)
+![Automatic settings on a simulated Radeon 8060S](https://raw.githubusercontent.com/venezuela412/VODKA-Boreal/v1.0.0-pre.12/docs/boreal-settings.png)
 
 **F10** opens settings. In the launcher, **Mods**, **Saves**, **System** and **Logs** each have their own page. In the game, use the new sidebar to switch F10 categories. The compact **F9** panel shows FPS, 1% lows and 0.1% lows when samples are available with frame generation off.
 
@@ -49,11 +49,23 @@ Boreal preserves existing manual settings. To switch back, tap **Use automatic**
 | Game | Toggle FPS | F9 | View + R3 |
 | Game | Toggle settings | F10 | View + Menu |
 | Game | Change settings tab | Page Up / Page Down | LB / RB |
+| Game | Next settings group | — | Y |
+| Game | Reset selected setting | — | X |
+| Launcher | Switch sections | — | LB / RB |
+| Settings | Switch categories | — | LT / RT |
+| Settings | Open Groups or Details | — | Y / X |
+| Text or number editor | Erase, apply or cancel | Backspace / Enter / Esc | X / Y / B |
 | Home | Show FPS on launch | F9 | **FPS at launch** button |
-| Home | Settings and saves | F10 | Y |
+| Home | Open settings | F10 | Y |
 | Home | Manage mods | Ctrl + M | **Mods** button |
 
 View has two overlapping squares. Menu has three lines. R3 means pressing the right stick. Press both buttons together. Use the D-pad to move, A to select and B to go back. Close the game before changing mods.
+
+In **Settings → Advanced**, press **Y** to jump to a group or **X** for details on the selected setting. Tap a value to open the list or keyboard. Press **B** in the editor to discard changes. File and folder selection opens the Windows picker.
+
+**In game**, swipe right from the top left corner across at least one eighth of the window in under a second. Drag the labels to scroll or tap the arrows in the sidebar. If Windows intercepts the gesture, press **View + Menu** or **F10**. The overlay supports English and Simplified Chinese.
+
+[Advanced settings](https://raw.githubusercontent.com/venezuela412/VODKA-Boreal/v1.0.0-pre.12/docs/boreal-avanzado.png) · [Groups](https://raw.githubusercontent.com/venezuela412/VODKA-Boreal/v1.0.0-pre.12/docs/boreal-grupos.png) · [Keyboard](https://raw.githubusercontent.com/venezuela412/VODKA-Boreal/v1.0.0-pre.12/docs/boreal-teclado.png) · [F10 panel with simulated data](https://raw.githubusercontent.com/venezuela412/VODKA-Boreal/v1.0.0-pre.12/docs/boreal-f10-advanced.png)
 
 ## Image quality and performance
 
@@ -69,7 +81,7 @@ Open **Image** to change render scale, FSR version, textures and draw distance. 
 
 **Automatic** requests FSR 4 when memory allows on supported APUs that Boreal recognizes, including Radeon 8050S and 8060S. [AMD SDK 2.4](https://github.com/GPUOpen-LibrariesAndSDKs/FidelityFX-SDK/releases/tag/v2.4.0) includes FSR 4.1.2. The Z1 Extreme starts on FSR 3.1. You can try **Image → FSR 4 · Experimental** on hardware without confirmed support.
 
-**Auto** uses the core default of FSR 3.1 on pre-RDNA 4 Radeon GPUs and FSR 4 on RX 9000 cards. Check **F10 → Graphics → FSR version → running** for the provider reported by the SDK. [Sample panel with simulated data](https://raw.githubusercontent.com/venezuela412/VODKA-Boreal/v1.0.0-pre.11/docs/boreal-f10.png). If FSR 4 runs slower, switch to 3.1 and compare the same route. Boreal retries 3.1 when available if 4 refuses to initialize without returning a handle. No FSR mods are bundled.
+**Auto** uses the core default of FSR 3.1 on pre-RDNA 4 Radeon GPUs and FSR 4 on RX 9000 cards. Check **F10 → Graphics → FSR version → running** for the provider reported by the SDK. [Sample panel with simulated data](https://raw.githubusercontent.com/venezuela412/VODKA-Boreal/v1.0.0-pre.12/docs/boreal-f10.png). If FSR 4 runs slower, switch to 3.1 and compare the same route. Boreal retries 3.1 when available if 4 refuses to initialize without returning a handle. No FSR mods are bundled.
 
 For late objects, try **Image → Wait for geometry**. New shaders may cause longer pauses. For white flashes, compare with **TAA 1:1** at the same spot and save the **Logs**. The Windows commit warning refers to remaining allocation capacity. Check **Task Manager → Performance → Memory → Committed** and the system page file. [Report an issue](https://github.com/venezuela412/VODKA-Boreal/issues/new?template=bug_report.yml)
 
