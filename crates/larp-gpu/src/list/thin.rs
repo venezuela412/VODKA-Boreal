@@ -1157,6 +1157,7 @@ pub(crate) fn submitted(lists: &[This]) -> Vec<This> {
         if let Some(rec) = first_claimed {
             rec.run_guarded();
         }
+        let mut polled = false;
         // Drain all remaining incomplete recordings: prefer stealing any
         // queued item in this batch over sleeping on an in-flight item.
         loop {
@@ -1186,6 +1187,19 @@ pub(crate) fn submitted(lists: &[This]) -> Vec<This> {
                 boost_owner(rec);
             }
             let target = &pending[0];
+            if !polled && pending.len() == 1 && target.owner.load(Acquire) != 0 {
+                polled = true;
+                static LIMIT: OnceLock<u32> = OnceLock::new();
+                let limit = *LIMIT.get_or_init(|| {
+                    let Some(fps) = crate::frame::boreal_target_fps() else { return 0 };
+                    std::env::var("LARP_THIN_SPIN_US").ok()
+                        .and_then(|v| v.trim().parse::<u32>().ok())
+                        .unwrap_or(if fps == 60 { 24 } else { 12 }).min(32)
+                });
+                if crate::portable::finish_nearby(limit, || target.done()) {
+                    continue;
+                }
+            }
             let inner = held(&target.inner);
             if !target.done() {
                 target.waiters.fetch_add(1, AcqRel);

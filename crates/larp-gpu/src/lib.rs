@@ -23,6 +23,7 @@ mod aftermath;
 mod allocators;
 mod heappass;
 mod askwhy;
+mod portable;
 mod texheap;
 mod barriers;
 mod byteviews;

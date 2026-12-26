@@ -107,12 +107,14 @@ impl Fields {
 }
 
 /// `LARP_SECONDARY_BIAS=0` (or `off`) leaves out the title's secondary bias
-/// (word 12), as before; on unless so set.
+/// (word 12). Portable profiles leave it off to avoid compounding the
+/// upscaler's own bias on fine repeating detail. Explicit values win.
 fn secondary_bias_on() -> bool {
     static ON: OnceLock<bool> = OnceLock::new();
     *ON.get_or_init(|| {
         let off = std::env::var("LARP_SECONDARY_BIAS")
-            .is_ok_and(|v| matches!(v.trim().to_ascii_lowercase().as_str(), "0" | "off" | "false" | "no"));
+            .map_or_else(|_| crate::frame::boreal_target_fps().is_some(),
+                |v| matches!(v.trim().to_ascii_lowercase().as_str(), "0" | "off" | "false" | "no"));
         if off {
             tracing::info!("samplers: the title's secondary level bias is left out (LARP_SECONDARY_BIAS=0)");
         }

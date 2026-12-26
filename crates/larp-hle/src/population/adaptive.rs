@@ -93,7 +93,7 @@ impl Load {
         self.cooldown_us = self.cooldown_us.saturating_sub(us);
         self.slow.push(us, fps, blocked, saturated);
         // Fast response at 60 only. Require many late frames together with
-        // a real loss of throughput. A busy GPU retains the slower path.
+        // a real loss of throughput. A busy GPU suppresses both cuts.
         if fps == 60 && self.cooldown_us == 0 {
             self.fast.push(us, fps, blocked, saturated);
             if self.fast.us >= 500_000 {
@@ -113,7 +113,11 @@ impl Load {
             return None;
         }
         let w = std::mem::take(&mut self.slow);
-        if w.late * 5 >= w.frames && w.over(1_060_000) && w.blocked * 5 < w.frames {
+        // Raising the output resolution can saturate the GPU for the whole
+        // route. Give the same protection to the slow and fast windows.
+        if w.late * 5 >= w.frames && w.over(1_060_000) && w.blocked * 5 < w.frames
+            && w.saturated * 2 < w.frames
+        {
             return self.reduce();
         }
         // Recovery uses the unmodified cost; a load stall cannot count as headroom.

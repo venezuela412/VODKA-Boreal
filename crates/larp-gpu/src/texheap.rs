@@ -107,12 +107,13 @@ fn select_block_size(override_mb: Option<&str>, figures: Option<crate::cardmem::
     {
         return mb << 20;
     }
-    match figures {
-        Some(f) if f.budget >= 6 << 30 && f.target().saturating_sub(f.used) >= 4 << 30 => {
-            BLOCK_STREAMING
-        }
-        Some(_) => BLOCK_COMPACT,
-        None => BLOCK,
+    let Some(f) = figures else { return BLOCK };
+    let available = f.target().saturating_sub(f.used);
+    let normal = if f.budget >= 6 << 30 && available >= 4 << 30 { BLOCK_STREAMING } else { BLOCK_COMPACT };
+    if crate::frame::boreal_target_fps().is_some() {
+        crate::portable::texture_block(normal, f.budget, available)
+    } else {
+        normal
     }
 }
 
