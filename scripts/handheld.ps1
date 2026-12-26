@@ -1,8 +1,8 @@
 # Shared by play.ps1 and test-route.ps1. Match presets.rs. The environment
 # parser takes numeric render scales, while settings.ini uses mode names.
 function Get-HandheldOptions {
-    param([Parameter(Mandatory)] [ValidateSet('45', '60')] [string]$Target, [switch]$Native)
-    $fast = $Target -eq '60'
+    param([Parameter(Mandatory)] [ValidateSet('45', '50', '60')] [string]$Target, [switch]$Native)
+    $fast = $Target -ne '45'
     $density = if ($fast) { '25%' } else { '40%' }
     $options = [ordered]@{
         LARP_UPSCALER          = 'fsr'
@@ -47,8 +47,8 @@ function Get-PortableLaunch {
         $rate = if ($Bound.ContainsKey('FrameRate')) { $Bound['FrameRate'] } else { 45 }
         if ($Handheld -or $Bound['Console'] -eq 'series-s' -or
             ($Bound.ContainsKey('Resolution') -and $Bound['Resolution'] -ne $size) -or
-            $rate -notin 45, 60) {
-            throw 'Native requires Series X, a matching resolution and a cap of 45 or 60. Omit -Handheld.'
+            $rate -notin 45, 50, 60) {
+            throw 'Native requires Series X, a matching resolution and a cap of 45, 50 or 60. Omit -Handheld.'
         }
         return [pscustomobject]@{
             Console = 'series-x'; Resolution = $size; Rate = $rate
@@ -57,7 +57,7 @@ function Get-PortableLaunch {
     }
     $rate = if ($Bound.ContainsKey('FrameRate')) { $Bound['FrameRate'] } else { [int]$Handheld }
     $options = Get-HandheldOptions $Handheld
-    $options.LARP_BOREAL_TARGET_FPS = if ($rate -in 45, 60) { "$rate" } else { '0' }
+    $options.LARP_BOREAL_TARGET_FPS = if ($rate -in 45, 50, 60) { "$rate" } else { '0' }
     [pscustomobject]@{
         Console = if ($Bound.ContainsKey('Console')) { $Bound['Console'] } else { 'series-x' }
         Resolution = if ($Bound.ContainsKey('Resolution')) { $Bound['Resolution'] } else { '1280x720' }
@@ -127,7 +127,7 @@ function Set-NativeTitleSettings {
 function Get-FsrBenchmark {
     param([ValidateSet('3.1','4')] [string]$Version,
           [ValidateSet('NativeAA','UltraQuality','Quality','Balanced','Performance')] [string]$Mode,
-          [ValidateSet('45','60')] [string]$Rate,
+          [ValidateSet('45','50','60')] [string]$Rate,
           [ValidateSet('0','1','2')] [string]$TextureDrop)
     $scales = @{ NativeAA='1'; UltraQuality='0.77'; Quality='0.6666666666666666'; Balanced='0.58'; Performance='0.5' }
     $options = Get-HandheldOptions $Rate

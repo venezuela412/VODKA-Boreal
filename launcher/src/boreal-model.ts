@@ -19,12 +19,12 @@ export function estimatedRender(size: Size, mode: string) {
   return side(outputWidth[size]) + ' × ' + side(size)
 }
 
-export type Limit = 45 | 60
+export type Limit = 45 | 50 | 60
 export function tier(size: Size, limit: Limit): string {
   return size === 720 ? 'handheld-' + limit : 'native-' + size + 'p-' + limit
 }
 export function decodeTier(id: string) {
-  const match = /^(handheld|native-(1080|1200|1440|1600|2160|2400)p)-(45|60)$/.exec(id)
+  const match = /^(handheld|native-(1080|1200|1440|1600|2160|2400)p)-(45|50|60)$/.exec(id)
   return match ? { size: Number(match[2] || 720) as Size, limit: Number(match[3]) as Limit } : null
 }
 

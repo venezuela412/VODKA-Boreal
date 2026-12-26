@@ -20,18 +20,25 @@ pub enum Tier {
     // Portable profiles are always available. Never infer GPU speed from
     // the UMA reservation or let it lock a portable choice out.
     Native1080p45,
+    Native1080p50,
     Native1080p60,
     Native1200p45,
+    Native1200p50,
     Native1200p60,
     Native1440p45,
+    Native1440p50,
     Native1440p60,
     Native1600p45,
+    Native1600p50,
     Native1600p60,
     Native2160p45,
+    Native2160p50,
     Native2160p60,
     Native2400p45,
+    Native2400p50,
     Native2400p60,
     Handheld45,
+    Handheld50,
     Handheld60,
     Low,
     Medium,
@@ -40,20 +47,27 @@ pub enum Tier {
 }
 
 impl Tier {
-    pub const ALL: [Tier; 18] = [
+    pub const ALL: [Tier; 25] = [
         Tier::Native1080p45,
+        Tier::Native1080p50,
         Tier::Native1080p60,
         Tier::Native1200p45,
+        Tier::Native1200p50,
         Tier::Native1200p60,
         Tier::Native1440p45,
+        Tier::Native1440p50,
         Tier::Native1440p60,
         Tier::Native1600p45,
+        Tier::Native1600p50,
         Tier::Native1600p60,
         Tier::Native2160p45,
+        Tier::Native2160p50,
         Tier::Native2160p60,
         Tier::Native2400p45,
+        Tier::Native2400p50,
         Tier::Native2400p60,
         Tier::Handheld45,
+        Tier::Handheld50,
         Tier::Handheld60,
         Tier::Low,
         Tier::Medium,
@@ -64,16 +78,16 @@ impl Tier {
     pub const fn native(self) -> bool {
         matches!(
             self,
-            Tier::Native1080p45 | Tier::Native1080p60 | Tier::Native1200p45 | Tier::Native1200p60
-                | Tier::Native1440p45 | Tier::Native1440p60
-                | Tier::Native1600p45 | Tier::Native1600p60
-                | Tier::Native2160p45 | Tier::Native2160p60
-                | Tier::Native2400p45 | Tier::Native2400p60
+            Tier::Native1080p45 | Tier::Native1080p50 | Tier::Native1080p60 | Tier::Native1200p45 | Tier::Native1200p50 | Tier::Native1200p60
+                | Tier::Native1440p45 | Tier::Native1440p50 | Tier::Native1440p60
+                | Tier::Native1600p45 | Tier::Native1600p50 | Tier::Native1600p60
+                | Tier::Native2160p45 | Tier::Native2160p50 | Tier::Native2160p60
+                | Tier::Native2400p45 | Tier::Native2400p50 | Tier::Native2400p60
         )
     }
 
     pub const fn handheld(self) -> bool {
-        self.native() || matches!(self, Tier::Handheld45 | Tier::Handheld60)
+        self.native() || matches!(self, Tier::Handheld45 | Tier::Handheld50 | Tier::Handheld60)
     }
 
     pub const fn frame_rate(self) -> &'static str {
@@ -83,6 +97,12 @@ impl Tier {
                 | Tier::Native1440p45 | Tier::Native1600p45 | Tier::Native2160p45 | Tier::Native2400p45
         ) {
             "45"
+        } else if matches!(
+            self,
+            Tier::Handheld50 | Tier::Native1080p50 | Tier::Native1200p50
+                | Tier::Native1440p50 | Tier::Native1600p50 | Tier::Native2160p50 | Tier::Native2400p50
+        ) {
+            "50"
         } else {
             "60"
         }
@@ -91,18 +111,25 @@ impl Tier {
     pub const fn id(self) -> &'static str {
         match self {
             Tier::Native1080p45 => "native-1080p-45",
+            Tier::Native1080p50 => "native-1080p-50",
             Tier::Native1080p60 => "native-1080p-60",
             Tier::Native1200p45 => "native-1200p-45",
+            Tier::Native1200p50 => "native-1200p-50",
             Tier::Native1200p60 => "native-1200p-60",
             Tier::Native1440p45 => "native-1440p-45",
+            Tier::Native1440p50 => "native-1440p-50",
             Tier::Native1440p60 => "native-1440p-60",
             Tier::Native1600p45 => "native-1600p-45",
+            Tier::Native1600p50 => "native-1600p-50",
             Tier::Native1600p60 => "native-1600p-60",
             Tier::Native2160p45 => "native-2160p-45",
+            Tier::Native2160p50 => "native-2160p-50",
             Tier::Native2160p60 => "native-2160p-60",
             Tier::Native2400p45 => "native-2400p-45",
+            Tier::Native2400p50 => "native-2400p-50",
             Tier::Native2400p60 => "native-2400p-60",
             Tier::Handheld45 => "handheld-45",
+            Tier::Handheld50 => "handheld-50",
             Tier::Handheld60 => "handheld-60",
             Tier::Low => "low",
             Tier::Medium => "medium",
@@ -114,18 +141,25 @@ impl Tier {
     pub const fn label(self) -> &'static str {
         match self {
             Tier::Native1080p45 => "1080p · 45 FPS",
+            Tier::Native1080p50 => "1080p · 50 FPS",
             Tier::Native1080p60 => "1080p · 60 FPS",
             Tier::Native1200p45 => "1200p · 45 FPS",
+            Tier::Native1200p50 => "1200p · 50 FPS",
             Tier::Native1200p60 => "1200p · 60 FPS",
             Tier::Native1440p45 => "1440p · 45 FPS",
+            Tier::Native1440p50 => "1440p · 50 FPS",
             Tier::Native1440p60 => "1440p · 60 FPS",
             Tier::Native1600p45 => "1600p · 45 FPS",
+            Tier::Native1600p50 => "1600p · 50 FPS",
             Tier::Native1600p60 => "1600p · 60 FPS",
             Tier::Native2160p45 => "2160p · 45 FPS",
+            Tier::Native2160p50 => "2160p · 50 FPS",
             Tier::Native2160p60 => "2160p · 60 FPS",
             Tier::Native2400p45 => "2400p · 45 FPS",
+            Tier::Native2400p50 => "2400p · 50 FPS",
             Tier::Native2400p60 => "2400p · 60 FPS",
             Tier::Handheld45 => "Handheld 45",
+            Tier::Handheld50 => "Handheld 50",
             Tier::Handheld60 => "Handheld 60",
             Tier::Low => "Low",
             Tier::Medium => "Medium",
@@ -185,13 +219,13 @@ impl Tier {
 
     pub const fn resolution(self) -> &'static str {
         match self {
-            Tier::Handheld45 | Tier::Handheld60 => "1280x720",
-            Tier::Low | Tier::Medium | Tier::Native1080p45 | Tier::Native1080p60 => "1920x1080",
-            Tier::Native1200p45 | Tier::Native1200p60 => "1920x1200",
-            Tier::Native1440p45 | Tier::Native1440p60 => "2560x1440",
-            Tier::Native1600p45 | Tier::Native1600p60 => "2560x1600",
-            Tier::Native2160p45 | Tier::Native2160p60 => "3840x2160",
-            Tier::Native2400p45 | Tier::Native2400p60 => "3840x2400",
+            Tier::Handheld45 | Tier::Handheld50 | Tier::Handheld60 => "1280x720",
+            Tier::Low | Tier::Medium | Tier::Native1080p45 | Tier::Native1080p50 | Tier::Native1080p60 => "1920x1080",
+            Tier::Native1200p45 | Tier::Native1200p50 | Tier::Native1200p60 => "1920x1200",
+            Tier::Native1440p45 | Tier::Native1440p50 | Tier::Native1440p60 => "2560x1440",
+            Tier::Native1600p45 | Tier::Native1600p50 | Tier::Native1600p60 => "2560x1600",
+            Tier::Native2160p45 | Tier::Native2160p50 | Tier::Native2160p60 => "3840x2160",
+            Tier::Native2400p45 | Tier::Native2400p50 | Tier::Native2400p60 => "3840x2400",
             Tier::High => "2560x1440",
             Tier::Ultra => DEFAULT,
         }
@@ -199,7 +233,7 @@ impl Tier {
 
     pub const fn upscaler_mode(self) -> &'static str {
         match self {
-            Tier::Handheld60 | Tier::Low => "performance",
+            Tier::Handheld50 | Tier::Handheld60 | Tier::Low => "performance",
             Tier::Handheld45 | Tier::Medium => "balanced",
             Tier::High | Tier::Ultra => "quality",
             _ => DEFAULT,
@@ -584,7 +618,7 @@ mod tests {
                 assert_eq!(changes["fsr_version"], "4");
                 assert_eq!(changes["frame_generation"], "off");
                 assert_eq!(changes["texture_detail"], "full");
-                assert_eq!(changes["traffic_density"], if tier.frame_rate() == "60" { "25%" } else { "40%" });
+                assert_eq!(changes["traffic_density"], if tier.frame_rate() == "45" { "40%" } else { "25%" });
                 let dir = tempfile::tempdir().unwrap();
                 settings::save(dir.path(), &changes).unwrap();
                 let saved = settings::load(dir.path()).unwrap();
@@ -599,7 +633,7 @@ mod tests {
     #[test]
     fn native_caps_use_the_title_ratio_and_clear_stale_upscaling() {
         for (w, h) in [(1920,1080), (1920,1200), (2560,1440), (2560,1600), (3840,2160), (3840,2400)] {
-            for fps in ["45", "60"] {
+            for fps in ["45", "50", "60"] {
                 let id = format!("native-{h}p-{fps}");
                 let tier = resolve_tier(&id, Tier::Low, false);
                 let mut launch = LaunchOptions::default();
@@ -648,6 +682,7 @@ mod tests {
     fn handheld_caps_survive_low_memory_and_round_trip_through_the_title_settings() {
         for (id, cap, mode, draw, density) in [
             ("handheld-45", "45", "balanced", "50%", "40%"),
+            ("handheld-50", "50", "performance", "40%", "25%"),
             ("handheld-60", "60", "performance", "40%", "25%"),
         ] {
             let tier = resolve_tier(id, max_unlocked_tier(0.0, 0.0), false);

@@ -51,6 +51,13 @@ struct Stats {
     samples: usize,
     peak_thread: Option<u64>,
     peak_gpu: Option<u64>,
+    // Store the paired values at the least headroom. The OS budget changes
+    // mid-session, so subtracting unrelated extrema would be misleading.
+    tightest: Option<(i128, u64, u64, u64)>,
+    over_target: usize,
+    target_samples: usize,
+    peak_pressure: Option<u64>,
+    paging: Option<u64>,
     min_ram: Option<u64>,
     min_commit: Option<u64>,
     events: usize,
@@ -96,6 +103,20 @@ impl Stats {
         {
             self.sizes = Some([rw, rh, ow, oh]);
         }
+        if let (Some(used), Some(budget)) = (r[8], r[9])
+            && budget > 0
+        {
+            let room = i128::from(budget) - i128::from(used);
+            if self.tightest.is_none_or(|(best, ..)| room < best) {
+                self.tightest = Some((room, used, budget, r[0].unwrap()));
+            }
+            if let Some(target) = r[20].filter(|&t| t > 0 && t <= budget) {
+                self.target_samples += 1;
+                self.over_target += usize::from(used > target);
+            }
+        }
+        self.peak_pressure = self.peak_pressure.max(r[21]);
+        self.paging = self.paging.max(r[22]);
         self.peak_thread = self.peak_thread.max(r[3]);
         self.peak_gpu = self.peak_gpu.max(r[4]);
         if let Some(v) = r[6] {
@@ -108,18 +129,26 @@ impl Stats {
 
     fn describe(&mut self, es: bool, out: &mut String) {
         if let Some([rw, rh, ow, oh]) = self.sizes {
-            let _ = writeln!(out, "{}  {rw}×{rh} → {ow}×{oh}", if es {
-                "Último escalado observado"
-            } else {
-                "Last observed scaling"
-            });
+            let _ = writeln!(
+                out,
+                "{}  {rw}×{rh} → {ow}×{oh}",
+                if es {
+                    "Último escalado observado"
+                } else {
+                    "Last observed scaling"
+                }
+            );
         }
         if self.fallback {
-            let _ = writeln!(out, "{}", if es {
-                "La resolución solicitada no se aplicó. Comprueba el formato de pantalla."
-            } else {
-                "The requested resolution was not applied. Check the display aspect ratio."
-            });
+            let _ = writeln!(
+                out,
+                "{}",
+                if es {
+                    "La resolución solicitada no se aplicó. Comprueba el formato de pantalla."
+                } else {
+                    "The requested resolution was not applied. Check the display aspect ratio."
+                }
+            );
         }
         let n = self.world.len();
         let _ = writeln!(
@@ -147,6 +176,24 @@ impl Stats {
                 p(500),
                 p(990),
                 p(999)
+            );
+            let in_budget = |cap: u64| {
+                let limit = (1_000_000 + cap / 2) / cap;
+                let count = self.world.partition_point(|&dt| u64::from(dt) <= limit);
+                count as f64 * 100.0 / n as f64
+            };
+            let _ = writeln!(
+                out,
+                "{}  {:.1}% / {:.1}% / {:.1}%   ·   1000 / P99  {:.1} FPS",
+                if es {
+                    "Dentro del tiempo de 45 / 50 / 60 FPS"
+                } else {
+                    "Within the 45 / 50 / 60 FPS budgets"
+                },
+                in_budget(45),
+                in_budget(50),
+                in_budget(60),
+                1000.0 / p(990)
             );
             let _ = writeln!(
                 out,
@@ -229,6 +276,48 @@ impl Stats {
             number(self.min_ram),
             number(self.min_commit)
         );
+        if let Some((room, used, budget, at)) = self.tightest {
+            let _ = writeln!(
+                out,
+                "{}  {room} MiB   ({used} / {budget} MiB @ {:.1} s)",
+                if es {
+                    "Margen mínimo de VRAM"
+                } else {
+                    "Minimum VRAM headroom"
+                },
+                at as f64 / 1e6
+            );
+        }
+        if self.target_samples > 0 {
+            let _ = writeln!(
+                out,
+                "{}  {} / {}   ·   {}  {} / 4",
+                if es {
+                    "Muestras sobre el objetivo de VRAM"
+                } else {
+                    "Samples above VRAM target"
+                },
+                self.over_target,
+                self.target_samples,
+                if es {
+                    "Presión máxima de texturas"
+                } else {
+                    "Peak streaming pressure"
+                },
+                number(self.peak_pressure)
+            );
+        }
+        if let Some(count) = self.paging {
+            let _ = writeln!(
+                out,
+                "{}  {count}",
+                if es {
+                    "Esperas de paginación de GPU observadas (>50 ms)"
+                } else {
+                    "Observed GPU paging stalls (>50 ms)"
+                }
+            );
+        }
         let _ = writeln!(
             out,
             "FSR SDK  {}    {}  {} / {}",
@@ -447,7 +536,10 @@ impl Recording {
             ("none for this build (population)", "population_missing"),
             ("selective startup for lazy compilation", "lazy_start"),
             ("frame interval: applied live", "cap_changed"),
-            ("is not one of the title's sizes and no any-resolution patches", "output_fallback"),
+            (
+                "is not one of the title's sizes and no any-resolution patches",
+                "output_fallback",
+            ),
             ("panic", "panic"),
         ] {
             if lower.contains(marker) {
@@ -460,15 +552,17 @@ impl Recording {
 
     // Reject malformed records wholesale. Do not copy any other stderr text.
     pub fn consume(&mut self, line: &str) -> bool {
-        let (row, is_frame) = if let Some(s) = line.strip_prefix(wire::FRAME) {
-            (s, true)
+        let (row, fields) = if let Some(s) = line.strip_prefix(wire::FRAME) {
+            (s, 19)
         } else if let Some(s) = line.strip_prefix(wire::SYSTEM) {
-            (s, false)
+            (s, 23)
+        } else if let Some(s) = line.strip_prefix(wire::SYSTEM_V1) {
+            (s, 20)
         } else {
             return false;
         };
-        let fields = if is_frame { 19 } else { 20 };
-        let mut r = [None; 20];
+        let is_frame = fields == 19;
+        let mut r = [None; 23];
         let mut cells = row.split(',');
         for dst in &mut r[..fields] {
             match cells.next() {
@@ -490,6 +584,7 @@ impl Recording {
         }
         if cells.next().is_some()
             || r[0].is_none()
+            || r[21].is_some_and(|p| p > 4)
             || (is_frame
                 && (r[1].unwrap() > u32::MAX as u64 || r[16].unwrap() > 100 || r[17].unwrap() > 3))
         {
@@ -508,7 +603,8 @@ impl Recording {
         } else {
             self.stats.sample(&r);
         }
-        if writeln!(self.streams[usize::from(!is_frame)], "{row}").is_err() {
+        let padding = if fields == 20 { ",,," } else { "" };
+        if writeln!(self.streams[usize::from(!is_frame)], "{row}{padding}").is_err() {
             self.partial = true;
         }
         if self.last_flush.elapsed().as_secs() >= 1 {
@@ -621,8 +717,7 @@ mod tests {
     use std::io::Read;
 
     const BUSY: &str = "1000000,67250,1,0,3500,20,4000,2000,4000,11,0,0,0,0,0,4,65,3,0";
-    const SAMPLE: &str =
-        "1000000,42,55,99,70,7100,8160,9400,1600,5400,50,6400,110,400,1,5,1280,720,1920,1080";
+    const SAMPLE: &str = "1000000,42,55,99,70,7100,8160,9400,1600,5400,50,6400,110,400,1,5,1280,720,1920,1080,5050,1,2";
 
     fn record(root: &Path) -> Recording {
         Recording::create(root, true, "Boreal test\n".into()).unwrap()
@@ -727,9 +822,61 @@ mod tests {
     }
 
     #[test]
+    fn reports_pair_vram_samples_and_separate_frame_budgets() {
+        let root = tempfile::tempdir().unwrap();
+        let mut r = record(root.path());
+        for us in [16_667, 20_000, 22_222, 22_223] {
+            let row = BUSY.replace("67250", &us.to_string());
+            assert!(r.consume(&format!("{}{row}", wire::FRAME)));
+        }
+        for row in [
+            SAMPLE.replace("1600,5400", "8000,8192"),
+            SAMPLE
+                .replace("1600,5400", "7050,7000")
+                .replace("5050,1,2", "6562,4,5"),
+            SAMPLE.replace("1600,5400", "3000,0"),
+        ] {
+            assert!(r.consume(&format!("{}{row}", wire::SYSTEM)));
+        }
+        let legacy = SAMPLE.rsplitn(4, ',').last().unwrap();
+        assert!(r.consume(&format!("{}{legacy}", wire::SYSTEM_V1)));
+        let receipt = r.finish(Some(0), false, false, None);
+        assert!(!receipt.partial);
+        for expected in [
+            "-50 MiB   (7050 / 7000",
+            "75.0% / 50.0% / 25.0%",
+            "VRAM  2 / 2",
+            "texturas  4 / 4",
+            "(>50 ms)  5",
+        ] {
+            assert!(receipt.summary.contains(expected), "{}", receipt.summary);
+        }
+        let text = contents(&receipt.archive.unwrap());
+        assert!(text.contains(&format!("{legacy},,,")));
+    }
+
+    #[test]
+    fn rejects_invalid_or_incomplete_pressure_without_copying_raw_text() {
+        let root = tempfile::tempdir().unwrap();
+        let mut r = record(root.path());
+        for row in [
+            SAMPLE.replace("5050,1,2", "5050,5,2"),
+            SAMPLE.replace("5050,1,2", "5050,2"),
+        ] {
+            assert!(r.consume(&format!("{}{row}", wire::SYSTEM)));
+        }
+        assert_eq!(r.stats.invalid, 2);
+        assert_eq!(r.stats.samples, 0);
+    }
+
+    #[test]
     fn reports_output_fallback_and_last_valid_scaling_without_paths() {
         let root = tempfile::tempdir().unwrap();
-        for (requested, actual) in [("1920x1200", "1920x1080"), ("2560x1600", "2560x1440"), ("3840x2400", "3840x2160")] {
+        for (requested, actual) in [
+            ("1920x1200", "1920x1080"),
+            ("2560x1600", "2560x1440"),
+            ("3840x2400", "3840x2160"),
+        ] {
             let mut r = record(root.path());
             r.observe(&format!("ui layout output {requested} is not one of the title's sizes and no any-resolution patches are in (see the uw: lines): {actual} private"));
             assert!(r.consume(&format!("{}{SAMPLE}", wire::SYSTEM)));

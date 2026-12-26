@@ -5,11 +5,13 @@ $route = Join-Path $PSScriptRoot 'test-route.ps1'
 if (-not (Test-Path -LiteralPath $route -PathType Leaf)) {
     $route = Join-Path (Split-Path -Parent $PSScriptRoot) 'test-route.ps1'
 }
-foreach ($cap in '45', '60') {
+foreach ($cap in '45', '50', '60') {
     $portable = Get-PortableLaunch $cap '' @{}
     if ($portable.Console -ne 'series-x') { throw 'Boreal must default to Series X.' }
 }
-if ((Get-PortableLaunch '45' '' @{ FrameRate = 50 }).Options.LARP_BOREAL_TARGET_FPS -ne '0') { throw 'Unexpected adaptive cap.' }
+if ((Get-PortableLaunch '45' '' @{ FrameRate = 55 }).Options.LARP_BOREAL_TARGET_FPS -ne '0') { throw 'Unexpected adaptive cap.' }
+$middle = Get-HandheldOptions 50
+if ($middle.LARP_BOREAL_TARGET_FPS -ne '50' -or $middle.LARP_DRAW_SCALE -ne '40%' -or $middle.LARP_TRAFFIC_DENSITY -ne '25%') { throw '50 FPS workload mismatch.' }
 $slow = Get-HandheldOptions 45
 $fast = Get-HandheldOptions 60
 foreach ($preset in $slow, $fast) {
@@ -23,7 +25,7 @@ if ($slow.LARP_BOREAL_TARGET_FPS -ne '45' -or $fast.LARP_BOREAL_TARGET_FPS -ne '
 if ($slow.LARP_TRAFFIC_DENSITY -ne '40%' -or $fast.LARP_CROWD_DENSITY -ne '25%') { throw 'Unexpected density.' }
 foreach ($h in '1080p', '1200p', '1440p', '1600p', '2160p', '2400p') {
     $w = if ($h -in '1080p','1200p') { '1920' } elseif ($h -in '1440p','1600p') { '2560' } else { '3840' }
-    foreach ($rate in 45, 60) {
+    foreach ($rate in 45, 50, 60) {
         $profile = Get-PortableLaunch '' $h @{ FrameRate = $rate }
         if ($profile.Console -ne 'series-x' -or $profile.Resolution -ne ($w + 'x' + $h.TrimEnd('p')) -or $profile.Rate -ne $rate) { throw 'Wrong output or cap.' }
         $opt = $profile.Options
@@ -33,7 +35,7 @@ foreach ($h in '1080p', '1200p', '1440p', '1600p', '2160p', '2400p') {
     }
 }
 if ((Get-PortableLaunch '' '1080p' @{}).Rate -ne 45) { throw 'Unsafe initial cap.' }
-foreach ($conflict in @(@{ FrameRate = 50 }, @{ Console = 'series-s' }, @{ Resolution = '1280x720' })) {
+foreach ($conflict in @(@{ FrameRate = 55 }, @{ Console = 'series-s' }, @{ Resolution = '1280x720' })) {
     $rejected = $false
     try { Get-PortableLaunch '' '1200p' $conflict } catch { $rejected = $_.Exception.Message -like 'Native requires*' }
     if (-not $rejected) { throw 'Inconsistent native parameters accepted.' }
@@ -83,7 +85,7 @@ try {
 Write-Output 'Portable profiles and timing checks passed.'
 
 foreach ($version in '3.1','4') {
-    foreach ($rate in '45','60') {
+    foreach ($rate in '45','50','60') {
         $fsr = Get-FsrBenchmark $version 'UltraQuality' $rate '1'
         if ($fsr.LARP_FSR_VERSION -ne $version -or $fsr.LARP_UPSCALER_SCALE -ne '0.77' -or
             $fsr.LARP_TEXTURE_DETAIL -ne '1' -or $fsr.LARP_FRAME_GENERATION -ne 'off' -or

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { outputs, outputWidth, estimatedRender, nativeDetail, controllerPresence, handheldFsr4, recommendedImage, imageLabel, imageOptions, tier, decodeTier, recommended, padAction, webPad, move } from '../src/boreal-model.ts'
 
 test('Boreal preserves all portable size and cap combinations', () => {
-  for (const size of outputs) for (const limit of [45,60]) {
+  for (const size of outputs) for (const limit of [45,50,60]) {
     assert.deepEqual(decodeTier(tier(size,limit)), { size, limit })
   }
   for (const id of ['ultra','native-1200p-30','handheld-60x','']) assert.equal(decodeTier(id), null)

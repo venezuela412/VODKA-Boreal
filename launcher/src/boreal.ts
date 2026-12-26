@@ -80,7 +80,7 @@ export function mountBoreal(commands: Commands) {
       </section>
       <section class="bo-options">
         <div class="bo-option"><h2 id="bo-res"></h2>${button('resolution','','screen')}</div>
-        <div class="bo-option"><h2 id="bo-rate"></h2><div class="bo-segment">${[45,60].map(n => button('fps'+n,String(n))).join('')}</div></div>
+        <div class="bo-option"><h2 id="bo-rate"></h2><div class="bo-segment">${[45,50,60].map(n => button('fps'+n,String(n))).join('')}</div></div>
         <div class="bo-option bo-quality"><h2 id="bo-image"></h2>${button('image','','image')}</div>
         <div class="bo-option"><h2 id="bo-profile"></h2>${button('auto')}</div>
       </section>
@@ -379,7 +379,7 @@ export function mountBoreal(commands: Commands) {
     text(get('#bo-profile'), bilingual('Perfil','Preset'))
     label('resolution', portable ? pixels(selected.size) : bilingual('Personalizada','Custom'))
     btn('resolution').disabled = blocked || !hw || !state.settingsLoaded
-    for (const n of [45,60]) {
+    for (const n of [45,50,60]) {
       const b = btn('fps'+n)
       b.disabled = blocked || !hw || !state.settingsLoaded
       b.setAttribute('aria-pressed',String(!cfg.launch.graphicsOverride && n === selected?.limit))

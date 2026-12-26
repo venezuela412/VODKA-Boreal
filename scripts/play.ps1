@@ -8,9 +8,9 @@ start it downloads Microsoft's Direct3D 12 runtime and, for non-native profiles,
 Then it starts the game.
 .PARAMETER Native
 1080p, 1200p, 1440p, 1600p, 2160p or 2400p. Series X, the title's 1/1 scale with TAA and no frame generation.
-Use -FrameRate 45 (default) or 60. This writes scaling_mode and taa to the data folder.
+Use -FrameRate 45 (default), 50 or 60. This writes scaling_mode and taa to the data folder.
 .PARAMETER Handheld
-45 or 60. Series X at 1280x720 with FSR 3.1 and frame generation off.
+45, 50 or 60. Series X at 1280x720 with FSR 3.1 and frame generation off.
 Explicit Console, Resolution and FrameRate arguments override these defaults.
 .PARAMETER Game
 Your copy of the game: its folder (the one with MicrosoftGame.config), or its executable. Asked for once and
@@ -30,7 +30,7 @@ and \cache, or the folders its launcher-config.json names. LARP_DATA_DIR and LAR
 [CmdletBinding()]
 param(
     [string]$Game,
-    [ValidateSet('45', '60')] [string]$Handheld,
+    [ValidateSet('45', '50', '60')] [string]$Handheld,
     [ValidateSet('1080p', '1200p', '1440p', '1600p', '2160p', '2400p')] [string]$Native,
     [ValidateSet('series-x', 'series-s')] [string]$Console = 'series-x',
     [string]$Resolution,

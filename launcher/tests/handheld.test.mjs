@@ -58,7 +58,7 @@ test('native cards describe the title ratio and stay available at every memory s
   state.settingsLoaded = true
   state.hardware = { gpu: 'AMD Radeon 8060S', vendorId: 0x1002, maxPreset: 'low' }
   state.config = { launch: { graphicsPreset: 'native-1200p-45', graphicsOverride: false } }
-  const presets = [1080, 1200, 1440, 1600, 2160, 2400].flatMap(h => [45, 60].map(fps => ({
+  const presets = [1080, 1200, 1440, 1600, 2160, 2400].flatMap(h => [45, 50, 60].map(fps => ({
     id: `native-${h}p-${fps}`, label: `${h}p · ${fps} FPS`, native: true,
     console: 'series-x', resolution: `${h >= 2160 ? 3840 : h >= 1440 ? 2560 : 1920}x${h}`, frameRate: String(fps),
     frameGeneration: 'off', textureDetail: '2 levels down', rank: 0,
