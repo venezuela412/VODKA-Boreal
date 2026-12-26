@@ -56,6 +56,8 @@ struct Stats {
     events: usize,
     invalid: usize,
     fsr: Option<String>,
+    sizes: Option<[u64; 4]>,
+    fallback: bool,
     last_us: u64,
 }
 
@@ -89,6 +91,11 @@ impl Stats {
 
     fn sample(&mut self, r: &[Option<u64>]) {
         self.samples += 1;
+        if let [Some(rw), Some(rh), Some(ow), Some(oh)] = r[16..20]
+            && [rw, rh, ow, oh].iter().all(|n| (1..=32768).contains(n))
+        {
+            self.sizes = Some([rw, rh, ow, oh]);
+        }
         self.peak_thread = self.peak_thread.max(r[3]);
         self.peak_gpu = self.peak_gpu.max(r[4]);
         if let Some(v) = r[6] {
@@ -100,6 +107,20 @@ impl Stats {
     }
 
     fn describe(&mut self, es: bool, out: &mut String) {
+        if let Some([rw, rh, ow, oh]) = self.sizes {
+            let _ = writeln!(out, "{}  {rw}×{rh} → {ow}×{oh}", if es {
+                "Último escalado observado"
+            } else {
+                "Last observed scaling"
+            });
+        }
+        if self.fallback {
+            let _ = writeln!(out, "{}", if es {
+                "La resolución solicitada no se aplicó. Comprueba el formato de pantalla."
+            } else {
+                "The requested resolution was not applied. Check the display aspect ratio."
+            });
+        }
         let n = self.world.len();
         let _ = writeln!(
             out,
@@ -295,6 +316,7 @@ fn header(config: &Config, hw: &Hardware) -> String {
         "frame_rate",
         "upscaler",
         "upscaler_mode",
+        "scaling_mode",
         "fsr_version",
         "frame_generation",
         "taa",
@@ -317,6 +339,7 @@ fn permitted(value: &str) -> bool {
         "fsr"
             | "dlss"
             | "xess"
+            | "1/1"
             | "native"
             | "ultra quality"
             | "quality"
@@ -424,10 +447,11 @@ impl Recording {
             ("none for this build (population)", "population_missing"),
             ("selective startup for lazy compilation", "lazy_start"),
             ("frame interval: applied live", "cap_changed"),
-            ("output 1920x1200 is not one", "output_fallback"),
+            ("is not one of the title's sizes and no any-resolution patches", "output_fallback"),
             ("panic", "panic"),
         ] {
             if lower.contains(marker) {
+                self.stats.fallback |= code == "output_fallback";
                 self.event(code, "");
                 break;
             }
@@ -700,6 +724,24 @@ mod tests {
         let result = r.finish(Some(0), false, false, None);
         assert!(!result.partial);
         assert!(result.summary.contains("P99 67.25 ms"));
+    }
+
+    #[test]
+    fn reports_output_fallback_and_last_valid_scaling_without_paths() {
+        let root = tempfile::tempdir().unwrap();
+        for (requested, actual) in [("1920x1200", "1920x1080"), ("2560x1600", "2560x1440"), ("3840x2400", "3840x2160")] {
+            let mut r = record(root.path());
+            r.observe(&format!("ui layout output {requested} is not one of the title's sizes and no any-resolution patches are in (see the uw: lines): {actual} private"));
+            assert!(r.consume(&format!("{}{SAMPLE}", wire::SYSTEM)));
+            let empty = SAMPLE.replace("1280,720,1920,1080", "0,0,0,0");
+            assert!(r.consume(&format!("{}{empty}", wire::SYSTEM)));
+            let receipt = r.finish(Some(0), false, false, None);
+            assert!(receipt.summary.contains("1280×720 → 1920×1080"));
+            assert!(receipt.summary.contains("no se aplicó"));
+            let body = contents(&receipt.archive.unwrap());
+            assert!(body.contains("output_fallback"));
+            assert!(!body.contains("private"));
+        }
     }
 
     #[test]

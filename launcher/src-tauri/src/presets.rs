@@ -23,6 +23,14 @@ pub enum Tier {
     Native1080p60,
     Native1200p45,
     Native1200p60,
+    Native1440p45,
+    Native1440p60,
+    Native1600p45,
+    Native1600p60,
+    Native2160p45,
+    Native2160p60,
+    Native2400p45,
+    Native2400p60,
     Handheld45,
     Handheld60,
     Low,
@@ -32,11 +40,19 @@ pub enum Tier {
 }
 
 impl Tier {
-    pub const ALL: [Tier; 10] = [
+    pub const ALL: [Tier; 18] = [
         Tier::Native1080p45,
         Tier::Native1080p60,
         Tier::Native1200p45,
         Tier::Native1200p60,
+        Tier::Native1440p45,
+        Tier::Native1440p60,
+        Tier::Native1600p45,
+        Tier::Native1600p60,
+        Tier::Native2160p45,
+        Tier::Native2160p60,
+        Tier::Native2400p45,
+        Tier::Native2400p60,
         Tier::Handheld45,
         Tier::Handheld60,
         Tier::Low,
@@ -49,6 +65,10 @@ impl Tier {
         matches!(
             self,
             Tier::Native1080p45 | Tier::Native1080p60 | Tier::Native1200p45 | Tier::Native1200p60
+                | Tier::Native1440p45 | Tier::Native1440p60
+                | Tier::Native1600p45 | Tier::Native1600p60
+                | Tier::Native2160p45 | Tier::Native2160p60
+                | Tier::Native2400p45 | Tier::Native2400p60
         )
     }
 
@@ -60,6 +80,7 @@ impl Tier {
         if matches!(
             self,
             Tier::Handheld45 | Tier::Native1080p45 | Tier::Native1200p45
+                | Tier::Native1440p45 | Tier::Native1600p45 | Tier::Native2160p45 | Tier::Native2400p45
         ) {
             "45"
         } else {
@@ -73,6 +94,14 @@ impl Tier {
             Tier::Native1080p60 => "native-1080p-60",
             Tier::Native1200p45 => "native-1200p-45",
             Tier::Native1200p60 => "native-1200p-60",
+            Tier::Native1440p45 => "native-1440p-45",
+            Tier::Native1440p60 => "native-1440p-60",
+            Tier::Native1600p45 => "native-1600p-45",
+            Tier::Native1600p60 => "native-1600p-60",
+            Tier::Native2160p45 => "native-2160p-45",
+            Tier::Native2160p60 => "native-2160p-60",
+            Tier::Native2400p45 => "native-2400p-45",
+            Tier::Native2400p60 => "native-2400p-60",
             Tier::Handheld45 => "handheld-45",
             Tier::Handheld60 => "handheld-60",
             Tier::Low => "low",
@@ -88,6 +117,14 @@ impl Tier {
             Tier::Native1080p60 => "1080p · 60 FPS",
             Tier::Native1200p45 => "1200p · 45 FPS",
             Tier::Native1200p60 => "1200p · 60 FPS",
+            Tier::Native1440p45 => "1440p · 45 FPS",
+            Tier::Native1440p60 => "1440p · 60 FPS",
+            Tier::Native1600p45 => "1600p · 45 FPS",
+            Tier::Native1600p60 => "1600p · 60 FPS",
+            Tier::Native2160p45 => "2160p · 45 FPS",
+            Tier::Native2160p60 => "2160p · 60 FPS",
+            Tier::Native2400p45 => "2400p · 45 FPS",
+            Tier::Native2400p60 => "2400p · 60 FPS",
             Tier::Handheld45 => "Handheld 45",
             Tier::Handheld60 => "Handheld 60",
             Tier::Low => "Low",
@@ -151,6 +188,10 @@ impl Tier {
             Tier::Handheld45 | Tier::Handheld60 => "1280x720",
             Tier::Low | Tier::Medium | Tier::Native1080p45 | Tier::Native1080p60 => "1920x1080",
             Tier::Native1200p45 | Tier::Native1200p60 => "1920x1200",
+            Tier::Native1440p45 | Tier::Native1440p60 => "2560x1440",
+            Tier::Native1600p45 | Tier::Native1600p60 => "2560x1600",
+            Tier::Native2160p45 | Tier::Native2160p60 => "3840x2160",
+            Tier::Native2400p45 | Tier::Native2400p60 => "3840x2400",
             Tier::High => "2560x1440",
             Tier::Ultra => DEFAULT,
         }
@@ -380,6 +421,9 @@ pub fn tier_changes(config: &Config, tier: Tier) -> Values {
             let version = launch.boreal_fsr.as_str();
             changes.insert("fsr_version".into(), if version.is_empty() { DEFAULT } else { version }.into());
         }
+        if !launch.boreal_distance.is_empty() {
+            changes.insert("draw_scale".into(), launch.boreal_distance.clone());
+        }
         if !launch.boreal_textures.is_empty() {
             changes.insert("texture_detail".into(), launch.boreal_textures.clone());
         }
@@ -524,8 +568,37 @@ mod tests {
     }
 
     #[test]
+    fn detailed_presets_keep_scene_controls_and_fg_independent() {
+        let mut cfg = Config::default();
+        for tier in Tier::ALL.into_iter().filter(|t| t.native()) {
+            apply_to_launch(tier, &mut cfg.launch);
+            cfg.launch.boreal_scaler = "native".into();
+            cfg.launch.boreal_textures = "full".into();
+            cfg.launch.boreal_fsr = "4".into();
+            for distance in ["100%", "150%"] {
+                cfg.launch.boreal_distance = distance.into();
+                cfg.validate().unwrap();
+                let changes = tier_changes(&cfg, tier);
+                assert_eq!(changes["draw_scale"], distance);
+                assert_eq!(changes["upscaler_mode"], "native");
+                assert_eq!(changes["fsr_version"], "4");
+                assert_eq!(changes["frame_generation"], "off");
+                assert_eq!(changes["texture_detail"], "full");
+                assert_eq!(changes["traffic_density"], if tier.frame_rate() == "60" { "25%" } else { "40%" });
+                let dir = tempfile::tempdir().unwrap();
+                settings::save(dir.path(), &changes).unwrap();
+                let saved = settings::load(dir.path()).unwrap();
+                assert_eq!(saved["draw_scale"], distance);
+                assert_eq!(saved["texture_detail"], "full");
+            }
+        }
+        cfg.launch.boreal_distance = "999%".into();
+        assert!(cfg.validate().is_err());
+    }
+
+    #[test]
     fn native_caps_use_the_title_ratio_and_clear_stale_upscaling() {
-        for h in [1080, 1200] {
+        for (w, h) in [(1920,1080), (1920,1200), (2560,1440), (2560,1600), (3840,2160), (3840,2400)] {
             for fps in ["45", "60"] {
                 let id = format!("native-{h}p-{fps}");
                 let tier = resolve_tier(&id, Tier::Low, false);
@@ -535,7 +608,7 @@ mod tests {
                 apply_to_launch(tier, &mut launch);
                 assert!(tier.native() && tier.handheld());
                 assert_eq!(launch.graphics_preset, id);
-                assert_eq!(launch.resolution, format!("1920x{h}"));
+                assert_eq!(launch.resolution, format!("{w}x{h}"));
                 assert_eq!(launch.console, "series-x");
                 assert_eq!(launch.pipeline_workers, Some(8));
                 assert!(!launch.ultrawide && !launch.use_mfg_unlocker);

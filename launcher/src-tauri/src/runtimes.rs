@@ -911,7 +911,7 @@ fn install_one(
 ) -> Result<()> {
     if matches!(package.source, Source::RdnaShaders) {
         batch.remaining()?;
-        sync_shaders(root, batch.automatic, |message, bytes, total| {
+        sync_shaders(root, |message, bytes, total| {
             progress(app, package, message, bytes, total);
         })?;
         return Ok(());
@@ -993,7 +993,7 @@ pub fn install(app: &AppHandle, root: &Path, id: Option<&str>, batch: &InstallBa
         let package = lookup(id)?;
         let current = status(root, package);
         let needed = if matches!(package.source, Source::RdnaShaders) {
-            !automatic || current.status != State::Verified
+            current.status != State::Verified
         } else if automatic {
             current.status.needs_bulk_install()
         } else {
@@ -1426,13 +1426,12 @@ pub fn install_nr(root: &Path, mut on_progress: impl FnMut(&str, u64, Option<u64
 /// archive as the PowerShell installer, without querying the latest release.
 pub fn sync_shaders(
     root: &Path,
-    automatic: bool,
     mut on_progress: impl FnMut(&str, u64, Option<u64>),
 ) -> Result<ShaderSyncOutcome> {
     let dir = root.join("shader-replace");
     let previous = read_shader_manifest(root);
     let members = lookup("shaders")?.members;
-    if automatic && compatible_shaders(&dir, members) {
+    if compatible_shaders(&dir, members) {
         // A PowerShell upgrade may have replaced files that the old launcher
         // tracked. Refresh its inventory so Health never offers to delete them.
         if let Some(old) = &previous
@@ -1473,7 +1472,16 @@ pub fn sync_shaders(
     fs::create_dir_all(&dir)?;
     let result = (|| {
         let label = format!("Downloading OG VODKA {tag} shaders");
-        let archive = download_stream(&client, &dir, &url, &label, &mut on_progress)?;
+        let archive = download_stream(&client, &dir, &url, &label, &mut on_progress)
+            .map_err(|error| {
+                if error.downcast_ref::<reqwest::Error>().and_then(|e| e.status())
+                    .is_some_and(|s| matches!(s.as_u16(), 404 | 451))
+                {
+                    error.context("VODKA shader pack unavailable. Keep your verified shader-replace folder. El paquete de shaders no está disponible. Conserva tu carpeta shader-replace verificada.")
+                } else {
+                    error
+                }
+            })?;
         on_progress(&format!("Verifying OG VODKA {tag} shaders…"), 0, None);
         let (archive_sha, staged) = extract_og_shaders(archive, &dir, Some(RDNA_SHADER_SHA))?;
         on_progress(&format!("Installing OG VODKA {tag} shaders…"), 0, None);

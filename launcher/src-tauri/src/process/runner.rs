@@ -44,7 +44,7 @@ pub(super) fn sync_og_shaders(config: &Config, root: &Path, output: &mut Output)
         return Ok(());
     }
     output.message("Verifying VODKA shaders…");
-    match crate::runtimes::sync_shaders(root, true, |message, bytes, total| {
+    match crate::runtimes::sync_shaders(root, |message, bytes, total| {
         if let Some(total) = total.filter(|&t| t > 0) {
             let pct = (bytes.saturating_mul(100) / total).min(100);
             output.message(format!("{message} ({pct}%)"));
