@@ -1,4 +1,17 @@
-# Validación de VODKA Boreal 1.0.0-pre.10
+# Validación de VODKA Boreal 1.0.0-pre.11
+
+## Perfil y menús de Boreal
+
+**Falta medir los FPS y los tirones con el juego en una portátil AMD.** El modo automático usa reglas de hardware. No mide la potencia sostenida ni ejecuta una escena de prueba. Los valores que aparecen en las capturas son simulados.
+
+Se probó el launcher compilado en Chromium con respuestas simuladas de Windows. Con una Radeon 8060S, 64 GiB de RAM, 13 GiB de presupuesto gráfico y una pantalla de 1920 × 1200 a 120 Hz, eligió 50 FPS, FSR Calidad y texturas completas. Al reducir el presupuesto a 8 GiB pasó a texturas medias. Al cambiar a 1920 × 1080 y 90 Hz cambió la salida y el límite a 45 FPS. Se verificó que el launcher conserva los perfiles manuales de pre.10, evita escrituras repetidas y cancela el inicio si no puede guardar un cambio.
+
+Se revisaron las secciones de la interfaz en español e inglés en cinco tamaños de ventana entre 820 × 520 y 1600 × 900. Se usaron teclado y eventos de mando simulados. Las imágenes de los paneles F9 y F10 proceden del renderizador de prueba. Queda por comprobar la lectura del mando físico y la presentación sobre el juego.
+
+- Pasaron 359 pruebas de la interfaz.
+- En [Windows x64](https://github.com/venezuela412/VODKA-Boreal/actions/runs/52012240098) pasaron 444 pruebas del launcher, 49 de los paneles y 34 del control de fotogramas. De las dos pruebas omitidas en la tanda del launcher se ejecutó por separado la de carpetas duplicadas mediante una unión NTFS y pasó. La otra es una prueba auxiliar que el propio test de búsqueda de DLL ejecuta en otro proceso.
+
+[Ajustes](https://raw.githubusercontent.com/venezuela412/VODKA-Boreal/v1.0.0-pre.11/docs/boreal-ajustes.png) · [Menú F10](https://raw.githubusercontent.com/venezuela412/VODKA-Boreal/v1.0.0-pre.11/docs/boreal-f10.png) · [Panel F9](https://raw.githubusercontent.com/venezuela412/VODKA-Boreal/v1.0.0-pre.11/docs/boreal-f9.png)
 
 ## Qué cambia en pre.10
 

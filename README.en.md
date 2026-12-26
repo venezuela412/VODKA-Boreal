@@ -1,36 +1,30 @@
 # VODKA Boreal
 
-[Español](README.md) · **English** · [v1.0.0-pre.10 (Preview)](https://github.com/venezuela412/VODKA-Boreal/releases/tag/v1.0.0-pre.10)
+[Español](README.md) · **English** · [v1.0.0-pre.11 (Preview)](https://github.com/venezuela412/VODKA-Boreal/releases/tag/v1.0.0-pre.11)
 
 Portable launcher for AMD handheld PCs running Windows. Choose your game folder and Boreal selects an Xbox Series X preset based on your GPU and display.
 
-**[Download the Windows x64 ZIP](https://github.com/venezuela412/VODKA-Boreal/releases/download/v1.0.0-pre.10/VODKA-Boreal-Win64.zip)** · [SHA-256](https://github.com/venezuela412/VODKA-Boreal/releases/download/v1.0.0-pre.10/SHA256SUMS.txt) · [Releases](https://github.com/venezuela412/VODKA-Boreal/releases)
+**[Download the Windows x64 ZIP](https://github.com/venezuela412/VODKA-Boreal/releases/download/v1.0.0-pre.11/VODKA-Boreal-Win64.zip)** · [SHA-256](https://github.com/venezuela412/VODKA-Boreal/releases/download/v1.0.0-pre.11/SHA256SUMS.txt) · [Releases](https://github.com/venezuela412/VODKA-Boreal/releases)
 
 > **Already using Boreal?** Update from the lower left of the launcher. Keep your verified `shader-replace` folder. GitHub [disabled the upstream repositories](https://github.com/github/dmca/blob/master/2026/12/2026-12-22-take-two.md) on December 22. A fresh install can stall if the required shader pack is unavailable. The ZIP does not include that pack.
 
-![Boreal home screen with a simulated Radeon 8060S, 1200p and a 45 FPS cap.](https://raw.githubusercontent.com/venezuela412/VODKA-Boreal/v1.0.0-pre.10/docs/boreal-en.png)
+![Boreal home screen with a simulated Radeon 8060S, 1200p and a 50 FPS cap.](https://raw.githubusercontent.com/venezuela412/VODKA-Boreal/v1.0.0-pre.11/docs/boreal-en.png)
 
 ## Quick start
 
 1. Extract the entire ZIP into a writable folder. Open **`vodka-launcher.exe`**. Keep `vodka.exe` and the `webview2` folder next to it. Tap **EN** to switch from Spanish.
 2. Tap **Choose folder** and select the folder containing `MicrosoftGame.config`. If the saved path is correct, tap **Use this folder**.
-3. Select **Recommended**, then **Play**. The first launch can take a while as components download and shaders compile.
+3. Tap **Play**. The first launch can take a while as components download and shaders compile.
 
-## Trying 50 FPS with 8 GB of VRAM
+## Automatic setup
 
-1. Select **Recommended** and change the cap from **45** to **50**. Start at **1920 × 1080** or **1920 × 1200** to match your screen. Try **FSR Quality** and **Auto** draw distance.
-2. Start with FSR 3.1 on a Z1 Extreme. On a Radeon 8050S or 8060S compare FSR 3.1 and 4 in **Quality** mode. For native rendering use **TAA 1:1**. Disable AFMF in Adrenalin to measure game frames.
-3. Warm up the cache, then use **Record & play** on a busy street. Check **P99** in the TXT. Below 22.22 ms, at least 99% of recorded world frames met the 45 FPS budget. Also check for hitches above 50 ms.
+Boreal checks your active GPU, CPU threads, memory and primary display on startup and before playing. It chooses the output size, FPS cap, FSR version and mode, textures, draw distance and traffic density. Open **Settings → Graphics** to see the profile.
 
-Boreal uses the memory budget reported by Windows. On an APU this can differ from the BIOS reservation. A negative **Minimum VRAM headroom** means usage exceeded the reported budget. If GPU paging stalls also appear, start with lighter textures.
+Boreal preserves existing manual settings. To switch back, tap **Use automatic** once on the home screen. Changing image settings, resolution or the FPS cap by hand returns to manual mode. Each launcher profile remembers its own choice.
 
-## Keeping more pedestrians and traffic
+![Automatic settings on a simulated Radeon 8060S](https://raw.githubusercontent.com/venezuela412/VODKA-Boreal/v1.0.0-pre.11/docs/boreal-settings.png)
 
-In pre.10, choose **Image → Pedestrians and traffic → 40–50% → Apply**. At a 50 or 60 FPS cap, **Auto** uses 12.5–25%. The new option starts at 50% and stays there when the game runs steadily between 45 and 60 FPS. Try **60–75%** if you have CPU headroom on busy streets. **Recommended** resets this setting to Auto.
-
-These percentages control ambient spawn rates where supported. More pedestrians and traffic can increase CPU load. Your textures, resolution scale and draw distance stay the same. In-game FPS still needs testing.
-
-![Pedestrians and traffic set to 60–75% with simulated hardware](https://raw.githubusercontent.com/venezuela412/VODKA-Boreal/v1.0.0-pre.10/docs/boreal-population.png)
+**F10** opens settings. In the launcher, **Mods**, **Saves**, **System** and **Logs** each have their own page. In the game, use the new sidebar to switch F10 categories. The compact **F9** panel shows FPS, 1% lows and 0.1% lows when samples are available with frame generation off.
 
 ## Above 1200p
 
@@ -63,19 +57,19 @@ View has two overlapping squares. Menu has three lines. R3 means pressing the ri
 
 ## Image quality and performance
 
-Handheld presets use **Xbox Series X with frame generation off**. Start at the 45 FPS cap. Try 50 and 60 in the same scene with a warm cache. Sustained performance depends on the scene, power and cooling.
+Handheld presets use **Xbox Series X with frame generation off**. Automatic mode selects a 45 or 50 FPS cap. You can manually select 60. Sustained performance depends on the scene, power and cooling.
 
-| Hardware and display | Recommended starting point |
+| Hardware and display | Typical automatic settings |
 |---|---|
-| Z1 Extreme, 780M, 880M or 890M at 1080p or above | 1080p · FSR Quality |
-| 8050S or 8060S at 1080p or 1200p | 1080p at 16:9 or 1200p at 16:10 · FSR Ultra Quality |
+| Z1 Extreme, 780M, 880M or 890M at 1080p or above | 1080p · 45 FPS · FSR Quality |
+| 8050S or 8060S at 1080p or 1200p | 1080p at 16:9 or 1200p at 16:10 · 50 FPS with FSR Quality when resources allow, otherwise 45 |
 | Display below 1920 × 1080 | 720p · FSR Ultra Quality |
 
 Open **Image** to change render scale, FSR version, textures and draw distance. **TAA 1:1** requests native rendering. **FSR Native AA** requests a nominal 1.0 scale and rounds dimensions to multiples of 16. **FSR Ultra Quality** and **Quality** reconstruct the output from a smaller picture.
 
-**Recommended** requests FSR 4 on supported APUs that Boreal recognizes, including Radeon 8050S and 8060S. [AMD SDK 2.4](https://github.com/GPUOpen-LibrariesAndSDKs/FidelityFX-SDK/releases/tag/v2.4.0) includes FSR 4.1.2. The Z1 Extreme starts on FSR 3.1. You can try **Image → FSR 4 · Experimental** on hardware without confirmed support.
+**Automatic** requests FSR 4 when memory allows on supported APUs that Boreal recognizes, including Radeon 8050S and 8060S. [AMD SDK 2.4](https://github.com/GPUOpen-LibrariesAndSDKs/FidelityFX-SDK/releases/tag/v2.4.0) includes FSR 4.1.2. The Z1 Extreme starts on FSR 3.1. You can try **Image → FSR 4 · Experimental** on hardware without confirmed support.
 
-**Auto** uses the core default of FSR 3.1 on pre-RDNA 4 Radeon GPUs and FSR 4 on RX 9000 cards. Check **F10 → Graphics → FSR version → running** for the provider reported by the SDK. [Sample panel with simulated data](https://raw.githubusercontent.com/venezuela412/VODKA-Boreal/v1.0.0-pre.4/docs/boreal-f10.png). If FSR 4 runs slower, switch to 3.1 and compare the same route. Boreal retries 3.1 when available if 4 refuses to initialize without returning a handle. No FSR mods are bundled.
+**Auto** uses the core default of FSR 3.1 on pre-RDNA 4 Radeon GPUs and FSR 4 on RX 9000 cards. Check **F10 → Graphics → FSR version → running** for the provider reported by the SDK. [Sample panel with simulated data](https://raw.githubusercontent.com/venezuela412/VODKA-Boreal/v1.0.0-pre.11/docs/boreal-f10.png). If FSR 4 runs slower, switch to 3.1 and compare the same route. Boreal retries 3.1 when available if 4 refuses to initialize without returning a handle. No FSR mods are bundled.
 
 For late objects, try **Image → Wait for geometry**. New shaders may cause longer pauses. For white flashes, compare with **TAA 1:1** at the same spot and save the **Logs**. The Windows commit warning refers to remaining allocation capacity. Check **Task Manager → Performance → Memory → Committed** and the system page file. [Report an issue](https://github.com/venezuela412/VODKA-Boreal/issues/new?template=bug_report.yml)
 
@@ -83,7 +77,7 @@ For a repeatable comparison, record a route with `test-route.ps1`. Run it once p
 
 ### Frame drops in traffic
 
-For **60 FPS without frame generation**, select **Recommended**, then **Resolution → 1920 × 1080 → Apply** and **60 FPS**. Turn off AFMF in Adrenalin. Drive through the same busy junction with a warm cache. At 60 FPS each frame has 16.67 ms. Use **F9** for performance and **F10** to check the active upscaler. For native rendering, choose **TAA 1:1**.
+For **60 FPS without frame generation**, select **Resolution → 1920 × 1080 → Apply** and **60 FPS**. Turn off AFMF in Adrenalin. Drive through the same busy junction with a warm cache. At 60 FPS each frame has 16.67 ms. Use **F9** for performance and **F10** to check the active upscaler. For native rendering, choose **TAA 1:1**.
 
 If frames keep running late, Boreal gradually reduces ambient pedestrians and traffic where supported. It pauses cuts under sustained GPU saturation and restores density as frame times settle. Use **Record & play** and include the approximate time of the slowdown, what happened on screen and the power limit in watts. Pipeline, texture and GPU waits can overlap.
 

@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.0.0-pre.11 · VODKA Boreal
+
+- El modo automático revisa el perfil completo al arrancar y antes de jugar. Tiene en cuenta la frecuencia de la pantalla y el presupuesto local que Windows comunica para la GPU elegida.
+- El launcher recuerda el modo automático o manual por perfil y conserva el desbloqueo avanzado. Se mantienen los ajustes manuales de pre.10.
+- Los menús de Ajustes, Mods, Partidas, Sistema y Registro comparten navegación propia. La ficha de Gráficos muestra la resolución interna estimada y la salida.
+- F10 cambia a una barra lateral dentro del juego. F9 compacto añade el mínimo del 0,1 % cuando está disponible sin generación de fotogramas.
+- El informe incluye el modo de selección, la frecuencia y el presupuesto de memoria gráfica.
+
 ## 1.0.0-pre.10 · VODKA Boreal
 
 - **Imagen → Peatones y tráfico** permite elegir 40–50 % o 60–75 %. Ambos ajustes conservan la densidad ante un ritmo estable entre 45 y 60 FPS. Auto conserva el comportamiento de pre.9.

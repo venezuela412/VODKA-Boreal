@@ -1,36 +1,32 @@
 # VODKA Boreal
 
-**Español** · [English](README.en.md) · [v1.0.0-pre.10 (Preview)](https://github.com/venezuela412/VODKA-Boreal/releases/tag/v1.0.0-pre.10)
+**Español** · [English](README.en.md) · [v1.0.0-pre.11 (Preview)](https://github.com/venezuela412/VODKA-Boreal/releases/tag/v1.0.0-pre.11)
 
 Launcher portátil para consolas de mano con Windows y gráficos AMD Radeon. Elige la carpeta del juego y Boreal ajusta el perfil de Xbox Series X según la GPU y la pantalla.
 
-**[Descargar ZIP para Windows x64](https://github.com/venezuela412/VODKA-Boreal/releases/download/v1.0.0-pre.10/VODKA-Boreal-Win64.zip)** · [SHA-256](https://github.com/venezuela412/VODKA-Boreal/releases/download/v1.0.0-pre.10/SHA256SUMS.txt) · [Versiones](https://github.com/venezuela412/VODKA-Boreal/releases)
+**[Descargar ZIP para Windows x64](https://github.com/venezuela412/VODKA-Boreal/releases/download/v1.0.0-pre.11/VODKA-Boreal-Win64.zip)** · [SHA-256](https://github.com/venezuela412/VODKA-Boreal/releases/download/v1.0.0-pre.11/SHA256SUMS.txt) · [Versiones](https://github.com/venezuela412/VODKA-Boreal/releases)
 
 > **Si ya usas Boreal, actualiza desde el launcher** y conserva la carpeta `shader-replace` verificada. GitHub [bloqueó los repositorios originales](https://github.com/github/dmca/blob/master/2026/12/2026-12-22-take-two.md) el 22 de diciembre. Una instalación nueva puede quedarse sin el paquete de shaders necesario para arrancar. Ese paquete se descarga por separado.
 
-![Inicio de Boreal con la Radeon 8060S, 1200p y límite de 45 FPS. Datos simulados.](https://raw.githubusercontent.com/venezuela412/VODKA-Boreal/v1.0.0-pre.10/docs/boreal-es.png)
+![Inicio de Boreal con la Radeon 8060S, 1200p y límite de 50 FPS. Datos simulados.](https://raw.githubusercontent.com/venezuela412/VODKA-Boreal/v1.0.0-pre.11/docs/boreal-es.png)
 
 ## Empezar
 
 1. Extrae el ZIP completo en una carpeta con permiso de escritura. Abre **`vodka-launcher.exe`**. Deja `vodka.exe` y la carpeta `webview2` a su lado.
 2. Pulsa **Elegir carpeta** y selecciona la que contiene `MicrosoftGame.config`. Si ya aparece la ruta correcta, pulsa **Usar esta carpeta**.
-3. Pulsa **Recomendado** y luego **Jugar**. El primer inicio puede tardar mientras descarga componentes y prepara shaders. **EN** cambia el idioma.
+3. Pulsa **Jugar**. El primer inicio puede tardar mientras se preparan los componentes y los shaders. **EN** cambia el idioma.
 
-## Probar 50 FPS en una portátil de 8 GB de VRAM
+## El perfil automático
 
-1. Pulsa **Recomendado** y cambia el límite de **45** a **50**. Empieza en **1920 × 1080** o **1920 × 1200** según tu pantalla. Usa **FSR Calidad** y deja la distancia en **Auto**.
-2. En un Z1 Extreme empieza con FSR 3.1. En una Radeon 8050S o 8060S compara FSR 3.1 y 4 en **Calidad**. Para renderizar a resolución nativa usa **TAA 1:1**. Desactiva AFMF en Adrenalin para medir los fotogramas del juego.
-3. Tras preparar la caché, pulsa **Grabar y jugar** y recorre una calle con tráfico. En el TXT busca **P99**. Si queda por debajo de 22,22 ms, al menos el 99 % de los intervalos registrados en el mundo está dentro del tiempo de 45 FPS. Revisa también las pausas de más de 50 ms.
+Al abrir el launcher y antes de jugar, Boreal comprueba la GPU, los hilos disponibles, la memoria y la pantalla principal. Elige la resolución, el límite de FPS, la versión y calidad de FSR, las texturas, la distancia y la densidad de tráfico. Puedes ver el resultado en **Ajustes → Gráficos**.
 
-La gestión de memoria se ajusta al presupuesto que informa Windows. En una APU, la reserva de la BIOS y ese presupuesto pueden ser distintos. [Cómo interpretar la VRAM y los tirones](AMD-PORTATIL.md#memoria-gráfica-y-50-fps)
+Si ya habías elegido un perfil manual, Boreal lo conserva. Para volver al modo automático, pulsa **Usar automático** una vez en Inicio. Cambiar la imagen, la resolución o el límite a mano vuelve a activar el modo manual. Cada perfil del launcher recuerda esa elección.
 
-## Conservar más peatones y tráfico
+![Ajustes automáticos con una Radeon 8060S simulada](https://raw.githubusercontent.com/venezuela412/VODKA-Boreal/v1.0.0-pre.11/docs/boreal-ajustes.png)
 
-En pre.10, elige **Imagen → Peatones y tráfico → 40–50 % → Aplicar**. A 50 o 60 FPS, **Auto** usa entre el 12,5 y el 25 %. La nueva opción empieza en el 50 % y mantiene ese valor si el juego se sostiene entre 45 y 60 FPS. Si sobra margen en las zonas más concurridas, prueba **60–75 %**. **Recomendado** vuelve a Auto.
+**F10** abre Ajustes. En el launcher tienes acceso directo a **Mods**, **Partidas**, **Sistema** y **Registro**. Dentro del juego, el menú lateral de F10 permite cambiar de categoría. El panel compacto de **F9** muestra los FPS y los mínimos del 1 % y del 0,1 % cuando hay muestras disponibles sin generación de fotogramas.
 
-Los porcentajes ajustan la aparición de peatones y vehículos ambientales donde el juego lo permite. Una calle más poblada exige más CPU. Se conservan las texturas, la escala y la distancia que elegiste. [Pruebas y límites de la versión](VALIDACION.md#qué-cambia-en-pre10)
-
-![Selector de peatones y tráfico al 40–50 % con datos simulados](https://raw.githubusercontent.com/venezuela412/VODKA-Boreal/v1.0.0-pre.10/docs/boreal-poblacion.png)
+[Cómo se elige el perfil](AMD-PORTATIL.md#perfil-automático) · [Pruebas y limitaciones](VALIDACION.md#perfil-y-menús-de-boreal)
 
 ## Más de 1200p
 
@@ -63,19 +59,19 @@ También puedes elegir **3840 × 2160** o **3840 × 2400**. En una pantalla más
 
 ## Imagen y rendimiento
 
-Los perfiles portátiles usan **Xbox Series X sin generación de fotogramas**. El límite inicial es 45 FPS. Prueba 50 y 60 en la misma zona después de preparar la caché. Los FPS sostenidos dependen de la escena, la potencia y la temperatura.
+Los perfiles portátiles usan **Xbox Series X sin generación de fotogramas**. El límite automático es de 45 o 50 FPS. Puedes elegir 60 manualmente. Los FPS sostenidos dependen de la escena, la potencia y la temperatura.
 
-| Equipo y pantalla | Punto de partida con Recomendado |
+| Equipo y pantalla | Perfil automático habitual |
 |---|---|
-| Z1 Extreme, 780M, 880M o 890M con pantalla de 1080p o más | 1080p · FSR Calidad |
-| 8050S o 8060S con pantalla de 1080p o 1200p | 1080p en 16:9 o 1200p en 16:10 · FSR Ultra calidad |
+| Z1 Extreme, 780M, 880M o 890M con pantalla de 1080p o más | 1080p · 45 FPS · FSR Calidad |
+| 8050S o 8060S con pantalla de 1080p o 1200p | 1080p en 16:9 o 1200p en 16:10 · 50 FPS con FSR Calidad si hay margen, 45 en el resto |
 | Pantalla por debajo de 1920 × 1080 | 720p · FSR Ultra calidad |
 
 Abre **Imagen** para cambiar la escala, la versión de FSR, las texturas y la distancia de dibujado. **TAA 1:1** pide resolución interna nativa. **FSR Native AA** aplica antialiasing a escala nominal 1,0 con redondeo de dimensiones. **FSR Ultra calidad** y **Calidad** reconstruyen la salida desde una resolución menor.
 
-**Recomendado** pide FSR 4 en las APU que Boreal reconoce como compatibles, incluidas las Radeon 8050S y 8060S. El [SDK 2.4 de AMD](https://github.com/GPUOpen-LibrariesAndSDKs/FidelityFX-SDK/releases/tag/v2.4.0) incluye FSR 4.1.2. En un Z1 Extreme se mantiene FSR 3.1. Puedes probar **Imagen → FSR 4 · Experimental** en equipos sin soporte confirmado.
+**Automático** pide FSR 4 cuando hay margen de memoria en las APU que Boreal reconoce como compatibles, incluidas las Radeon 8050S y 8060S. El [SDK 2.4 de AMD](https://github.com/GPUOpen-LibrariesAndSDKs/FidelityFX-SDK/releases/tag/v2.4.0) incluye FSR 4.1.2. En un Z1 Extreme se mantiene FSR 3.1. Puedes probar **Imagen → FSR 4 · Experimental** en equipos sin soporte confirmado.
 
-**Auto** deja elegir al núcleo. Su valor predeterminado es FSR 3.1 en Radeon anteriores a RDNA 4 y FSR 4 en las RX 9000. Mira **F10 → Graphics → FSR version → running** para ver el proveedor que declara el SDK. [Ejemplo del panel con datos simulados](https://raw.githubusercontent.com/venezuela412/VODKA-Boreal/v1.0.0-pre.4/docs/boreal-f10.png). Si FSR 4 va más lento, cambia a 3.1 y compara el mismo recorrido.
+**Auto** deja elegir al núcleo. Su valor predeterminado es FSR 3.1 en Radeon anteriores a RDNA 4 y FSR 4 en las RX 9000. Mira **F10 → Graphics → FSR version → running** para ver el proveedor que declara el SDK. [Ejemplo del panel con datos simulados](https://raw.githubusercontent.com/venezuela412/VODKA-Boreal/v1.0.0-pre.11/docs/boreal-f10.png). Si FSR 4 va más lento, cambia a 3.1 y compara el mismo recorrido.
 
 Si aparecen objetos tarde, prueba **Imagen → Esperar a la geometría**. Puede introducir pausas al compilar algo nuevo. Si ves destellos blancos, compara con **TAA 1:1** en la misma escena y guarda el **Registro**. [Guía de diagnóstico](AMD-PORTATIL.md#tirones-en-el-mundo-abierto) · [Informar de un fallo](https://github.com/venezuela412/VODKA-Boreal/issues/new?template=bug_report.yml)
 
@@ -83,7 +79,7 @@ Para medir el coste de cada versión, [compara el mismo recorrido con FSR 3.1 y 
 
 ### Tráfico y caídas de FPS
 
-Para probar **60 FPS sin Frame Gen**, pulsa **Recomendado** y después elige **Resolución → 1920 × 1080 → Aplicar** y **60 FPS**. Desactiva AFMF en Adrenalin. Compara el mismo cruce con la caché preparada. A 60 FPS cada fotograma tiene 16,67 ms. Usa **F9** para ver el rendimiento y **F10** para confirmar el escalador. Prueba **TAA 1:1** si quieres renderizado nativo.
+Para probar **60 FPS sin Frame Gen**, elige **Resolución → 1920 × 1080 → Aplicar** y **60 FPS**. Desactiva AFMF en Adrenalin. Compara el mismo cruce con la caché preparada. A 60 FPS cada fotograma tiene 16,67 ms. Usa **F9** para ver el rendimiento y **F10** para confirmar el escalador. Prueba **TAA 1:1** si quieres renderizado nativo.
 
 Si los fotogramas se retrasan de forma sostenida, Boreal reduce gradualmente los peatones y vehículos ambientales donde el juego lo permite. Si detecta saturación sostenida de la GPU, suspende los recortes de población. Con el ritmo recuperado vuelve a subir la densidad. [Medir el efecto de los NPC](AMD-PORTATIL.md#comparar-la-densidad-de-población) · [Grabar un informe](AMD-PORTATIL.md#grabar-un-informe)
 
