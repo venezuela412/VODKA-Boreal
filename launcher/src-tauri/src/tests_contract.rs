@@ -94,7 +94,7 @@ fn empty_config_has_the_windows_wire_defaults() {
             "useMfgUnlocker": false, "mfgUnlocker": "", "pipelineWorkers": null,
             "overlayLanguage": "auto", "diagnosticMode": false, "cpuOptimized": true,
             "graphicsPreset": "", "graphicsOverride": false, "customEnv": {},
-            "borealScaler": "", "borealTextures": "", "borealFsr": "", "borealWait": false
+            "borealScaler": "", "borealTextures": "", "borealFsr": "", "borealWait": false, "borealDistance": ""
         },
         "mods": {"enabled": true, "scriptHooks": []}
     }"#,

@@ -1,9 +1,9 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { controllerPresence, handheldFsr4, recommendedImage, imageLabel, imageOptions, tier, decodeTier, recommended, padAction, webPad, move } from '../src/boreal-model.ts'
+import { outputs, outputWidth, estimatedRender, nativeDetail, controllerPresence, handheldFsr4, recommendedImage, imageLabel, imageOptions, tier, decodeTier, recommended, padAction, webPad, move } from '../src/boreal-model.ts'
 
 test('Boreal preserves all portable size and cap combinations', () => {
-  for (const size of [720,1080,1200]) for (const limit of [45,60]) {
+  for (const size of outputs) for (const limit of [45,60]) {
     assert.deepEqual(decodeTier(tier(size,limit)), { size, limit })
   }
   for (const id of ['ultra','native-1200p-30','handheld-60x','']) assert.equal(decodeTier(id), null)
@@ -90,4 +90,28 @@ test('FSR 4.1.2 handheld recommendations handle generic adapters without guessin
   }
   assert.equal(handheldFsr4({...hw, vendorId:0x10de}), false)
   assert.equal(imageOptions({borealFsr:'3.1',borealScaler:'quality'},1080,45).borealFsr, '3.1')
+})
+
+test('Boreal output choices match the Series X list and the FSR 16-pixel grid', () => {
+  assert.deepEqual(outputs.map(h=>outputWidth[h]+'x'+h),
+    ['1280x720','1920x1080','1920x1200','2560x1440','2560x1600','3840x2160','3840x2400'])
+  assert.equal(estimatedRender(1600,'quality'),'1712 × 1072')
+  assert.equal(estimatedRender(2160,'quality'),'2560 × 1440')
+  assert.equal(estimatedRender(2400,'quality'),'2560 × 1600')
+  assert.equal(estimatedRender(1440,'native'),'2560 × 1440')
+  assert.equal(estimatedRender(1080,'native'),'1920 × 1072')
+  assert.equal(estimatedRender(1080,'taa'),'1920 × 1080')
+  assert.equal(estimatedRender(1600,'unknown'),'—')
+  assert.equal(decodeTier('native-1800p-45'),null)
+})
+
+test('Native detail uses the original draw distance and preserves a manual provider', () => {
+  const prior = imageOptions({borealScaler:'quality',borealFsr:'3.1'},1600,60)
+  assert.deepEqual(nativeDetail(prior), {borealScaler:'native',borealFsr:'3.1',borealTextures:'full',borealWait:true,borealDistance:'100%'})
+  assert.equal(prior.borealDistance,'')
+  const hw = {gpu:'AMD Radeon 8060S Graphics',displayWidth:3840,displayHeight:2400}
+  assert.equal(recommendedImage(hw,1600,45).borealScaler,'quality')
+  assert.equal(recommendedImage(hw,2400,60).borealScaler,'balanced')
+  assert.equal(recommendedImage(hw,1600,60).borealDistance,'')
+  assert.equal(recommended({...hw,defaultPreset:'native-1080p-45'}),'native-1200p-45')
 })

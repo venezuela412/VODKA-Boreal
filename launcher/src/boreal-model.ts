@@ -1,12 +1,30 @@
 import type { Hardware } from './types'
 
-export type Size = 720 | 1080 | 1200
+export const outputs = [720,1080,1200,1440,1600,2160,2400] as const
+export type Size = typeof outputs[number]
+export const outputWidth: Record<Size,number> = {720:1280,1080:1920,1200:1920,1440:2560,1600:2560,2160:3840,2400:3840}
+
+export function pixels(size: Size) {
+  return outputWidth[size] + ' × ' + size
+}
+
+// Same float precision, rounding and upper bound as dlss::render_size for FSR.
+// This is an estimate. Only a dispatch in system.csv confirms the actual size.
+export function estimatedRender(size: Size, mode: string) {
+  if (mode === 'taa') return pixels(size)
+  const scales: Record<string,number> = {native:1,'ultra quality':0.77,quality:2/3,balanced:0.58,performance:0.5}
+  const scale = Math.fround(scales[mode])
+  if (!Number.isFinite(scale)) return '—'
+  const side = (output: number) => 16 * Math.min(Math.floor(output / 16),Math.round(output * scale / 16))
+  return side(outputWidth[size]) + ' × ' + side(size)
+}
+
 export type Limit = 45 | 60
 export function tier(size: Size, limit: Limit): string {
   return size === 720 ? 'handheld-' + limit : 'native-' + size + 'p-' + limit
 }
 export function decodeTier(id: string) {
-  const match = /^(handheld|native-(1080|1200)p)-(45|60)$/.exec(id)
+  const match = /^(handheld|native-(1080|1200|1440|1600|2160|2400)p)-(45|60)$/.exec(id)
   return match ? { size: Number(match[2] || 720) as Size, limit: Number(match[3]) as Limit } : null
 }
 
@@ -72,6 +90,7 @@ export type ImageOptions = {
   borealTextures: string
   borealFsr: string
   borealWait: boolean
+  borealDistance: string
 }
 
 // AMD FSR SDK 2.4.0 adds 4.1.2 for Strix/Gorgon (including Halo), Z2 A
@@ -93,10 +112,12 @@ export function recommendedImage(hw: Hardware, size: Size, cap: Limit): ImageOpt
   // with enough reported physical RAM, and leave the full set a manual choice.
   const room = (hw.ramBytes ?? 0) >= 24 * 2 ** 30
   return {
-    borealScaler: size === 720 || (high && cap === 45) ? 'ultra quality' : 'quality',
+    borealScaler: size >= 2160 ? (high && cap === 45 ? 'quality' : 'balanced')
+      : size === 720 || (high && cap === 45 && size <= 1200) ? 'ultra quality' : 'quality',
     borealTextures: room ? '1 level down' : '2 levels down',
     borealFsr: handheldFsr4(hw) ? '4' : '',
     borealWait: true,
+    borealDistance: '',
   }
 }
 
@@ -106,7 +127,13 @@ export function imageOptions(cfg: Partial<ImageOptions>, size: Size, cap: Limit)
     borealTextures: cfg.borealTextures || '2 levels down',
     borealFsr: cfg.borealFsr || (!cfg.borealScaler && size === 720 ? '3.1' : ''),
     borealWait: !!cfg.borealWait,
+    borealDistance: cfg.borealDistance || '',
   }
+}
+
+// Preserve a manually chosen provider, including a deliberate FSR 3.1 override.
+export function nativeDetail(image: ImageOptions): ImageOptions {
+  return { ...image, borealScaler:'native', borealTextures:'full', borealDistance:'100%', borealWait:true }
 }
 
 export function imageLabel(image: ImageOptions, es: boolean) {

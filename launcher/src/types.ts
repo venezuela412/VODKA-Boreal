@@ -82,6 +82,7 @@ export interface LaunchOptions {
   borealFsr: string
   borealTextures: string
   borealWait: boolean
+  borealDistance: string
   customEnv: Values
 }
 

@@ -48,11 +48,11 @@ pipeline workers on both runs. Requires -Native or -Fsr, without -StaticProfile.
 Disable adaptive population and the handheld background compilation cap for A/B runs.
 .PARAMETER Fsr
 Benchmark FSR 3.1 or 4 without generated frames. Use -FsrMode NativeAA,
-UltraQuality (default), Quality, Balanced or Performance, -Resolution 1920x1080
-or 1920x1200 and -FrameRate 45 or 60. -TextureDrop is 0 for full, 1 for half
+UltraQuality (default), Quality, Balanced or Performance, -Resolution from 1920x1080
+to 3840x2400 and -FrameRate 45 or 60. -TextureDrop is 0 for full, 1 for half
 and 2 for quarter size. Unconfirmed or different providers are excluded from means.
 .PARAMETER Native
-1080p or 1200p. Series X, the title's 1/1 scale with TAA and no frame generation.
+1080p, 1200p, 1440p, 1600p, 2160p or 2400p. Series X, the title's 1/1 scale with TAA and no frame generation.
 Use -FrameRate 45 (default) or 60. This writes scaling_mode and taa to the data folder.
 .PARAMETER Handheld
 45 or 60. Series X at 1280x720 with FSR 3.1 and frame generation off.
@@ -80,7 +80,7 @@ param(
     [ValidateRange(60, 86400)] [int]$TimeLimit = 1800,
     [string]$Game,
     [ValidateSet('45', '60')] [string]$Handheld,
-    [ValidateSet('1080p', '1200p')] [string]$Native,
+    [ValidateSet('1080p', '1200p', '1440p', '1600p', '2160p', '2400p')] [string]$Native,
     [Parameter(ParameterSetName = 'Run')] [ValidateSet('3.1','4')] [string]$Fsr,
     [Parameter(ParameterSetName = 'Run')] [ValidateSet('NativeAA','UltraQuality','Quality','Balanced','Performance')] [string]$FsrMode = 'UltraQuality',
     [Parameter(ParameterSetName = 'Run')] [ValidateSet('0','1','2')] [string]$TextureDrop = '2',
@@ -105,8 +105,8 @@ if ($Handheld -or $Native -or $Fsr) {
     if ($Fsr) {
         if (-not $Resolution) { $Resolution = '1920x1080' }
         if (-not $PSBoundParameters.ContainsKey('FrameRate')) { $FrameRate = 45 }
-        if ($Native -or $Handheld -or $Console -ne 'series-x' -or $Resolution -notin '1920x1080','1920x1200' -or $FrameRate -notin 45,60) {
-            throw 'FSR requires Series X, 1920x1080 or 1920x1200 and 45 or 60 FPS. Omit -Handheld and -Native.'
+        if ($Native -or $Handheld -or $Console -ne 'series-x' -or $Resolution -notin $BorealOutputs.Values -or $FrameRate -notin 45,60) {
+            throw 'FSR requires Series X, a supported 16:9 or 16:10 output and 45 or 60 FPS. Omit -Handheld and -Native.'
         }
         $portable = Get-FsrBenchmark $Fsr $FsrMode $FrameRate $TextureDrop
     } else {
@@ -516,7 +516,7 @@ foreach ($name in $scenes) {
                     if ($line -match '^\s*console\s+Xbox Series ([XS])\s*$') {
                         $reportedConsole = 'series-' + $Matches[1].ToLowerInvariant()
                     }
-                    if ($line.Contains('output 1920x1200 is not one of the title')) { $fallback = $true }
+                    if ($line.Contains("output $Resolution is not one of the title")) { $fallback = $true }
                     if ($line.Contains('settings.ini:') -and $line.Contains('scaling_mode=1/1') -and
                         $line.Contains('taa=1') -and $line.Contains('upscaler=off') -and $line.Contains('frame_generation=off')) {
                         $ratioRead = $true

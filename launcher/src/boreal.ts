@@ -4,7 +4,7 @@ import { confirmAction } from './confirm'
 import { saveConfig } from './persistence'
 import { state } from './state'
 import { getLanguage } from './i18n'
-import { controllerPresence, handheldFsr4, imageLabel, imageOptions, recommendedImage, decodeTier, move, padAction, recommended, tier, webPad } from './boreal-model'
+import { outputs, outputWidth, pixels, estimatedRender, nativeDetail, controllerPresence, handheldFsr4, imageLabel, imageOptions, recommendedImage, decodeTier, move, padAction, recommended, tier, webPad } from './boreal-model'
 import type { ImageOptions, Direction, Limit, PadAction, Size } from './boreal-model'
 import './boreal.css'
 
@@ -23,6 +23,7 @@ const paths = {
   record: 'M12 3a9 9 0 1 1 0 18 9 9 0 1 1 0-18M12 9a3 3 0 1 1 0 6 3 3 0 1 1 0-6',
   copy: 'M9 9h11v12H9zM5 15H3V3h11v2',
   mods: 'M3 7l9-5 9 5-9 5zM3 7v10l9 5 9-5V7m-9 5v10M8 5l9 5',
+  screen: 'M2 4H22V17H2ZM8 21H16M12 17V21',
   image: 'M3 4h18v16H3zM3 17l6-6 4 4 3-3 5 5M16 8h.1',
   chart: 'M3 4v16h18M6 15l4-5 4 3 6-7',
   folder: 'M2 7V5a1 1 0 0 1 1-1h6l3 3h9a1 1 0 0 1 1 1v11H2Zm0 3h20',
@@ -78,7 +79,7 @@ export function mountBoreal(commands: Commands) {
         <div id="bo-alert" role="status"></div>
       </section>
       <section class="bo-options">
-        <div class="bo-option"><h2 id="bo-res"></h2><div class="bo-segment">${[720,1080,1200].map(n => button('size'+n,n+'p')).join('')}</div></div>
+        <div class="bo-option"><h2 id="bo-res"></h2>${button('resolution','','screen')}</div>
         <div class="bo-option"><h2 id="bo-rate"></h2><div class="bo-segment">${[45,60].map(n => button('fps'+n,String(n))).join('')}</div></div>
         <div class="bo-option bo-quality"><h2 id="bo-image"></h2>${button('image','','image')}</div>
         <div class="bo-option"><h2 id="bo-profile"></h2>${button('auto')}</div>
@@ -92,10 +93,21 @@ export function mountBoreal(commands: Commands) {
     </section>
     <section class="bo-sheet bo-picture" role="dialog" aria-modal="true" aria-labelledby="bo-picture-title" hidden>
       <h2 id="bo-picture-title"></h2>
+      <div id="bo-size-picker" hidden>
+        <div class="bo-modes">
+          <h3>16∶9</h3><h3>16∶10</h3>
+          ${outputs.slice(1).map(n => button('size'+n,pixels(n))).join('')}
+          ${button('size720',pixels(720))}
+        </div>
+      </div>
+      <div id="bo-detail-picker">
       <div class="bo-pick"><h3 id="bo-mode"></h3><div>${['taa','native','ultra quality','quality','balanced','performance'].map(v => button('mode-'+v)).join('')}</div></div>
       <div class="bo-pick"><h3 id="bo-provider"></h3><div>${button('fsr-auto','Auto')}${button('fsr-3.1','FSR 3.1')}${button('fsr-4','FSR 4 · Experimental')}</div></div>
       <div class="bo-pick"><h3 id="bo-textures"></h3><div>${button('texture-2')}${button('texture-1')}${button('texture-0')}</div></div>
-      ${button('wait')}
+      <div class="bo-pick"><h3 id="bo-distance"></h3><div>${button('distance-auto','Auto')}${button('distance-100','100%')}${button('distance-150','150%')}</div></div>
+      <div class="bo-tools">${button('wait')}${button('detail')}</div>
+      </div>
+      <div id="bo-preview"></div>
       <p id="bo-picture-note" role="status"></p>
       <div class="bo-end">${button('dismiss')}${button('save')}</div>
     </section>`
@@ -105,7 +117,8 @@ export function mountBoreal(commands: Commands) {
   const label = (id: string, value: string) => text(btn(id).querySelector('span')!, value)
   const bilingual = (es: string, en: string) => getLanguage() === 'es' ? es : en
   let working = false, recommendedSet = false, pad = false, sheet = false
-  let picture = false
+  let picture = false, sizing = false
+  let draftSize: Size = 1080
   let draft: ImageOptions
   const presence = controllerPresence()
   let approved = read('game') || ''
@@ -172,17 +185,36 @@ export function mountBoreal(commands: Commands) {
     draw()
     focus('main')
   }
-  function showSheet(value: boolean, image = false) {
+  function showSheet(value: boolean, image = false, sizes = false) {
+    const origin = sizing ? 'resolution' : 'image'
+    sizing = value && sizes
     sheet = value
     picture = value && image
     get('.bo-update').hidden = !value || picture
     get('.bo-picture').hidden = !picture
     for (const selector of ['header','.bo-content','footer']) get(selector).inert = value
     draw()
-    focus(value ? (image ? 'save' : 'back') : (image ? 'image' : 'updates'))
+    focus(value ? (sizing ? 'size'+draftSize : image ? 'save' : 'back') : (image ? origin : 'updates'))
+    if (picture) get('.bo-picture').scrollTop = 0
+  }
+  function nextImage(size: Size, fps: Limit, automatic = false): ImageOptions {
+    const hw = state.hardware!
+    const cfg = state.config.launch
+    const base = decodeTier(cfg.graphicsPreset) || decodeTier(recommended(hw))!
+    const current = imageOptions(cfg,base.size,base.limit)
+    const previous = recommendedImage(hw,base.size,base.limit)
+    const follows = (Object.keys(previous) as (keyof ImageOptions)[]).every(k => previous[k] === current[k])
+    return automatic || autoPreset || follows || !cfg.borealScaler ? recommendedImage(hw,size,fps) : current
   }
   function drawPicture() {
-    text(get('#bo-picture-title'),bilingual('Calidad de imagen','Image quality'))
+    text(get('#bo-picture-title'),sizing ? bilingual('Resolución de salida','Output resolution') : bilingual('Calidad de imagen','Image quality'))
+    get('#bo-size-picker').hidden = !sizing
+    get('#bo-detail-picker').hidden = sizing
+    const w = state.hardware?.displayWidth, h = state.hardware?.displayHeight
+    const render = estimatedRender(draftSize,draft.borealScaler)
+    const panel = w && h ? '   ·   ' + bilingual('Pantalla ','Display ') + w + ' × ' + h : ''
+    text(get('#bo-preview'),bilingual('Interna estimada ','Estimated render ') + render + ' → ' + pixels(draftSize) + panel)
+    text(get('#bo-distance'),bilingual('Distancia de dibujado','Draw distance'))
     text(get('#bo-mode'),bilingual('Renderizado','Rendering'))
     text(get('#bo-provider'),bilingual('Versión de FSR','FSR version'))
     text(get('#bo-textures'),bilingual('Texturas','Textures'))
@@ -191,6 +223,10 @@ export function mountBoreal(commands: Commands) {
       btn(id).disabled = busy()
       if (value) label(id,value)
     }
+    for (const size of outputs) pick('size'+size, size === draftSize)
+    for (const val of ['auto','100','150']) pick('distance-'+val, (draft.borealDistance || 'auto') === (val === 'auto' ? val : val+'%'))
+    pick('detail',draft.borealDistance === '100%' && draft.borealScaler === 'native' && draft.borealTextures === 'full' && draft.borealWait,
+      bilingual('Detalle nativo','Native detail'))
     for (const mode of ['taa','native','ultra quality','quality','balanced','performance']) {
       pick('mode-'+mode, draft.borealScaler === mode, imageLabel({...draft,borealFsr:'',borealScaler:mode},getLanguage() === 'es').replace('FSR · ','FSR '))
     }
@@ -215,7 +251,15 @@ export function mountBoreal(commands: Commands) {
         : bilingual('FSR 4 puede ser más lento o fallar. Comprueba la versión activa con F10.', 'FSR 4 can run slower or fail. Check the active version with F10.')
       : draft.borealTextures === 'full' ? bilingual('Vigila la VRAM con F9.', 'Monitor VRAM with F9.')
       : bilingual('Generación de fotogramas desactivada.', 'Frame generation is off.')
-    text(get('#bo-picture-note'),issue || note+' '+caution)
+    const down = !!w && !!h && (outputWidth[draftSize] > w || draftSize > h)
+    const mismatch = !!w && !!h && outputWidth[draftSize]*h !== w*draftSize
+    const aspect = mismatch ? bilingual(' Pueden aparecer bandas negras.', ' Black bars may appear.') : ''
+    const cost = draftSize >= 2160 || draft.borealTextures === 'full' || draft.borealDistance === '150%'
+    const warning = cost ? bilingual(' Mayor consumo de memoria. Si hay pausas, baja la resolución o las texturas.', ' Higher memory use. Lower resolution or textures if you see stutter.') : ''
+    const output = down
+      ? bilingual('La imagen se reducirá al tamaño de la pantalla.', 'The picture will be reduced to fit this display.')
+      : imageLabel(draft,getLanguage() === 'es')
+    text(get('#bo-picture-note'),issue || (sizing ? output+aspect+warning : note+' '+(cost ? warning.trim() : caution)))
     label('save',bilingual('Aplicar','Apply'))
     label('dismiss',bilingual('Cancelar','Cancel'))
     btn('save').disabled = busy()
@@ -333,10 +377,12 @@ export function mountBoreal(commands: Commands) {
     text(get('#bo-guide'),bilingual('FPS   F9 o View + R3      /      Ajustes   F10 o View + Menu',
       'FPS   F9 or View + R3      /      Settings   F10 or View + Menu'))
     text(get('#bo-profile'), bilingual('Perfil','Preset'))
-    for (const n of [720,1080,1200,45,60]) {
-      const b = btn((n > 60 ? 'size':'fps') + n)
+    label('resolution', portable ? pixels(selected.size) : bilingual('Personalizada','Custom'))
+    btn('resolution').disabled = blocked || !hw || !state.settingsLoaded
+    for (const n of [45,60]) {
+      const b = btn('fps'+n)
       b.disabled = blocked || !hw || !state.settingsLoaded
-      b.setAttribute('aria-pressed',String(!cfg.launch.graphicsOverride && n === (n > 60 ? selected?.size : selected?.limit)))
+      b.setAttribute('aria-pressed',String(!cfg.launch.graphicsOverride && n === selected?.limit))
     }
     btn('auto').disabled = blocked || !hw || !state.settingsLoaded
     btn('auto').setAttribute('aria-pressed',String(autoPreset && !!hw && !cfg.launch.graphicsOverride && cfg.launch.graphicsPreset === recommended(hw)))
@@ -373,13 +419,22 @@ export function mountBoreal(commands: Commands) {
     issue = ''
     if (id === 'mods') return showAdvanced('Mods')
     if (id === 'dismiss') return showSheet(false,true)
-    if (id === 'image') {
+    if (id === 'image' || id === 'resolution') {
       const profile = decodeTier(state.config.launch.graphicsPreset)
       if (!profile || state.config.launch.graphicsOverride) return showAdvanced('Settings')
+      draftSize = profile.size
       draft = imageOptions(state.config.launch,profile.size,profile.limit)
-      return showSheet(true,true)
+      return showSheet(true,true,id === 'resolution')
     }
     if (picture && id !== 'save') {
+      if (id.startsWith('size') && state.hardware) {
+        const size = outputs.find(n => 'size'+n === id)
+        if (!size) return
+        draftSize = size
+        draft = nextImage(size,decodeTier(state.config.launch.graphicsPreset)!.limit)
+      }
+      if (id === 'detail') draft = nativeDetail(draft)
+      if (id.startsWith('distance-')) draft.borealDistance = id === 'distance-auto' ? '' : id.slice(9)+'%'
       if (id.startsWith('mode-')) draft.borealScaler = id.slice(5)
       if (id.startsWith('fsr-')) draft.borealFsr = id === 'fsr-auto' ? '' : id.slice(4)
       if (id.startsWith('texture-')) draft.borealTextures = ['full','1 level down','2 levels down'][Number(id.slice(8))]
@@ -407,7 +462,8 @@ export function mountBoreal(commands: Commands) {
           copiedUntil = Date.now()+1800
         }
       } else if (id === 'save') {
-        if (await apply(state.config.launch.graphicsPreset, false, draft)) showSheet(false,true)
+        const profile = decodeTier(state.config.launch.graphicsPreset)
+        if (profile && await apply(tier(draftSize,profile.limit), false, draft)) showSheet(false,true)
       } else if (id === 'hud') {
         const before = state.config.launch.perfOverlay
         state.config.launch.perfOverlay = !before
@@ -446,16 +502,12 @@ export function mountBoreal(commands: Commands) {
         }
       } else if (state.hardware) {
         const profile = decodeTier(state.config.launch.graphicsPreset) || decodeTier(recommended(state.hardware))!
-        const size = id.startsWith('size') ? Number(id.slice(4)) as Size : profile.size
+        const size = profile.size
         const fps = id.startsWith('fps') ? Number(id.slice(3)) as Limit : profile.limit
         recommendedSet = true
         const next = id === 'auto' ? recommended(state.hardware) : tier(size,fps)
         const target = decodeTier(next)!
-        const previous = recommendedImage(state.hardware,profile.size,profile.limit)
-        const follows = (Object.keys(previous) as (keyof ImageOptions)[])
-          .every(key => previous[key] === state.config.launch[key])
-        const autoImage = id === 'auto' || autoPreset || follows || !state.config.launch.borealScaler
-        await apply(next,id === 'auto',autoImage ? recommendedImage(state.hardware,target.size,target.limit) : undefined)
+        await apply(next,id === 'auto',nextImage(target.size,target.limit,id === 'auto'))
       }
     } catch (e) { issue = String(e) }
     finally { working = false; draw() }

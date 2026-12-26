@@ -213,3 +213,25 @@
   #boreal .bo-receipt>div{flex-basis:100%}
   #boreal footer{flex-wrap:wrap}
 }
+#boreal .bo-options [data-b=resolution]{width:100%;min-height:clamp(60px,calc(7.5vh + 8px),80px);background:#071827;font-variant-numeric:tabular-nums;color:white;gap:12px}
+#boreal .bo-options [data-b=resolution] svg{color:var(--bo-mint)}
+#boreal [data-b=resolution]::after{content:'';border:solid var(--bo-mint);border-width:0 2px 2px 0;width:8px;height:8px;transform:rotate(45deg);margin:0 0 4px 5px}
+#boreal .bo-modes,#boreal .bo-tools{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+#boreal .bo-modes h3{text-align:center;font-weight:650;font-size:16px}
+#boreal .bo-modes button{min-height:clamp(46px,8vh,64px);font-size:17px;font-variant-numeric:tabular-nums}
+#boreal .bo-modes [data-b=size720]{grid-column:span 2}
+#boreal .bo-tools{margin-top:12px}
+#boreal .bo-picture [data-b=wait]{margin:0}
+#boreal .bo-picture [data-b=detail]{color:var(--bo-mint)}
+#boreal #bo-preview{margin-top:14px;color:var(--bo-mint);font-variant-numeric:tabular-nums;font-size:14px;line-height:1.45}
+#boreal .bo-picture .bo-end{grid-template-columns:1fr 1fr}
+#boreal .bo-picture .bo-end button{min-height:46px}
+@media (max-height:680px){
+  #boreal .bo-picture{padding:14px 20px}
+  #boreal .bo-picture h2{font-size:21px}
+  #boreal .bo-picture h3{margin:6px 0 4px;font-size:14px}
+  #boreal .bo-picture button{min-height:36px;font-size:14px}
+  #boreal .bo-picture .bo-pick>div,#boreal .bo-tools{gap:5px}
+  #boreal .bo-picture p{margin:5px 0 8px;min-height:0;font-size:13px}
+  #boreal #bo-preview,#boreal .bo-tools{margin-top:8px}
+}

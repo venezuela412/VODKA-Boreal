@@ -32,11 +32,18 @@ function Get-HandheldOptions {
     $options
 }
 
+$BorealOutputs = @{
+    '1080p' = '1920x1080'; '1200p' = '1920x1200'
+    '1440p' = '2560x1440'; '1600p' = '2560x1600'
+    '2160p' = '3840x2160'; '2400p' = '3840x2400'
+}
+
 # Resolve both scripts' options before downloading anything or touching data.
 function Get-PortableLaunch {
     param([string]$Handheld, [string]$Native, [System.Collections.IDictionary]$Bound)
     if ($Native) {
-        $size = if ($Native -eq '1080p') { '1920x1080' } else { '1920x1200' }
+        $size = $BorealOutputs[$Native]
+        if (-not $size) { throw 'Unsupported native resolution.' }
         $rate = if ($Bound.ContainsKey('FrameRate')) { $Bound['FrameRate'] } else { 45 }
         if ($Handheld -or $Bound['Console'] -eq 'series-s' -or
             ($Bound.ContainsKey('Resolution') -and $Bound['Resolution'] -ne $size) -or
