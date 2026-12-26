@@ -84,9 +84,9 @@
 #boreal .bo-picture{width:min(700px,94vw);padding:clamp(16px,3vh,28px);background:linear-gradient(135deg,#102b3e,#0a1828)}
 #boreal .bo-picture button{font-size:15px;min-height:44px;padding:4px 10px;margin:0;white-space:normal}
 #boreal .bo-picture .bo-pick>div,#boreal .bo-end{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
-#boreal .bo-picture h3{font:inherit;color:var(--bo-dim);margin:14px 0 7px}
+#boreal .bo-picture h3{font:inherit;color:var(--bo-dim);margin:9px 0 6px}
 #boreal .bo-picture [data-b=wait]{margin-top:14px}
-#boreal .bo-picture p{font-size:14px;min-height:2.7em;margin:12px 0}
+#boreal .bo-picture p{font-size:14px;min-height:2.7em;margin:8px 0}
 #boreal .bo-end{grid-template-columns:1fr 1fr}
 #boreal .bo-picture [data-b=save]{background:var(--bo-mint);color:var(--bo-ink);font-weight:650}
 @media (max-width:970px){
