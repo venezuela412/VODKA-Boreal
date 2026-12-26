@@ -12,6 +12,7 @@ struct Window {
     frames: u64,
     late: u64,
     last_late_us: u64,
+    pressure_frames: u64,
     // Limit each frame's contribution to 1.5 budgets. Never subtract
     // overlapping worker times from wall time.
     cost: u64,
@@ -30,11 +31,11 @@ impl Window {
         } else {
             (us * u64::from(fps)).min(1_500_000)
         };
-        if cost > 1_050_000 {
-            self.late += 1;
-            if !saturated {
-                self.last_late_us = self.us;
-            }
+        self.late += u64::from(cost > 1_050_000);
+        let threshold = if fps == 45 { 1_015_000 } else { 1_050_000 };
+        if !saturated && cost > threshold {
+            self.last_late_us = self.us;
+            self.pressure_frames += 1;
         }
         self.cost += cost;
     }
@@ -55,6 +56,7 @@ pub(super) struct Load {
     cooldown_us: u64,
     trial_us: u64,
     retries: u8,
+    settling: bool,
 }
 
 impl Load {
@@ -78,6 +80,7 @@ impl Load {
         }
         // Leave time for the world to respond to the new spawn rates.
         self.cooldown_us = 1_000_000;
+        self.settling = true;
         (old != self.level).then_some(LEVELS[self.level])
     }
 
@@ -122,6 +125,7 @@ impl Load {
             if self.fast.us >= 500_000 {
                 let w = std::mem::take(&mut self.fast);
                 let pressure = w.frames >= 12
+                    && w.pressure_frames > 0
                     && w.late * 5 >= w.frames * 2
                     && w.saturated * 2 < w.frames
                     && w.blocked * 5 < w.frames
@@ -136,18 +140,20 @@ impl Load {
             return None;
         }
         let w = std::mem::take(&mut self.slow);
-        // Raising the output resolution can saturate the GPU for the whole
-        // route. Give the same protection to the slow and fast windows.
-        // Do not cut again because of old samples while the previous
-        // change was settling. Require pressure in the last half second.
-        if w.late * 5 >= w.frames
-            && w.over(1_060_000)
+        // At the minimum cap, a constant 23 ms (~43 FPS) otherwise
+        // misses the 5% late threshold indefinitely. Ignore brief jitter.
+        let drift = fps == 45 && w.pressure_frames * 4 >= w.frames * 3 && w.over(1_015_000);
+        // The slow window includes the cooldown. On the first window
+        // after a cut, require fresh evidence in the last half second.
+        if ((w.late * 5 >= w.frames && w.over(1_060_000)) || drift)
             && w.blocked * 5 < w.frames
             && w.saturated * 2 < w.frames
-            && w.us - w.last_late_us < 500_000
+            && w.pressure_frames > 0
+            && (!self.settling || w.us - w.last_late_us < 500_000)
         {
             return self.reduce();
         }
+        self.settling = false;
         // Recovery uses the unmodified cost; a load stall cannot count as headroom.
         if self.level != 0
             && w.late * 20 <= w.frames
@@ -310,10 +316,44 @@ mod tests {
     fn recent_gpu_or_asset_stalls_do_not_validate_a_stale_cpu_cut() {
         for (blocked, gpu) in [(true, false), (false, true)] {
             let mut l = Load::default();
+            assert_eq!(feed(&mut l, 45, 25_000, 80), [80]);
             assert!(feed(&mut l, 45, 30_000, 40).is_empty());
             assert!(feed(&mut l, 45, 22_223, 26).is_empty());
             for _ in 0..10 {
                 assert_eq!(l.sample(25_000, 45, blocked, gpu), None);
+            }
+        }
+    }
+
+    #[test]
+    fn small_sustained_misses_at_the_floor_are_distinct_from_jitter() {
+        let mut l = Load::default();
+        assert_eq!(feed(&mut l, 45, 23_000, 87), [80]);
+        assert!(feed(&mut Load::default(), 45, 22_500, 800).is_empty());
+        for (blocked, gpu) in [(true, false), (false, true)] {
+            let mut l = Load::default();
+            for _ in 0..800 {
+                assert_eq!(l.sample(23_000, 45, blocked, gpu), None);
+            }
+        }
+        let mut l = Load::default();
+        for us in [23_000, 21_444].into_iter().cycle().take(900) {
+            assert_eq!(l.record(us, 45), None);
+        }
+    }
+
+    #[test]
+    fn short_gpu_bursts_alone_do_not_trigger_either_window() {
+        for fps in [45, 50, 60] {
+            let mut l = Load::default();
+            for i in 0..900 {
+                let gpu = i % 5 < 2;
+                let us = if gpu {
+                    33_333
+                } else {
+                    1_000_000 / u64::from(fps)
+                };
+                assert_eq!(l.sample(us, fps, false, gpu), None);
             }
         }
     }
