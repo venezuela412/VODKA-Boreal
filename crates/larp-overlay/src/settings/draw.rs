@@ -49,15 +49,27 @@ fn header(c: &mut Canvas, t: &Theme, view: &SettingsView) {
         let name = fit(&view.tabs[i], TAB, rect.width - 22.0);
         text(c, rect.x + 12.0, rect.center().y, &name, TAB, if active { t.accent } else { t.fg });
     }
-    let hover = view.hover == Some(Target::Close);
-    if hover {
-        c.rounded(CLOSE, 7.0, t.surface);
+    for (row, rect, down) in group_buttons(view) {
+        if !down {
+            let caption = Rect::new(0.0, rect.y - 31.0, RAIL, 24.0);
+            centred(c, caption, crate::lang::tr("Jump to group"), NOTE, t.muted);
+        }
+        c.rounded(rect, 12.0, if view.hover == Some(Target::Group(row)) { t.hover } else { t.surface });
+        let p = rect.center();
+        let d = if down { 1.0 } else { -1.0 };
+        for offset in [-5.0, 4.0] {
+            let y = p.y + offset;
+            c.line(&[Point::new(p.x - 8.0, y - d * 3.0), Point::new(p.x, y + d * 3.0),
+                Point::new(p.x + 8.0, y - d * 3.0)], 2.5, t.accent);
+        }
     }
+    let hover = view.hover == Some(Target::Close);
+    c.rounded(CLOSE, 12.0, if hover { t.hover } else { t.surface });
     let style = TextStyle::new(Face::SemiBold, 15.0);
     let y = CLOSE.center().y;
-    let x = CLOSE.x + 10.0;
+    let x = CLOSE.x + 14.0;
     let width = text(c, x, y, &super::labels().close, style, if hover { t.fg } else { t.muted });
-    widgets::key_cap(c, t, Point::new(x + width + 8.0, y), "Esc");
+    widgets::key_cap(c, t, Point::new(x + width + 10.0, y), "B");
 }
 
 fn lead(c: &mut Canvas, t: &Theme, view: &SettingsView) {
@@ -139,10 +151,10 @@ fn list(c: &mut Canvas, t: &Theme, view: &SettingsView) {
 fn row(c: &mut Canvas, t: &Theme, view: &SettingsView, i: usize, rect: Rect, setting: &Setting) {
     let selected = view.selected == i;
     if selected {
-        c.surface(rect, 10.0, t.surface);
-        c.rounded(Rect::new(rect.x, rect.y + 6.0, 3.5, rect.height - 12.0), 1.75, t.accent);
-    } else if i % 2 == 0 {
-        c.surface(rect.inset(1.0), 8.0, t.panel.mix(t.bg, 0.45));
+        c.surface(rect.inset(2.0), 12.0, t.surface);
+        c.outline(rect.inset(2.0), 12.0, 1.5, t.accent);
+        } else {
+        c.surface(rect.inset(2.0), 12.0, t.panel.mix(t.bg, 0.22));
     }
     let y = rect.center().y;
     let control = control_rect(&setting.control, y);
@@ -254,10 +266,10 @@ fn footer(c: &mut Canvas, t: &Theme, view: &SettingsView) {
     c.fill(rule(FOOT.x, FOOT.y, FOOT.right()), t.line);
     let style = TextStyle::new(Face::SemiBold, 14.0);
     let y = FOOT.center().y;
-    let version = fit(&format!("VODKA Boreal  /  {}", view.version), style, 240.0);
+    let version = fit(&format!("Boreal  /  {}", view.version), style, 178.0);
     let left = EDGE + text(c, EDGE, y, &version, style, t.muted) + 22.0;
     let mut x = FOOT.right() - EDGE;
-    for hint in view.hints.iter().rev() {
+    for hint in view.hints.iter().rev().take(if view.status.is_some() { 2 } else { 6 }) {
         let start = x - widgets::key_hint_width(hint);
         if start < left {
             break;

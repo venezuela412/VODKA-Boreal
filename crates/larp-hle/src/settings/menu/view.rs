@@ -90,8 +90,8 @@ fn hints(listening: bool) -> Vec<KeyHint> {
         return vec![hint(&["Esc"], "Cancel"), hint(&["Delete"], "Clear"), hint(&["F10"], "Hide")];
     }
     vec![
-        hint(&["↑", "↓"], "Move"), hint(&["←", "→"], "Change"),
-        hint(&["Tab"], "Next tab"), hint(&["F10"], "Hide"),
+        hint(&["LB", "RB"], "Tabs"), hint(&["Y"], "Next group"),
+        hint(&["A"], "Apply"), hint(&["X"], "Reset"), hint(&["B", "Esc"], "Close"),
     ]
 }
 

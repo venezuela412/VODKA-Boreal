@@ -9,6 +9,7 @@ use pointer::Pointer;
 pub(super) enum Drag {
     Slider(Item, Option<overlay::SettingsTransform>),
     Scrollbar,
+    Pan { start_y: f32, origin: f32 },
 }
 
 pub(super) fn poll(s: &mut State, pointer: Option<Pointer>, now: Instant) -> bool {
@@ -52,6 +53,11 @@ fn handle_at(s: &mut State, p: Pointer, at: Point, now: Instant, transform: Opti
                 Action::Fraction(view.slider_fraction(view.selected, at))
             }
             Drag::Scrollbar => Action::Scroll(view.scroll_at(at)),
+            Drag::Pan { start_y, origin } => {
+                let delta = start_y - at.y;
+                // Keep taps still without snapping back if the finger returns.
+                Action::Scroll(origin + delta.signum() * (delta.abs() - 6.0).max(0.0))
+            }
         };
         let mut dirty = act(s, action, now);
         if p.released || !p.down {
@@ -75,6 +81,13 @@ fn handle_at(s: &mut State, p: Pointer, at: Point, now: Instant, transform: Opti
     };
     let mut dirty = s.menu.hover != hover;
     s.menu.hover = hover;
+    let pan = (p.pressed && p.down && !p.released && view.list_contains(at)
+        && matches!(target, None | Some(Target::Row(_))) && view.scroll_most() > 0.0)
+        .then_some(Drag::Pan { start_y: at.y, origin: view.scroll });
+    if target.is_none() {
+        s.menu.drag = pan;
+        return dirty;
+    }
     let Some(target) = target else { return dirty };
     let row = match target {
         Target::Row(i) | Target::Previous(i) | Target::Next(i) | Target::Switch(i)
@@ -87,11 +100,22 @@ fn handle_at(s: &mut State, p: Pointer, at: Point, now: Instant, transform: Opti
             return dirty; // The last change was not saved. Its message stays up.
         }
     }
+    // A press on a label shows its help. Subsequent motion scrolls
+    // without activating the switch or slider under the finger.
+    if pan.is_some() {
+        s.menu.drag = pan;
+        return dirty;
+    }
     if !p.pressed {
         return dirty;
     }
     let action = match target {
         Target::Tab(page) => Action::Tab(page),
+        Target::Group(i) => {
+            let Some(item) = s.menu.items.get(i).copied().flatten() else { return dirty };
+            s.menu.reveal = true;
+            Action::Select(item)
+        }
         Target::Close => Action::Close,
         Target::Previous(_) => Action::Step(-1),
         Target::Next(_) => Action::Step(1),

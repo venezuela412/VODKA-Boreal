@@ -142,6 +142,10 @@ fn navigation(menu: &Menu, keys: u32) -> Option<Action> {
         let step = if keys & PREV_PAGE != 0 { count - 1 } else { 1 };
         return Some(Action::Tab((menu.page + step) % count));
     }
+    if keys & NEXT_GROUP != 0 {
+        let row = menu.shown.as_ref()?.adjacent_group(true)?;
+        return menu.items.get(row).copied().flatten().map(Action::Select);
+    }
     if keys & (UP | DOWN) != 0 {
         let rows = &menu.items;
         let at = menu.shown.as_ref()?.selected;

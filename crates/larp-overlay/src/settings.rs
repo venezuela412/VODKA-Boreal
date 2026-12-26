@@ -128,6 +128,8 @@ pub struct Status {
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub enum Target {
     Tab(usize),
+    /// First setting of the previous or next nonempty group.
+    Group(usize),
     Close,
     /// A setting's row, beside its control.
     Row(usize),
@@ -155,6 +157,35 @@ impl SettingsView {
     /// What is at `at`, in design units from the panel's top left corner.
     pub fn target(&self, at: Point) -> Option<Target> {
         layout::target(self, at)
+    }
+
+    /// Skip decorative or consecutive headings. Both the pad and the touch
+    /// shortcuts use the actual filtered page, including dependent settings.
+    pub fn adjacent_group(&self, forward: bool) -> Option<usize> {
+        let start = |i: &usize| matches!(self.rows[*i], Row::Setting(_))
+            && (*i == 0 || matches!(self.rows[*i - 1], Row::Heading { .. }));
+        let mut groups = (0..self.rows.len()).filter(start);
+        let first = groups.next()?;
+        let mut current = first;
+        let mut previous = None;
+        let mut next = None;
+        let mut last = first;
+        for i in groups {
+            if i <= self.selected {
+                previous = Some(current);
+                current = i;
+            } else {
+                next.get_or_insert(i);
+            }
+            last = i;
+        }
+        if first == last { return None; }
+        Some(if forward { next.unwrap_or(first) } else { previous.unwrap_or(last) })
+    }
+
+    /// The list owns vertical swipes, including headings and empty margins.
+    pub fn list_contains(&self, at: Point) -> bool {
+        layout::LIST.contains(at) && !layout::TRACK.contains(at)
     }
 
     /// The fraction a pointer at `at` means on the slider of `row`, also

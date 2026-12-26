@@ -485,6 +485,8 @@ pub(super) fn ui(en: &str) -> Option<&'static str> {
         "Hide" => "隐藏",
         "Move" => "移动",
         "Change" => "修改",
+        "Tabs" => "切换页面",
+        "Next group" => "下一组",
         "Next tab" => "下一页",
         "Game" => "游戏",
         "Environment" => "环境变量",

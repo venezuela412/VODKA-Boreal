@@ -10,7 +10,7 @@ use std::fs::{self, File};
 use std::io::{self, Write};
 use std::path::Path;
 
-const VERSION: &str = "1.0.0-pre.11";
+const VERSION: &str = "1.0.0-pre.12";
 const TABS: [&str; 5] = ["Graphics", "Display", "Controls", "Key bindings", "Advanced"];
 
 fn main() -> Result<(), Box<dyn Error>> {
@@ -405,8 +405,8 @@ fn settings(tab: usize) -> SettingsView {
         info,
         status: None,
         hints: vec![
-            hint(&["↑", "↓"], "Move"), hint(&["←", "→"], "Change"),
-            hint(&["Tab"], "Next tab"), hint(&["F10"], "Hide"),
+            hint(&["LB", "RB"], "Tabs"), hint(&["Y"], "Next group"),
+            hint(&["A"], "Apply"), hint(&["X"], "Reset"), hint(&["B", "Esc"], "Close"),
         ],
         hover: None,
     }

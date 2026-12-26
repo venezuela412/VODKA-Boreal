@@ -279,7 +279,7 @@ fn same_target(old: &SettingsView, new: &SettingsView, point: Point) -> bool {
     let row = match target {
         Some(Target::Reset) if old.selected == new.selected => old.selected,
         Some(Target::Reset) => return false,
-        Some(Target::Row(i) | Target::Previous(i) | Target::Next(i) | Target::Switch(i)
+        Some(Target::Group(i) | Target::Row(i) | Target::Previous(i) | Target::Next(i) | Target::Switch(i)
             | Target::Slider(i, _) | Target::Press(i)) => i,
         _ => return true,
     };

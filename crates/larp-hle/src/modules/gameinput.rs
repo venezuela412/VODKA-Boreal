@@ -518,7 +518,7 @@ fn menu_input(mut pad: PadState, mut keys: Vec<KeyState>) -> (Option<PadState>, 
         (0x21, menu::PREV_PAGE),
         (0x22, menu::NEXT_PAGE),
     ];
-    const BUTTONS: [(u32, u32); 9] = [
+    const BUTTONS: [(u32, u32); 10] = [
         (UP, menu::UP),
         (DOWN, menu::DOWN),
         (LEFT, menu::LEFT),
@@ -526,6 +526,7 @@ fn menu_input(mut pad: PadState, mut keys: Vec<KeyState>) -> (Option<PadState>, 
         (A, menu::CONFIRM),
         (B, menu::BACK),
         (X, menu::RESET),
+        (Y, menu::NEXT_GROUP),
         (LEFT_SHOULDER, menu::PREV_PAGE),
         (RIGHT_SHOULDER, menu::NEXT_PAGE),
     ];

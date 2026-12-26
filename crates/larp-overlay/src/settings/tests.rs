@@ -154,6 +154,7 @@ fn partial_rows_only_receive_hits_inside_the_clip() {
     view.scroll = switch.y - LIST.y;
     assert_eq!(view.target(Point::new(switch.x, LIST.y - 1.0)), None);
     assert_eq!(view.target(Point::new(switch.x, LIST.y + 1.0)), Some(Target::Switch(2)));
+    view.scroll = view.scroll_to(12);
     let bottom = control(&view, 12).center();
     view.scroll += bottom.y - LIST.bottom();
     assert_eq!(view.target(Point::new(bottom.x, LIST.bottom() - 1.0)), Some(Target::Switch(12)));
@@ -259,4 +260,39 @@ fn boreal_navigation_and_list_targets_stay_separate_on_scroll() {
     assert_eq!(view.target(LOGO.center()), None);
     assert_eq!(view.target(LEAD.center()), None);
     assert_eq!(view.target(CLOSE.center()), Some(Target::Close));
+}
+
+#[test]
+fn jumps_follow_visible_groups_and_skip_empty_headings() {
+    let mut view = page();
+    view.rows.insert(17, Row::Heading { title: "Empty".into(), note: None, major: true });
+    assert_eq!(view.adjacent_group(true), Some(19));
+    for (index, rect, _) in group_buttons(&view) {
+        assert!(rect.width >= 44.0 && rect.height >= 44.0);
+        assert!(rect.y > tabs(&view).last().unwrap().1.bottom());
+        assert_eq!(view.target(rect.center()), Some(Target::Group(index)));
+    }
+    view.selected = 20;
+    assert_eq!(view.adjacent_group(false), Some(1));
+    assert_eq!(view.adjacent_group(true), Some(1));
+    view.rows.truncate(8);
+    assert_eq!(view.adjacent_group(true), None);
+    assert!(group_buttons(&view).next().is_none());
+}
+
+#[test]
+fn touch_zones_cover_the_row_without_crossing_into_the_next_control() {
+    let view = page();
+    let step = widgets::stepper_parts(control(&view, 1));
+    assert!(step.previous.width >= 44.0 && step.previous.height >= 44.0);
+    for dy in [-25.0, 25.0] {
+        let p = |r: Rect| Point::new(r.center().x, r.center().y + dy);
+        assert_eq!(view.target(p(step.next)), Some(Target::Next(1)));
+        assert_eq!(view.target(p(control(&view, 2))), Some(Target::Switch(2)));
+        assert_eq!(view.target(p(control(&view, 3))), Some(Target::Slider(3, 0.5)));
+        assert_eq!(view.target(p(control(&view, 4))), Some(Target::Press(4)));
+    }
+    assert!(view.list_contains(LIST.center()));
+    assert!(!view.list_contains(TRACK.center()));
+    assert!(!view.list_contains(CLOSE.center()));
 }

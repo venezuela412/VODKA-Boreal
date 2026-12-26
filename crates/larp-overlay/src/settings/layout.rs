@@ -13,8 +13,8 @@ const FOOT_HEIGHT: f32 = 52.0;
 pub(super) const FOOT: Rect = Rect::new(0.0, SIZE.height - FOOT_HEIGHT, SIZE.width, FOOT_HEIGHT);
 const MARK: f32 = 28.0;
 pub(super) const LOGO: Rect = Rect::new(16.0, (LEAD.y - MARK) / 2.0, MARK, MARK);
-const CLOSE_WIDTH: f32 = 102.0;
-const TAB_HEIGHT: f32 = 36.0;
+const CLOSE_WIDTH: f32 = 126.0;
+const TAB_HEIGHT: f32 = 46.0;
 pub(super) const CLOSE: Rect =
     Rect::new(SIZE.width - 16.0 - CLOSE_WIDTH, (LEAD.y - TAB_HEIGHT) / 2.0, CLOSE_WIDTH, TAB_HEIGHT);
 pub(super) const TAB: TextStyle = TextStyle::new(Face::SemiBold, 17.0);
@@ -25,9 +25,17 @@ pub(super) const BODY: TextStyle = TextStyle::new(Face::Regular, 14.5);
 
 pub(super) fn tabs(view: &SettingsView) -> impl Iterator<Item = (usize, Rect)> + '_ {
     let top = LEAD.y + 16.0;
-    let stride = ((FOOT.y - top) / view.tabs.len().max(1) as f32).min(54.0);
+    let stride = ((FOOT.y - top - 102.0) / view.tabs.len().max(1) as f32).min(60.0);
     view.tabs.iter().enumerate().map(move |(i, _)| {
         (i, Rect::new(10.0, top + i as f32 * stride, RAIL - 20.0, (stride - 6.0).max(0.0)))
+    })
+}
+
+pub(super) fn group_buttons(view: &SettingsView) -> impl Iterator<Item = (usize, Rect, bool)> + '_ {
+    [false, true].into_iter().filter_map(move |forward| {
+        let row = view.adjacent_group(forward)?;
+        let x = if forward { RAIL / 2.0 + 4.0 } else { 10.0 };
+        Some((row, Rect::new(x, FOOT.y - 68.0, RAIL / 2.0 - 14.0, 52.0), forward))
     })
 }
 
@@ -44,12 +52,12 @@ const ROW_WIDTH: f32 = LIST.width - 8.0;
 const RIGHT: f32 = LIST.x + ROW_WIDTH - 8.0;
 const VALUE_RIGHT: f32 = RIGHT - 6.0;
 const VALUE_GAP: f32 = 13.0;
-const ROW_HEIGHT: f32 = 44.0;
-const BUTTON_HEIGHT: f32 = 34.0;
-const CONTROL_WIDTH: f32 = 232.0;
+const ROW_HEIGHT: f32 = 58.0;
+const BUTTON_HEIGHT: f32 = 44.0;
+const CONTROL_WIDTH: f32 = 248.0;
 pub(super) const LABEL_X: f32 = RAIL + EDGE;
 pub(super) const NOTE_HEIGHT: f32 = 20.0;
-pub(super) const TRACK: Rect = Rect::new(LIST.x + ROW_WIDTH, LIST.y, 12.0, LIST.height);
+pub(super) const TRACK: Rect = Rect::new(LIST.x + ROW_WIDTH, LIST.y, 26.0, LIST.height);
 
 pub(super) struct List {
     rows: Vec<Line>,
@@ -87,7 +95,7 @@ impl List {
                     note_top = offset + title_height + after;
                     let mut height = note_top;
                     if let Some(note) = note {
-                        notes = wrap(note, NOTE, 552.0, 8);
+                        notes = wrap(note, NOTE, ROW_WIDTH - 28.0, 8);
                         height += notes.len() as f32 * NOTE_HEIGHT + 8.0;
                     }
                     height
@@ -124,7 +132,7 @@ impl List {
         }
         let height = (TRACK.height * LIST.height / (LIST.height + self.most)).max(24.0);
         let y = TRACK.y + self.scroll / self.most * (TRACK.height - height);
-        Some(Rect::new(TRACK.center().x - 2.0, y, 4.0, height))
+        Some(Rect::new(TRACK.center().x - 3.0, y, 6.0, height))
     }
 
     pub fn scroll_at(&self, at: Point) -> f32 {
@@ -139,9 +147,9 @@ impl List {
 pub(super) fn control_rect(control: &Control, middle: f32) -> Rect {
     let place = |x: f32, width, height| Rect::new(x - width, middle - height / 2.0, width, height);
     match control {
-        Control::Switch(_) => place(VALUE_RIGHT, 46.0, 26.0),
+        Control::Switch(_) => place(VALUE_RIGHT, 68.0, 36.0),
         // Reserve the widest readout so the track stays put during a drag.
-        Control::Slider { .. } => place(VALUE_RIGHT - measure("4000 nits", VALUE).ceil() - VALUE_GAP, 164.0, 24.0),
+        Control::Slider { .. } => place(VALUE_RIGHT - measure("4000 nits", VALUE).ceil() - VALUE_GAP, 164.0, 44.0),
         Control::Key { text, .. } => {
             place(RIGHT, (measure(text, VALUE) + 24.0).clamp(120.0, CONTROL_WIDTH), BUTTON_HEIGHT)
         }
@@ -198,6 +206,9 @@ pub(super) fn target(view: &SettingsView, at: Point) -> Option<Target> {
         return Some(Target::Close);
     }
     if at.x < RAIL {
+        if let Some((index, _, _)) = group_buttons(view).find(|(_, r, _)| r.contains(at)) {
+            return Some(Target::Group(index));
+        }
         return tabs(view).find(|(_, rect)| rect.contains(at)).map(|(i, _)| Target::Tab(i));
     }
     if at.x >= SIDE && view.info.reset && InfoCard::new(view).reset.is_some_and(|r| r.contains(at)) {
@@ -213,7 +224,9 @@ pub(super) fn target(view: &SettingsView, at: Point) -> Option<Target> {
     let (i, row, _) = list.visible_rows().find(|(_, rect, _)| rect.contains(at))?;
     let Row::Setting(setting) = &view.rows[i] else { return None };
     let rect = control_rect(&setting.control, row.center().y);
-    if rect.contains(at) {
+    // Give small thumbs the full row height without overlapping the next row.
+    if at.x >= rect.x && at.x < rect.right() {
+        let at = Point::new(at.x, rect.center().y);
         match setting.control {
             Control::Stepper { index, count, .. } => {
                 let parts = widgets::stepper_parts(rect);
@@ -278,7 +291,7 @@ impl InfoCard {
         };
         let end = about_y + about.len() as f32 * NOTE_HEIGHT;
         let facts_y = end + BEFORE_FACTS;
-        let reset = reset.then(|| Rect::new(SIDE + INSET, end + facts_height, button_width(&super::labels().reset), BUTTON_HEIGHT));
+        let reset = reset.then(|| Rect::new(SIDE + INSET, end + facts_height, INNER, BUTTON_HEIGHT));
         let rect = Rect::new(SIDE, y, CARD_WIDTH, end + facts_height + reset_height + BOTTOM - y);
         Self { rect, title, notice, about, title_y, notice_y, about_y, facts_y, fact_count, reset }
     }

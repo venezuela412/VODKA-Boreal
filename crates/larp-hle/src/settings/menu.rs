@@ -45,6 +45,7 @@ pub const TOGGLE: u32 = 0x100;
 pub const FIRST_PERSON: u32 = 0x200;
 /// The selected setting back to its default (Delete, a pad's X).
 pub const RESET: u32 = 0x400;
+pub const NEXT_GROUP: u32 = 0x800;
 
 const DIRECTIONS: u32 = UP | DOWN | LEFT | RIGHT;
 /// A direction held repeats after this, then this often.

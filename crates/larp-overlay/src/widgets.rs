@@ -101,9 +101,9 @@ pub fn accent_slab(canvas: &mut Canvas, theme: &Theme, rect: Rect) {
     canvas.slab(rect, SLAB_RADIUS, theme.accent.mix(WHITE, SLAB_HIGHLIGHT), theme.accent);
 }
 
-const STEP_ARROW: f32 = 34.0;
+const STEP_ARROW: f32 = 46.0;
 const STEP_STYLE: TextStyle = TextStyle::new(Face::SemiBold, 15.0);
-const CHEVRON_SCALE: f32 = 14.0 / 16.0;
+const CHEVRON_SCALE: f32 = 1.1;
 const PIP_WIDTH: f32 = 12.0;
 const PIP_HEIGHT: f32 = 3.0;
 const PIP_GAP: f32 = 3.0;
@@ -146,15 +146,18 @@ pub struct Stepper<'a> {
 pub fn stepper(canvas: &mut Canvas, theme: &Theme, rect: Rect, stepper: &Stepper) {
     let parts = stepper_parts(rect);
     let bg = if stepper.selected { theme.bg } else { theme.surface };
-    canvas.rounded(rect, CONTROL_RADIUS, bg);
+    canvas.rounded(rect, 11.0, bg);
     for (part, enabled, direction) in [(parts.previous, stepper.previous, -1), (parts.next, stepper.next, 1)] {
+        if enabled {
+            let fill = if stepper.hover == direction { theme.hover } else { theme.accent.mix(bg, 0.88) };
+            canvas.rounded(part.inset(2.0), 10.0, fill);
+        }
         let colour = if !enabled {
             bg.mix(theme.muted, 0.28)
         } else if stepper.hover == direction {
-            canvas.rounded(part, CONTROL_RADIUS, theme.hover);
             theme.fg
         } else {
-            theme.muted
+            theme.accent
         };
         let c = part.center();
         let dx = CHEVRON_SCALE * f32::from(direction);
@@ -170,7 +173,7 @@ pub fn stepper(canvas: &mut Canvas, theme: &Theme, rect: Rect, stepper: &Stepper
     let (index, count) = stepper.pips;
     let pips = (1..=PIP_LIMIT).contains(&count);
     let mut label = parts.value;
-    // The two line boxes are 27 and 33 units high in the 34-unit control.
+    // Leave room for the choice indicator.
     label.height = (label.height - if pips { 7.0 } else { 1.0 }).max(0.0);
     centered(canvas, label, stepper.value, STEP_STYLE, theme.fg);
     if pips {
@@ -197,8 +200,8 @@ pub fn switch(canvas: &mut Canvas, theme: &Theme, rect: Rect, on: bool) {
     canvas.circle(knob, (end - SWITCH_INSET).max(0.0), if on { theme.on_accent } else { WHITE });
 }
 
-const THUMB_RADIUS: f32 = 9.0;
-const TRACK_HEIGHT: f32 = 5.0;
+const THUMB_RADIUS: f32 = 12.0;
+const TRACK_HEIGHT: f32 = 8.0;
 
 fn unit(fraction: f32) -> f32 {
     fraction.max(0.0).min(1.0)
@@ -220,7 +223,9 @@ pub fn slider(canvas: &mut Canvas, theme: &Theme, rect: Rect, fraction: f32) {
     canvas.rounded(track, height / 2.0, theme.line_strong);
     let filled = Rect { width: x - rect.x, ..track };
     canvas.rounded(filled, height / 2.0, theme.accent);
-    canvas.circle(Point::new(x, middle), THUMB_RADIUS.min(rect.width.min(rect.height).max(0.0) / 2.0), theme.fg);
+    let radius = THUMB_RADIUS.min(rect.width.min(rect.height).max(0.0) / 2.0);
+    canvas.circle(Point::new(x, middle), radius, theme.accent);
+    canvas.circle(Point::new(x, middle), radius * 0.48, theme.on_accent);
 }
 
 /// The fraction a pointer at `x` means on the slider in `rect`.
@@ -267,11 +272,12 @@ pub fn button(
     } else {
         let bg = if hover { theme.hover } else if selected { theme.bg } else { theme.surface };
         canvas.rounded(rect, CONTROL_RADIUS, bg);
-        if look == ButtonLook::Key {
-            canvas.outline(rect, CONTROL_RADIUS, BORDER, theme.line_strong);
-        }
+
         theme.fg
     };
+    if look != ButtonLook::Listening {
+        canvas.outline(rect, CONTROL_RADIUS, 1.0, if selected || hover { theme.accent } else { theme.line_strong });
+    }
     let padding = if look == ButtonLook::Plain { BUTTON_PADDING } else { KEY_PADDING };
     let inner = Rect::new(rect.x + padding, rect.y, (rect.width - padding * 2.0).max(0.0), rect.height);
     centered(canvas, inner, label, BUTTON_STYLE, colour);

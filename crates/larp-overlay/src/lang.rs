@@ -40,6 +40,7 @@ pub fn pick(en: String, zh: impl FnOnce() -> String) -> String {
 /// Every fixed string of the overlays that has a Chinese text.
 pub fn zh(en: &str) -> Option<&'static str> {
     Some(match en {
+        "Jump to group" => "跳转到分组",
         // F9.
         "real FPS" => "实际帧率",
         "Frame gen" => "帧生成",
