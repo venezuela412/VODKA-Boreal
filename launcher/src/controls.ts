@@ -346,17 +346,6 @@ export const launchFields: LaunchFieldMeta[] = [
     control: 'toggle',
   },
   {
-    key: 'overlayLanguage',
-    label: 'F10 Menu Language',
-    description: 'Language of the in-game F10 settings overlay (LARP_OVERLAY_LANG). Auto follows launcher, game, or Windows language.',
-    control: 'select',
-    choices: [
-      ['auto', 'Auto'],
-      ['en', 'English'],
-      ['zh-CN', '简体中文'],
-    ],
-  },
-  {
     key: 'pipelineWorkers',
     label: 'Shader compilation threads',
     description: 'Pipeline compile threads (LARP_PIPELINE_WORKERS, also for Prepare Shaders). Leave blank for Auto.',

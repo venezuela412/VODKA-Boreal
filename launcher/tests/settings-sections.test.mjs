@@ -558,6 +558,7 @@ test('setting announcements include just the label and value while the visible d
   const inspector = { dataset: {}, scrollTop: 100 }
   const info = { closest: () => inspector, append() {} }, live = {}
   const s = {
+    definitions: new Map(), getLanguage: () => 'en',
     el: id => id === 'row-info' ? info : live, document: { querySelector: () => null },
     settingCopy: { rain_fix: { description: 'Override active.' } }, getFieldDimState: () => ({}),
     t: String, tx: String, esc: String, defaultText: () => '', choices: () => [{ textContent: 'Off' }], checked: () => true,
@@ -568,6 +569,13 @@ test('setting announcements include just the label and value while the visible d
     querySelectorAll: () => [] }
   s.showRow(row)
   assert.equal(live.textContent, 'Rain fix override (F10) · Off')
+  assert.match(info.innerHTML, /Override active/)
+  s.getLanguage = () => 'es'
+  s.definitions.set('rain_fix', { spanish: ['Lluvia', 'Sigue el ajuste del lanzador.'] })
+  s.showRow(row)
+  assert.match(info.innerHTML, /Sigue el ajuste del lanzador/)
+  s.getLanguage = () => 'en'
+  s.showRow(row)
   assert.match(info.innerHTML, /Override active/)
   assert.equal(inspector.scrollTop, 0)
   inspector.scrollTop = 50
@@ -593,6 +601,7 @@ test('frame generation disclaimers render in the right inspector instead of inli
   const info = { closest: () => null, append() {} }, live = {}
   const values = { frame_generation: '3x', frame_generator: 'fsr', frame_warp: 'on' }
   const s = {
+    definitions: new Map(), getLanguage: () => 'en',
     el: id => id === 'row-info' ? info : live,
     document: { querySelector: () => null },
     settingCopy: {

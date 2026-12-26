@@ -10,6 +10,8 @@ use serde::Serialize;
 #[allow(dead_code)]
 #[path = "../../../crates/larp-game/src/settings.rs"]
 mod title;
+#[path = "../../../crates/larp-overlay/src/lang/es_settings.rs"]
+mod es_settings;
 pub use title::{Page, SETTINGS};
 
 pub type Values = BTreeMap<String, String>;
@@ -21,6 +23,7 @@ pub struct Definition {
     key: &'static str,
     label: &'static str,
     description: &'static str,
+    spanish: Option<(&'static str, &'static str)>,
     choices: Vec<&'static str>,
     default_detail: Option<&'static str>,
     advanced: bool,
@@ -109,6 +112,7 @@ pub fn definitions() -> Vec<Definition> {
             key: def.key,
             label: def.label,
             description: def.about,
+            spanish: es_settings::setting(def.key),
             choices: def.choices.iter().map(|choice| choice.text).collect(),
             default_detail: default_detail(def),
             advanced: def.page == Page::Untested,
@@ -689,6 +693,17 @@ mod tests {
             .collect();
         assert_eq!(save(dir.path(), &reset).unwrap(), parse(original));
         assert_eq!(fs::read_to_string(&file).unwrap(), original);
+    }
+
+    #[test]
+    fn spanish_help_covers_every_setting_including_engine_overrides() {
+        let defs = definitions();
+        assert!(defs.iter().any(|d| d.advanced));
+        for d in &defs {
+            let (label, about) = d.spanish.unwrap_or_else(|| panic!("Missing Spanish copy for {}", d.key));
+            assert!(!label.trim().is_empty(), "{}", d.key);
+            assert!(!about.trim().is_empty() && about != d.description, "{}", d.key);
+        }
     }
 
     #[test]

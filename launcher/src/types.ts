@@ -208,6 +208,7 @@ export interface Config {
 
 export interface Definition {
   key: string
+  spanish?: [string, string] | null
   label: string
   description: string
   choices: string[]

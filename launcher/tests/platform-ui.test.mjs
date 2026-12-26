@@ -378,3 +378,18 @@ test('recording is a single explicit Play, never saved in a configuration or car
   assert.deepEqual(s.calls.filter(([name]) => name === 'start_process').map(([, args]) => args.capture), [capture, null, null])
   assert.deepEqual(structuredClone(s.config), original)
 })
+
+test('Play resolves the current UI language without overwriting Auto or subtitles', async () => {
+  const s = fixture()
+  s.config.language = 'auto'
+  s.config.launch.gameLanguage = 'pt-BR'
+  for (const active of ['es', 'en', 'zh-TW']) {
+    s.getLanguage = () => active
+    await s.launchProcess('play')
+    const [name, args] = s.calls.at(-1)
+    assert.equal(name, 'start_process')
+    assert.equal(args.config.language, active)
+    assert.equal(args.config.launch.gameLanguage, 'pt-BR')
+    assert.equal(s.config.language, 'auto')
+  }
+})

@@ -517,7 +517,8 @@ function renderUpscalerModeSelectHtml(id: string, disabled = false): string {
 
 function renderTitleSettingRow(def: Definition): string {
   const decoration = def.key === 'decoration_resolution_shift' ? decorationResolution : undefined
-  const label = decoration?.label ?? def.label
+  const spanish = def.spanish && getLanguage() === 'es' ? def.spanish : undefined
+  const label = spanish?.[0] ?? decoration?.label ?? def.label
   const isRes = def.launchOnly && def.key === 'resolution'
   const current = isRes ? state.config.launch.resolution : displayChoice(def.key)
   const modified = isRes ? isLaunchModified('resolution') : isTitleModified(def.key)
@@ -526,7 +527,7 @@ function renderTitleSettingRow(def: Definition): string {
   const desc = dim.disabled && dim.offHint ? dim.offHint
     : def.key === 'upscaler_mode' && isSeriesS() && !nativeAvailable()
       ? 'Series S DLAA requires DLSS and a resolution up to 2560×1440.'
-      : friendlyDescriptions[def.key] ?? (def.advanced ? '' : def.description)
+      : spanish?.[1] ?? friendlyDescriptions[def.key] ?? (def.advanced ? '' : def.description)
 
   let controlHtml = ''
   let cellClass = 'setting-control-cell'

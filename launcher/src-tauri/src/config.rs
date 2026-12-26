@@ -195,7 +195,7 @@ pub struct LaunchOptions {
     pub mfg_unlocker: PathBuf,
     /// Pipeline compile threads (`LARP_PIPELINE_WORKERS`, `--jobs`); `None` lets the game choose.
     pub pipeline_workers: Option<u8>,
-    /// Language of the in-game F9/F10 overlays (`LARP_OVERLAY_LANG`); `auto` follows the launcher.
+    /// Legacy preference retained for config compatibility. F9 and F10 follow the launcher.
     pub overlay_language: String,
     /// Verbose logs and GPU debugging for a bug report (`LARP_DIAGNOSTIC` and friends).
     pub diagnostic_mode: bool,
@@ -372,7 +372,7 @@ pub const SUPPORTED_GAME_LANGUAGES: &[&str] = &[
     "pl-PL", "ko-KR", "zh-CN", "zh-TW",
 ];
 
-pub const SUPPORTED_OVERLAY_LANGUAGES: &[&str] = &["auto", "en", "zh-CN"];
+pub const SUPPORTED_OVERLAY_LANGUAGES: &[&str] = &["auto", "en", "es", "zh-CN"];
 
 #[derive(Clone, Debug, Deserialize, PartialEq, Serialize)]
 #[serde(default, rename_all = "camelCase")]

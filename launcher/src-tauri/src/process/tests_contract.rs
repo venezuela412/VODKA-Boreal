@@ -10,6 +10,8 @@ fn fixture(root: &Path) -> Config {
     crate::config::write_test_title(&game, "".as_ref());
     fs::write(root.join("vodka.exe"), "").unwrap();
     Config {
+        // Keep command snapshots independent of the test machine's UI locale.
+        language: "en".into(),
         paths: config::Paths {
             larp_exe: root.join("vodka.exe"),
             game_dir: game,
@@ -69,6 +71,7 @@ fn play() -> Env {
     env.extend([
         ("LARP_MNK_BINDINGS", "@/game $ 雪/bindings.ini"),
         ("LARP_SKIP_INTRO", "1"),
+        ("LARP_OVERLAY_LANG", "en"),
         ("LARP_OVERLAY_THEME", "ember"),
         ("LARP_PERF_OVERLAY", "0"),
     ]);
@@ -103,6 +106,29 @@ fn action(config: &Config, root: &Path, kind: Kind, translate: bool) -> Command 
     let mut child = prepare_command_for_adapter(config, root, kind, None).unwrap();
     append_action_args(&mut child, config, kind, translate);
     child
+}
+
+#[test]
+fn overlay_follows_launcher_and_never_changes_subtitles() {
+    use super::environment::overlay_language;
+    for (system, expected) in [
+        (Some("es-VE"), "es"), (Some("ES_mx"), "es"), (Some("es-419"), "es"),
+        (Some("zh-TW"), "zh-CN"), (Some("en-US"), "en"), (Some("fr"), "en"), (None, "en"),
+    ] {
+        assert_eq!(overlay_language("auto", system), expected);
+        assert_eq!(overlay_language("es", system), "es");
+    }
+    let dir = tempfile::tempdir().unwrap();
+    let mut config = fixture(dir.path());
+    config.launch.overlay_language = "zh-CN".into();
+    config.launch.game_language = "pt-BR".into();
+    for (language, expected) in [("es", "es"), ("en", "en"), ("zh-CN", "zh-CN"), ("zh-TW", "zh-CN"), ("fr", "en")] {
+        config.language = language.into();
+        let child = action(&config, dir.path(), Kind::Play, false);
+        let env = |key: &str| child.get_envs().find(|(k, _)| *k == key).and_then(|(_, v)| v).and_then(|v| v.to_str());
+        assert_eq!(env("LARP_OVERLAY_LANG"), Some(expected));
+        assert_eq!(env("LARP_GAME_LANGUAGE"), Some("pt-BR"));
+    }
 }
 
 #[test]
@@ -244,6 +270,7 @@ fn configured_play_and_preparation_have_distinct_environment_contracts() {
     assert!(!root.join(MFG_UI_INI).exists());
     expected.extend([
         ("LARP_MNK_BINDINGS", "@/custom.ini"),
+        ("LARP_OVERLAY_LANG", "en"),
         ("LARP_OVERLAY_THEME", "ember;accent=#abcdef"),
     ]);
     assert_command(

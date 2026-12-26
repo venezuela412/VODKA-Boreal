@@ -31,7 +31,7 @@ export function searchAliases(key: string, def?: Definition): string[] {
   const parts = [
     settingCopy[key]?.label, settingCopy[key]?.description, def?.label, friendlyDescriptions[key], def?.description, launch?.label, launch?.description,
     action?.label, action?.description, path?.label, path?.help,
-    ...(def?.choices ?? []), ...(launch?.choices?.flat() ?? []),
+    ...(def?.spanish ?? []), ...(def?.choices ?? []), ...(launch?.choices?.flat() ?? []),
     ...(segmentedTitleControls[key] ?? []).map(o => o.label),
   ]
   if (key.startsWith('runner-')) parts.push('Launch overrides', 'Inherit')

@@ -53,6 +53,15 @@ pub(super) fn apply_truekeys_compat(
     true
 }
 
+pub(super) fn overlay_language(launcher: &str, system: Option<&str>) -> &'static str {
+    let tag = if launcher == "auto" { system.unwrap_or("en") } else { launcher };
+    match tag.trim().split(['-', '_']).next().unwrap_or("") {
+        code if code.eq_ignore_ascii_case("es") => "es",
+        code if code.eq_ignore_ascii_case("zh") => "zh-CN",
+        _ => "en",
+    }
+}
+
 pub(super) fn overlay_theme_env(theme: &config::Theme) -> String {
     let mut parts = Vec::with_capacity(1 + theme.colors.len());
     parts.push(theme.preset.clone());
@@ -383,13 +392,10 @@ pub(super) fn build_for_adapter(
             child.env("LARP_MNK_BINDINGS", bindings);
         }
         child.env("LARP_OVERLAY_THEME", overlay_theme_env(&config.theme));
-        // The F9/F10 language: chosen, else the launcher's when it is Chinese.
-        let overlay = &config.launch.overlay_language;
-        if !overlay.is_empty() && overlay != "auto" {
-            child.env("LARP_OVERLAY_LANG", overlay);
-        } else if config.language.get(..2).is_some_and(|lang| lang.eq_ignore_ascii_case("zh")) {
-            child.env("LARP_OVERLAY_LANG", &config.language);
-        }
+        // F9/F10 use the UI language even when the game or an old profile
+        // specifies another language. Quick Play has no webview to resolve Auto.
+        let system = (config.language == "auto").then(config::system_language).flatten();
+        child.env("LARP_OVERLAY_LANG", overlay_language(&config.language, system.as_deref()));
     }
 
     // Shader preparation looks up Play's warm manifest before checking previously drawn shaders.

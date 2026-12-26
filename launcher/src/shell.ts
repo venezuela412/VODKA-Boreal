@@ -7,7 +7,7 @@ import { setPlayWhenDone } from './preparation'
 import { checkForUpdates, dismissUpdate, drawUpdateUi, guardRepeat, positionUpdateMenu, showPreviousVersions, showUpdate, updateLocksClose } from './updates'
 import { icons, pathsReady } from './controls'
 import { flashCopied, renderNotice, setNotice, updateSyncPill } from './feedback'
-import { setLanguage, t } from './i18n'
+import { getLanguage, setLanguage, t } from './i18n'
 import { updateCrashCard } from './pages/crash-card'
 import { refreshBindings } from './pages/keybinds'
 import { logsPage, renderLogActions, runLogAction } from './pages/logs'
@@ -590,7 +590,10 @@ async function launchProcess(kind: ProcessKind, playAfter = false,
     if (kind === 'play' && state.beforePlay && !await state.beforePlay()) return
     if (kind === 'shaders') setPlayWhenDone(playAfter)
     await invoke<void>('start_process', {
-      config: state.config, kind, changes: {}, capture: kind === 'play' ? recording ?? null : null,
+      // Resolve Auto for this launch only, including the browser fallback
+      // when Windows does not report a language. Keep the saved choice intact.
+      config: state.config.language === 'auto' ? { ...state.config, language: getLanguage() } : state.config,
+      kind, changes: {}, capture: kind === 'play' ? recording ?? null : null,
     })
   } catch (error) {
     if (kind === 'shaders') setPlayWhenDone(false)

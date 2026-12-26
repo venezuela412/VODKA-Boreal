@@ -198,10 +198,6 @@ export const settingCopy: Record<string, SettingCopy> = {
   },
   hdr_brightness: { label: 'Picture brightness', description: 'Overall picture brightness in HDR.' },
   perfOverlay: { label: 'Performance overlay' },
-  overlayLanguage: {
-    label: 'F10 Menu Language',
-    description: 'Language of the in-game F9 and F10 overlays. Auto follows the launcher.',
-  },
   panel_scale: { label: 'Performance overlay size' },
   perf_alerts: { label: 'Performance alerts' },
   panel_position: { label: 'Performance overlay position', description: 'Which corner of the screen shows F9.' },
@@ -301,7 +297,10 @@ export const settingCopy: Record<string, SettingCopy> = {
   },
   ultimateEdition: { label: 'Ultimate Edition', description: 'Turn on if you own it.' },
   addOnPack: { label: 'Add-on Pack', description: 'Turn on if you own it.' },
-  language: { label: 'Language' },
+  language: {
+    label: 'Language',
+    description: 'Language of the in-game F9 and F10 overlays. Auto follows the launcher.',
+  },
   uiScale: { label: 'Interface size' },
   theme: { label: 'Theme' },
   autoMinimize: { label: 'While playing', description: 'The launcher comes back when you quit the game.' },

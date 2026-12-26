@@ -21,7 +21,10 @@ function switchLabels(key: string): string[] {
 }
 
 export function prepareRow(row: HTMLElement, key: string): void {
-  const copy = settingCopy[key]
+  const spanish = state.definitions.get(key)?.spanish
+  const copy: SettingCopy | undefined = spanish && getLanguage() === 'es'
+    ? { ...settingCopy[key], label: spanish[0], description: spanish[1] }
+    : settingCopy[key]
   const label = row.querySelector<HTMLElement>('.setting-label')
   if (!label) return
   row.tabIndex = -1
@@ -313,7 +316,10 @@ export function showRow(row?: HTMLElement): void {
   }
   row.classList.add('focused')
   const key = row.dataset.rowKey!
-  const copy = settingCopy[key]
+  const spanish = state.definitions.get(key)?.spanish
+  const copy: SettingCopy | undefined = spanish && getLanguage() === 'es'
+    ? { ...settingCopy[key], label: spanish[0], description: spanish[1] }
+    : settingCopy[key]
   const hint = getFieldDimState(key).offHint
   const original = row.querySelector<HTMLElement>('.setting-desc')?.textContent?.trim()
   const platformHint =
@@ -322,7 +328,7 @@ export function showRow(row?: HTMLElement): void {
     !platformHint && copy?.description
       ? t(copy.description)
       : state.definitions.get(key)?.advanced
-        ? t(settingCopy.experimental.description!)
+        ? t(state.definitions.get(key)?.description || settingCopy.experimental.description!)
         : original || t(state.definitions.get(key)?.description ?? '')
   const reason =
     key === 'aimSensitivity' && !state.bindingsState?.nativeAim
