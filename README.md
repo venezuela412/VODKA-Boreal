@@ -1,20 +1,28 @@
 # VODKA Boreal
 
-**Español** · [English](README.en.md) · [v1.0.0-pre.6 (Preview)](https://github.com/venezuela412/VODKA-Boreal/releases/tag/v1.0.0-pre.6)
+**Español** · [English](README.en.md) · [v1.0.0-pre.7 (Preview)](https://github.com/venezuela412/VODKA-Boreal/releases/tag/v1.0.0-pre.7)
 
 Launcher portátil para consolas de mano con Windows y gráficos AMD Radeon. Elige la carpeta del juego y Boreal ajusta el perfil de Xbox Series X según la GPU y la pantalla.
 
-**[Descargar ZIP para Windows x64](https://github.com/venezuela412/VODKA-Boreal/releases/download/v1.0.0-pre.6/VODKA-Boreal-Win64.zip)** · [SHA-256](https://github.com/venezuela412/VODKA-Boreal/releases/download/v1.0.0-pre.6/SHA256SUMS.txt) · [Versiones](https://github.com/venezuela412/VODKA-Boreal/releases)
+**[Descargar ZIP para Windows x64](https://github.com/venezuela412/VODKA-Boreal/releases/download/v1.0.0-pre.7/VODKA-Boreal-Win64.zip)** · [SHA-256](https://github.com/venezuela412/VODKA-Boreal/releases/download/v1.0.0-pre.7/SHA256SUMS.txt) · [Versiones](https://github.com/venezuela412/VODKA-Boreal/releases)
 
 > **Si ya usas Boreal, actualiza desde el launcher** y conserva la carpeta `shader-replace` verificada. GitHub [bloqueó los repositorios originales](https://github.com/github/dmca/blob/master/2026/12/2026-12-22-take-two.md) el 22 de diciembre. Una instalación nueva puede quedarse sin el paquete de shaders necesario para arrancar. Ese paquete se descarga por separado.
 
-![Inicio de Boreal con la Radeon 8060S, 1200p y límite de 45 FPS. Datos simulados.](https://raw.githubusercontent.com/venezuela412/VODKA-Boreal/v1.0.0-pre.6/docs/boreal-es.png)
+![Inicio de Boreal con la Radeon 8060S, 1200p y límite de 45 FPS. Datos simulados.](https://raw.githubusercontent.com/venezuela412/VODKA-Boreal/v1.0.0-pre.7/docs/boreal-es.png)
 
 ## Empezar
 
 1. Extrae el ZIP completo en una carpeta con permiso de escritura. Abre **`vodka-launcher.exe`**. Deja `vodka.exe` y la carpeta `webview2` a su lado.
 2. Pulsa **Elegir carpeta** y selecciona la que contiene `MicrosoftGame.config`. Si ya aparece la ruta correcta, pulsa **Usar esta carpeta**.
 3. Pulsa **Recomendado** y luego **Jugar**. El primer inicio puede tardar mientras descarga componentes y prepara shaders. **EN** cambia el idioma.
+
+## Probar 50 FPS en una portátil de 8 GB de VRAM
+
+1. Pulsa **Recomendado** y cambia el límite de **45** a **50**. Empieza en **1920 × 1080** o **1920 × 1200** según tu pantalla. Usa **FSR Calidad** y deja la distancia en **Auto**.
+2. En un Z1 Extreme empieza con FSR 3.1. En una Radeon 8050S o 8060S prueba FSR 4. Desactiva AFMF en Adrenalin para medir los fotogramas del juego.
+3. Tras preparar la caché, pulsa **Grabar y jugar** y recorre una calle con tráfico. En el TXT busca **P99**. Si queda por debajo de 22,22 ms, al menos el 99 % de los intervalos registrados en el mundo está dentro del tiempo de 45 FPS. Revisa también las pausas de más de 50 ms.
+
+La gestión de memoria se ajusta al presupuesto que informa Windows. En una APU, la reserva de la BIOS y ese presupuesto pueden ser distintos. [Cómo interpretar la VRAM y los tirones](AMD-PORTATIL.md#memoria-gráfica-y-50-fps)
 
 ## Más de 1200p
 
@@ -47,7 +55,7 @@ También puedes elegir **3840 × 2160** o **3840 × 2400**. En una pantalla más
 
 ## Imagen y rendimiento
 
-Los perfiles portátiles usan **Xbox Series X sin generación de fotogramas**. El límite inicial es 45 FPS. Prueba 60 en la misma zona después de preparar la caché. Los FPS sostenidos dependen de la escena, la potencia y la temperatura.
+Los perfiles portátiles usan **Xbox Series X sin generación de fotogramas**. El límite inicial es 45 FPS. Prueba 50 y 60 en la misma zona después de preparar la caché. Los FPS sostenidos dependen de la escena, la potencia y la temperatura.
 
 | Equipo y pantalla | Punto de partida con Recomendado |
 |---|---|

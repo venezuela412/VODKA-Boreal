@@ -1,20 +1,28 @@
 # VODKA Boreal
 
-[Español](README.md) · **English** · [v1.0.0-pre.6 (Preview)](https://github.com/venezuela412/VODKA-Boreal/releases/tag/v1.0.0-pre.6)
+[Español](README.md) · **English** · [v1.0.0-pre.7 (Preview)](https://github.com/venezuela412/VODKA-Boreal/releases/tag/v1.0.0-pre.7)
 
 Portable launcher for AMD handheld PCs running Windows. Choose your game folder and Boreal selects an Xbox Series X preset based on your GPU and display.
 
-**[Download the Windows x64 ZIP](https://github.com/venezuela412/VODKA-Boreal/releases/download/v1.0.0-pre.6/VODKA-Boreal-Win64.zip)** · [SHA-256](https://github.com/venezuela412/VODKA-Boreal/releases/download/v1.0.0-pre.6/SHA256SUMS.txt) · [Releases](https://github.com/venezuela412/VODKA-Boreal/releases)
+**[Download the Windows x64 ZIP](https://github.com/venezuela412/VODKA-Boreal/releases/download/v1.0.0-pre.7/VODKA-Boreal-Win64.zip)** · [SHA-256](https://github.com/venezuela412/VODKA-Boreal/releases/download/v1.0.0-pre.7/SHA256SUMS.txt) · [Releases](https://github.com/venezuela412/VODKA-Boreal/releases)
 
 > **Already using Boreal?** Update from the lower left of the launcher. Keep your verified `shader-replace` folder. GitHub [disabled the upstream repositories](https://github.com/github/dmca/blob/master/2026/12/2026-12-22-take-two.md) on December 22. A fresh install can stall if the required shader pack is unavailable. The ZIP does not include that pack.
 
-![Boreal home screen with a simulated Radeon 8060S, 1200p and a 45 FPS cap.](https://raw.githubusercontent.com/venezuela412/VODKA-Boreal/v1.0.0-pre.6/docs/boreal-en.png)
+![Boreal home screen with a simulated Radeon 8060S, 1200p and a 45 FPS cap.](https://raw.githubusercontent.com/venezuela412/VODKA-Boreal/v1.0.0-pre.7/docs/boreal-en.png)
 
 ## Quick start
 
 1. Extract the entire ZIP into a writable folder. Open **`vodka-launcher.exe`**. Keep `vodka.exe` and the `webview2` folder next to it. Tap **EN** to switch from Spanish.
 2. Tap **Choose folder** and select the folder containing `MicrosoftGame.config`. If the saved path is correct, tap **Use this folder**.
 3. Select **Recommended**, then **Play**. The first launch can take a while as components download and shaders compile.
+
+## Trying 50 FPS with 8 GB of VRAM
+
+1. Select **Recommended** and change the cap from **45** to **50**. Start at **1920 × 1080** or **1920 × 1200** to match your screen. Try **FSR Quality** and **Auto** draw distance.
+2. Start with FSR 3.1 on a Z1 Extreme or try FSR 4 on a Radeon 8050S or 8060S. Disable AFMF in Adrenalin to measure game frames.
+3. Warm up the cache, then use **Record & play** on a busy street. Check **P99** in the TXT. Below 22.22 ms, at least 99% of recorded world frames met the 45 FPS budget. Also check for hitches above 50 ms.
+
+Boreal uses the memory budget reported by Windows. On an APU this can differ from the BIOS reservation. A negative **Minimum VRAM headroom** means usage exceeded the reported budget. If GPU paging stalls also appear, start with lighter textures.
 
 ## Above 1200p
 
@@ -47,7 +55,7 @@ View has two overlapping squares. Menu has three lines. R3 means pressing the ri
 
 ## Image quality and performance
 
-Handheld presets use **Xbox Series X with frame generation off**. Start at the 45 FPS cap. Try 60 in the same scene with a warm cache. Sustained performance depends on the scene, power and cooling.
+Handheld presets use **Xbox Series X with frame generation off**. Start at the 45 FPS cap. Try 50 and 60 in the same scene with a warm cache. Sustained performance depends on the scene, power and cooling.
 
 | Hardware and display | Recommended starting point |
 |---|---|

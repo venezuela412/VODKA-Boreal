@@ -63,3 +63,38 @@ fn fifty_has_a_twenty_ms_budget_and_ignores_asset_and_gpu_stalls() {
         assert_eq!(change, first);
     }
 }
+
+#[test]
+fn compare_portable_eviction_goals_to_the_previous_policy() {
+    // All values are MiB. Replay a spike 20 MiB before the new soft target
+    // with 32 MiB of space in the texture heaps. Compare demand for free
+    // space, not actual bytes released (the cache holds whole textures).
+    const MIB: u64 = 1 << 20;
+    for (size, previous, current, old_goal, new_goal) in [
+        (4096, 3936, 3840, 108, 32),
+        (6144, 5952, 5760, 140, 32),
+        (7168, 6944, 6720, 172, 32),
+        (8192, 7936, 7680, 204, 32),
+        (9216, 8928, 8800, 396, 32),
+        (10240, 9920, 9920, 588, 588),
+        (16384, 15872, 15872, 972, 972),
+    ] {
+        let budget = size * MIB;
+        let normal = (budget / 32).max(160 * MIB);
+        let target = budget - portable::margin(budget, normal);
+        let reserve = (budget / 16).clamp(256 * MIB, 1024 * MIB);
+        let used = target - 20 * MIB;
+        let free = 32 * MIB;
+        assert_eq!(budget - normal, previous * MIB);
+        assert_eq!(target, current * MIB);
+        assert_eq!((used + reserve).saturating_sub(previous * MIB + free), old_goal * MIB);
+        let asked = (used + reserve).saturating_sub(target);
+        let goal = portable::trim_goal(budget, used, target, free, asked);
+        assert_eq!(goal.saturating_sub(free), new_goal * MIB);
+        // Full demand is restored at the target, including an overspend.
+        for used in [target, budget, budget + 250 * MIB] {
+            let asked = used + reserve - target;
+            assert_eq!(portable::trim_goal(budget, used, target, free, asked), asked);
+        }
+    }
+}

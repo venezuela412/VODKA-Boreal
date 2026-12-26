@@ -1,3 +1,47 @@
+# Validación de VODKA Boreal 1.0.0-pre.7
+
+**No hay una medición de FPS en el juego para esta versión.** El perfil de 50 FPS fija un intervalo de 20 ms. La gestión de memoria busca evitar picos de trabajo y dejar margen a las cargas. Falta comprobar en una portátil AMD el efecto en los tiempos de fotograma, las texturas y los cierres.
+
+| Prueba | Resultado |
+|---|---|
+| [Windows x64 con MSVC](https://github.com/venezuela412/VODKA-Boreal/actions/runs/52003898085) | 441 pruebas del launcher aprobadas, cero fallos. Dos casos omitidos en el grupo general. Uno se ejecuta como proceso hijo y el caso de uniones NTFS pasó aparte. También pasaron 18 pruebas de lógica del núcleo y las de PowerShell. |
+| Windows x64 en Wine | 439 pruebas del launcher aprobadas y dos omitidas. Las ocho del grabador pasaron también por separado. |
+| Interfaz | 354 pruebas, comprobación de tipos y compilación de producción aprobadas. En Chromium con el entorno nativo simulado se comprobaron las 21 combinaciones de tamaño y límite, el modo nativo, el mando, los idiomas, las actualizaciones y la captura. |
+| Informe de volumen | Con 108 000 intervalos y 2160 muestras simuladas, el TXT y el resumen del ZIP coincidieron. Se verificaron los porcentajes contra el CSV, un déficit máximo de 150 MiB y diez esperas de paginación introducidas en los datos. |
+| Memoria | La prueba adicional de comparación lleva el total local a 19 casos de lógica. Se comprobó el margen de 1 a 16 384 MiB y la limpieza con siete presupuestos distintos. |
+
+## Qué cambia en 8 GiB
+
+Boreal calcula el objetivo a partir del presupuesto local de Windows, limitado por la opción manual de presupuesto si se especificó. Hasta 8 GiB se reserva como mínimo la mayor cantidad entre 160 MiB y 1/16 del presupuesto. Entre 8 y 10 GiB el margen adicional se reduce de forma continua. En presupuestos de 10 GiB o más se conserva el cálculo de pre.6.
+
+Mientras el uso está por debajo del objetivo, el núcleo limita el espacio adicional solicitado a la caché de texturas en cada fotograma. Pide hasta 16 MiB si quedan más de 128 MiB hasta el objetivo, o 32 MiB si queda menos margen. Las texturas se liberan enteras. La cantidad real puede variar y el límite de tamaño de la caché sigue teniendo prioridad. Al alcanzar el objetivo deja de aplicarse el tope de 16 o 32 MiB. Los bloques completamente vacíos pueden liberarse tras cuatro segundos cerca del objetivo o dos segundos cuando quedan 256 MiB o menos de presupuesto. Se conserva la respuesta de emergencia si se supera el presupuesto o hay una espera de paginación con presión.
+
+### Comparación reproducible
+
+Ejemplo calculado con 32 MiB libres en los bloques de texturas y un uso 20 MiB por debajo del objetivo nuevo. Ambos cálculos reciben exactamente el mismo uso en cada fila. La última columna indica cuánto espacio adicional se pide a la caché en la primera pasada. No representa memoria liberada en una partida.
+
+| Presupuesto | Objetivo pre.6 | Objetivo pre.7 | Petición pre.6 → pre.7 |
+|---|---|---|---|
+| 6144 MiB | 5952 MiB | 5760 MiB | 140 → 32 MiB |
+| 7168 MiB | 6944 MiB | 6720 MiB | 172 → 32 MiB |
+| 8192 MiB | 7936 MiB | 7680 MiB | 204 → 32 MiB |
+| 10 240 MiB | 9920 MiB | 9920 MiB | 588 → 588 MiB |
+
+Desde la raíz del código fuente, con Rust estable en Windows, ejecuta las mismas funciones sin abrir el juego.
+
+```powershell
+rustc --edition 2024 --test scripts/test-frame-pacing.rs -o "$env:TEMP/boreal-pacing.exe"
+& "$env:TEMP/boreal-pacing.exe"
+```
+
+## Referencias consultadas el 26 de diciembre de 2026
+
+- [VODKA-IS-BETTER-TRIM 0.9.2-trim.1](https://github.com/shepy-dev/VODKA-IS-BETTER-TRIM/releases/tag/v0.9.2-trim.1) describe la liberación temprana de bloques vacíos en tarjetas de hasta 10 GiB. Aquí se conserva el umbral anterior de compactación para evitar trabajo extra de copia durante el recorrido.
+- [Redline 0.5.0](https://github.com/xSavunBeyHD/redline/releases/tag/v0.5.0) documenta un margen preventivo para la RX 6600. Publica entre 24,7 y 30,1 FPS del juego y entre 48 y 58 con generación. Boreal mantiene desactivada la generación y no fuerza la descarga de la caché del controlador.
+- [Vodka_AMD 0.9.0-amd.3](https://github.com/Momenzi/Vodka_AMD/releases/tag/v0.9.0-amd.3) usa bloques más pequeños en tarjetas de 8 GB. El [informe del proyecto](https://github.com/Momenzi/Vodka_AMD) cita 36 FPS diurnos en la RX 6600 XT con amd.2, a 1080p con FSR Calidad. Esa medición no se puede extrapolar a una APU.
+
+Para probar en una portátil, compara los dos recorridos con idéntica resolución, perfil de energía y caché preparada. Cambia solo `LARP_BOREAL_VRAM=0` entre las dos series. Revisa P99 y pausas por minuto, además del margen mínimo y los incrementos de paginación. [Guía de lectura del informe](AMD-PORTATIL.md#memoria-gráfica-y-50-fps)
+
 # Validación de VODKA Boreal 1.0.0-pre.6
 
 **Pendiente de medir en una portátil AMD con el juego.** Los límites de 45 y 60 FPS y los tamaños de salida son ajustes solicitados. Para saber si una GPU puede mantenerlos faltan tiempos de fotograma en el mundo abierto. Tampoco se ha podido confirmar la desaparición de los destellos blancos ni descartar cierres.

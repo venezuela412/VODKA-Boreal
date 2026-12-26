@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.0.0-pre.7 · VODKA Boreal
+
+- Límite de 50 FPS en las siete resoluciones de Series X, sin generación de fotogramas. Mantiene el ajuste de población según el tiempo disponible por fotograma.
+- Mayor margen para cargas de texturas en presupuestos DXGI pequeños. Se liberan antes los bloques de memoria gráfica vacíos y se reparte el descarte de texturas en caché mientras queda margen.
+- El TXT muestra el porcentaje de intervalos dentro de los tiempos de 45, 50 y 60 FPS, el margen mínimo de VRAM, la presión máxima de texturas y las esperas de paginación observadas.
+- `play.ps1` y `test-route.ps1` admiten 50 FPS. La columna `Over50Pct` mide intervalos que superan 20 ms. `Over50ms` sigue contando las pausas de más de 50 ms.
+
 ## 1.0.0-pre.6 · VODKA Boreal
 
 - El selector de resolución añade 1440p, 1600p, 2160p y 2400p a 45 o 60 FPS en Series X sin generación de fotogramas. Muestra la resolución interna estimada, la salida y el tamaño de pantalla.
