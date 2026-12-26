@@ -91,6 +91,7 @@ export type ImageOptions = {
   borealFsr: string
   borealWait: boolean
   borealDistance: string
+  borealPopulation: string
 }
 
 // AMD FSR SDK 2.4.0 adds 4.1.2 for Strix/Gorgon (including Halo), Z2 A
@@ -118,6 +119,7 @@ export function recommendedImage(hw: Hardware, size: Size, cap: Limit): ImageOpt
     borealFsr: handheldFsr4(hw) ? '4' : '',
     borealWait: true,
     borealDistance: '',
+    borealPopulation: '',
   }
 }
 
@@ -128,6 +130,7 @@ export function imageOptions(cfg: Partial<ImageOptions>, size: Size, cap: Limit)
     borealFsr: cfg.borealFsr || (!cfg.borealScaler && size === 720 ? '3.1' : ''),
     borealWait: !!cfg.borealWait,
     borealDistance: cfg.borealDistance || '',
+    borealPopulation: cfg.borealPopulation === '50%' || cfg.borealPopulation === '75%' ? cfg.borealPopulation : '',
   }
 }
 

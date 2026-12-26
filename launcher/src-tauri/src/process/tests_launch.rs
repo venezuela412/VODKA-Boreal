@@ -251,6 +251,37 @@ fn portable_play_fsr_uses_the_same_upscaler_in_preparation_without_fg() {
 }
 
 #[test]
+fn protected_population_only_reaches_a_locked_portable_play_session() {
+    let temp = tempfile::tempdir().unwrap();
+    let root = temp.path();
+    let mut cfg = shader_config(root);
+    fs::write(&cfg.paths.larp_exe, b"fixture").unwrap();
+    let plan = |cfg: &Config, kind| prepare_command_for_gpu(cfg, root, kind, None, || None).unwrap();
+    for tier in [crate::presets::Tier::Native1080p50, crate::presets::Tier::Native1200p60] {
+        crate::presets::apply_to_launch(tier, &mut cfg.launch);
+        for base in ["50%", "75%"] {
+            cfg.launch.boreal_population = base.into();
+            let cmd = plan(&cfg, Kind::Play);
+            for (key,value) in [
+                ("LARP_CROWD_DENSITY",base), ("LARP_TRAFFIC_DENSITY",base),
+                ("LARP_BOREAL_KEEP_POPULATION","1"), ("LARP_BOREAL_TARGET_FPS",tier.frame_rate()),
+                ("LARP_FRAME_GENERATION","off"), ("LARP_XESS_FG","0"),
+            ] {
+                assert_eq!(child_env(&cmd, key), Some(std::ffi::OsStr::new(value)), "{key}");
+            }
+            assert!(child_env(&plan(&cfg, Kind::Shaders), "LARP_BOREAL_KEEP_POPULATION").is_none());
+        }
+        cfg.launch.graphics_override = true;
+        assert!(child_env(&plan(&cfg, Kind::Play), "LARP_BOREAL_KEEP_POPULATION").is_none());
+        cfg.launch.graphics_override = false;
+        cfg.launch.boreal_population.clear();
+        let original = plan(&cfg, Kind::Play);
+        assert!(child_env(&original, "LARP_BOREAL_KEEP_POPULATION").is_none());
+        assert_eq!(child_env(&original, "LARP_CROWD_DENSITY"), Some("25%".as_ref()));
+    }
+}
+
+#[test]
 fn portable_no_fg_does_not_load_a_saved_nvidia_plugin() {
     let temp = tempfile::tempdir().unwrap();
     let root = temp.path();

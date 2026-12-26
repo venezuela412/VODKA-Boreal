@@ -211,6 +211,8 @@ pub struct LaunchOptions {
     pub boreal_textures: String,
     pub boreal_wait: bool,
     pub boreal_distance: String,
+    /// Base ambient density. Empty keeps the original preset and adaptive policy.
+    pub boreal_population: String,
     /// Extra environment variables for the game, after the launcher's own.
     pub custom_env: BTreeMap<String, String>,
 }
@@ -312,6 +314,7 @@ impl Default for LaunchOptions {
             boreal_textures: String::new(),
             boreal_wait: false,
             boreal_distance: String::new(),
+            boreal_population: String::new(),
             custom_env: BTreeMap::new(),
         }
     }
@@ -616,6 +619,7 @@ impl Config {
         ensure!(
             matches!(options.boreal_scaler.as_str(), "" | "taa" | "native" | "ultra quality" | "quality" | "balanced" | "performance")
                 && matches!(options.boreal_fsr.as_str(), "" | "3.1" | "4")
+                && matches!(options.boreal_population.as_str(), "" | "50%" | "75%")
                 && matches!(options.boreal_distance.as_str(), "" | "100%" | "150%")
                 && matches!(options.boreal_textures.as_str(), "" | "full" | "1 level down" | "2 levels down"),
             "Unsupported Boreal image settings"

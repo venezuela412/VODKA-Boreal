@@ -455,6 +455,11 @@ pub fn tier_changes(config: &Config, tier: Tier) -> Values {
             let version = launch.boreal_fsr.as_str();
             changes.insert("fsr_version".into(), if version.is_empty() { DEFAULT } else { version }.into());
         }
+        if !launch.boreal_population.is_empty() {
+            for key in ["crowd_density", "traffic_density"] {
+                changes.insert(key.into(), launch.boreal_population.clone());
+            }
+        }
         if !launch.boreal_distance.is_empty() {
             changes.insert("draw_scale".into(), launch.boreal_distance.clone());
         }
@@ -542,6 +547,38 @@ pub fn amd_driver_meets_minimum(raw: &str) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn protected_population_preserves_image_settings_on_all_portable_tiers() {
+        let mut cfg = Config::default();
+        for tier in Tier::ALL.into_iter().filter(|tier| tier.handheld()) {
+            apply_to_launch(tier, &mut cfg.launch);
+            cfg.launch.boreal_population.clear();
+            cfg.launch.boreal_fsr = "4".into();
+            cfg.launch.boreal_scaler = "quality".into();
+            cfg.launch.boreal_textures = "full".into();
+            cfg.launch.boreal_distance = "100%".into();
+            let original = tier_changes(&cfg, tier);
+            for base in ["50%", "75%"] {
+                cfg.launch.boreal_population = base.into();
+                cfg.validate().unwrap();
+                let mut expected = original.clone();
+                expected.insert("traffic_density".into(), base.into());
+                expected.insert("crowd_density".into(), base.into());
+                let changes = tier_changes(&cfg, tier);
+                assert_eq!(changes, expected);
+                let dir = tempfile::tempdir().unwrap();
+                settings::save(dir.path(), &changes).unwrap();
+                let saved = settings::load(dir.path()).unwrap();
+                assert_eq!(saved["traffic_density"], base);
+                assert_eq!(saved["crowd_density"], base);
+                assert_eq!(changes["frame_generation"], "off");
+                assert_eq!(cfg.launch.console, "series-x");
+            }
+        }
+        cfg.launch.boreal_population = "130%".into();
+        assert!(cfg.validate().is_err());
+    }
 
     #[test]
     fn portable_image_settings_cover_both_caps_and_reset_native_fields() {

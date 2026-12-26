@@ -90,6 +90,7 @@ pub(super) const MANAGED_LARP_ENV_KEYS: &[&str] = &[
     "LARP_LAZY_PIPELINES",
     "LARP_WAIT_PIPELINES",
     "LARP_BOREAL_TARGET_FPS",
+    "LARP_BOREAL_KEEP_POPULATION",
     "LARP_PERF_OVERLAY",
     "LARP_HIDE_PIPELINE_BANNER",
     "LARP_GAME_LANGUAGE",
@@ -457,6 +458,9 @@ pub(super) fn build_for_adapter(
         }
         if let Some(cap) = saved_settings.get("frame_rate") {
             child.env("LARP_BOREAL_TARGET_FPS", cap);
+            if !launch.boreal_population.is_empty() {
+                child.env("LARP_BOREAL_KEEP_POPULATION", "1");
+            }
         }
     }
     if locked_tier.is_some_and(|t| t.handheld()) {

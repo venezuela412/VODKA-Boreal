@@ -400,6 +400,16 @@ fn header(config: &Config, hw: &Hardware) -> String {
         l.diagnostic_mode,
         !l.custom_env.is_empty()
     );
+    if !l.graphics_override
+        && crate::presets::Tier::from_id(&l.graphics_preset).is_some_and(|tier| tier.handheld())
+    {
+        let band = match l.boreal_population.as_str() {
+            "50%" => "40-50%",
+            "75%" => "60-75%",
+            _ => "auto",
+        };
+        let _ = writeln!(out, "population_preset={band}");
+    }
     let saved = settings::load(&config.paths.data_dir).unwrap_or_default();
     for key in [
         "frame_rate",

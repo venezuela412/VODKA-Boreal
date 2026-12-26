@@ -105,6 +105,7 @@ export function mountBoreal(commands: Commands) {
       <div class="bo-pick"><h3 id="bo-provider"></h3><div>${button('fsr-auto','Auto')}${button('fsr-3.1','FSR 3.1')}${button('fsr-4','FSR 4 · Experimental')}</div></div>
       <div class="bo-pick"><h3 id="bo-textures"></h3><div>${button('texture-2')}${button('texture-1')}${button('texture-0')}</div></div>
       <div class="bo-pick"><h3 id="bo-distance"></h3><div>${button('distance-auto','Auto')}${button('distance-100','100%')}${button('distance-150','150%')}</div></div>
+      <div class="bo-pick"><h3 id="bo-population"></h3><div role="group" aria-labelledby="bo-population">${button('population-auto','Auto')}${button('population-50','40–50 %')}${button('population-75','60–75 %')}</div></div>
       <div class="bo-tools">${button('wait')}${button('detail')}</div>
       </div>
       <div id="bo-preview"></div>
@@ -215,6 +216,7 @@ export function mountBoreal(commands: Commands) {
     const panel = w && h ? '   ·   ' + bilingual('Pantalla ','Display ') + w + ' × ' + h : ''
     text(get('#bo-preview'),bilingual('Interna estimada ','Estimated render ') + render + ' → ' + pixels(draftSize) + panel)
     text(get('#bo-distance'),bilingual('Distancia de dibujado','Draw distance'))
+    text(get('#bo-population'),bilingual('Peatones y tráfico','Pedestrians and traffic'))
     text(get('#bo-mode'),bilingual('Renderizado','Rendering'))
     text(get('#bo-provider'),bilingual('Versión de FSR','FSR version'))
     text(get('#bo-textures'),bilingual('Texturas','Textures'))
@@ -225,6 +227,10 @@ export function mountBoreal(commands: Commands) {
     }
     for (const size of outputs) pick('size'+size, size === draftSize)
     for (const val of ['auto','100','150']) pick('distance-'+val, (draft.borealDistance || 'auto') === (val === 'auto' ? val : val+'%'))
+    const cap = decodeTier(state.config.launch.graphicsPreset)?.limit
+    const base = cap === 45 ? '20–40 %' : bilingual('12,5–25 %','12.5–25 %')
+    pick('population-auto', !draft.borealPopulation, 'Auto · ' + base)
+    for (const n of ['50','75']) pick('population-'+n, draft.borealPopulation === n+'%')
     pick('detail',draft.borealDistance === '100%' && draft.borealScaler === 'native' && draft.borealTextures === 'full' && draft.borealWait,
       bilingual('Detalle nativo','Native detail'))
     for (const mode of ['taa','native','ultra quality','quality','balanced','performance']) {
@@ -259,7 +265,10 @@ export function mountBoreal(commands: Commands) {
     const output = down
       ? bilingual('La imagen se reducirá al tamaño de la pantalla.', 'The picture will be reduced to fit this display.')
       : imageLabel(draft,getLanguage() === 'es')
-    text(get('#bo-picture-note'),issue || (sizing ? output+aspect+warning : note+' '+(cost ? warning.trim() : caution)))
+    const populationNote = draft.borealPopulation
+      ? bilingual('Más tráfico exige más CPU. La densidad se ajusta si el ritmo baja de 45 FPS.', 'More traffic needs more CPU. Density adjusts if frame rate falls below 45 FPS.')
+      : ''
+    text(get('#bo-picture-note'),issue || (sizing ? output+aspect+warning : [note, cost ? warning.trim() : caution, populationNote].filter(Boolean).join(' ')))
     label('save',bilingual('Aplicar','Apply'))
     label('dismiss',bilingual('Cancelar','Cancel'))
     btn('save').disabled = busy()
@@ -435,6 +444,7 @@ export function mountBoreal(commands: Commands) {
       }
       if (id === 'detail') draft = nativeDetail(draft)
       if (id.startsWith('distance-')) draft.borealDistance = id === 'distance-auto' ? '' : id.slice(9)+'%'
+      if (id.startsWith('population-')) draft.borealPopulation = id === 'population-auto' ? '' : id.slice(11)+'%'
       if (id.startsWith('mode-')) draft.borealScaler = id.slice(5)
       if (id.startsWith('fsr-')) draft.borealFsr = id === 'fsr-auto' ? '' : id.slice(4)
       if (id.startsWith('texture-')) draft.borealTextures = ['full','1 level down','2 levels down'][Number(id.slice(8))]

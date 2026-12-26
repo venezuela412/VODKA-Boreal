@@ -107,11 +107,27 @@ test('Boreal output choices match the Series X list and the FSR 16-pixel grid', 
 
 test('Native detail uses the original draw distance and preserves a manual provider', () => {
   const prior = imageOptions({borealScaler:'quality',borealFsr:'3.1'},1600,60)
-  assert.deepEqual(nativeDetail(prior), {borealScaler:'native',borealFsr:'3.1',borealTextures:'full',borealWait:true,borealDistance:'100%'})
+  assert.deepEqual(nativeDetail(prior), {borealScaler:'native',borealFsr:'3.1',borealTextures:'full',borealWait:true,borealDistance:'100%',borealPopulation:''})
   assert.equal(prior.borealDistance,'')
   const hw = {gpu:'AMD Radeon 8060S Graphics',displayWidth:3840,displayHeight:2400}
   assert.equal(recommendedImage(hw,1600,45).borealScaler,'quality')
   assert.equal(recommendedImage(hw,2400,60).borealScaler,'balanced')
   assert.equal(recommendedImage(hw,1600,60).borealDistance,'')
   assert.equal(recommended({...hw,defaultPreset:'native-1080p-45'}),'native-1200p-45')
+})
+
+test('Population is independent of resolution, the cap and native detail', () => {
+  for (const size of outputs) for (const cap of [45,50,60]) {
+    const hw = {gpu:'AMD Radeon 8060S Graphics'}
+    const base = recommendedImage(hw,size,cap)
+    assert.equal(base.borealPopulation,'')
+    for (const band of ['50%', '75%']) {
+      const expected = {...base,borealPopulation:band}
+      const selected = imageOptions(expected,size,cap)
+      assert.deepEqual(selected,expected)
+      assert.equal(nativeDetail(selected).borealPopulation,band)
+    }
+    assert.equal(imageOptions({},size,cap).borealPopulation,'')
+    assert.equal(imageOptions({borealPopulation:'125%'},size,cap).borealPopulation,'')
+  }
 })
