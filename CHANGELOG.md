@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.0.0-pre.9 · VODKA Boreal
+
+- Si un aumento de densidad se revierte antes de cuatro segundos, el siguiente necesita 16 segundos estables. Tras otra reversión pide 32 segundos.
+- La primera evaluación de dos segundos después de una bajada comprueba los últimos 500 ms para evitar un segundo recorte con datos antiguos.
+- El límite de 45 FPS responde a retrasos pequeños pero persistentes. Se excluyen los retrasos causados únicamente por saturación de GPU o esperas de recursos según las señales del núcleo.
+- Se añade una [comparación reproducible](scripts/compare-population.ps1) con pre.8 y los [resultados de 1050 escenarios mixtos](docs/population-pre9.csv).
+
 ## 1.0.0-pre.8 · VODKA Boreal
 
 - El núcleo prepara un índice de los bloques con espacio libre antes de bloquear la lista de texturas. Mantiene el orden de prioridad del asignador.

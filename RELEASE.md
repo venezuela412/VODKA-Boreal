@@ -1,19 +1,19 @@
 ## Español
 
-**[Descargar VODKA Boreal para Windows x64](https://github.com/venezuela412/VODKA-Boreal/releases/download/v1.0.0-pre.8/VODKA-Boreal-Win64.zip)** · [Guía para portátiles AMD](https://github.com/venezuela412/VODKA-Boreal/blob/v1.0.0-pre.8/AMD-PORTATIL.md)
+**[Descargar VODKA Boreal para Windows x64](https://github.com/venezuela412/VODKA-Boreal/releases/download/v1.0.0-pre.9/VODKA-Boreal-Win64.zip)** · [Guía para portátiles AMD](https://github.com/venezuela412/VODKA-Boreal/blob/v1.0.0-pre.9/AMD-PORTATIL.md)
 
-Esta versión reduce el trabajo de CPU al reorganizar las texturas cuando queda poca memoria gráfica. El núcleo prepara un índice de bloques antes de bloquear la lista de texturas y agrupa liberaciones con la misma espera. Se conservan los perfiles de Series X, los límites de 45, 50 y 60 FPS y los ajustes de calidad.
+Boreal espera más antes de recuperar peatones y tráfico si el intento anterior hizo caer el rendimiento. Evita un segundo recorte cuando la escena ya se ha estabilizado. Con el límite de 45 FPS también responde a retrasos pequeños y persistentes. Se mantienen los ajustes de imagen, la gestión de memoria y los perfiles Series X sin generación de fotogramas.
 
-**Para actualizar desde pre.7**, pulsa la versión abajo a la izquierda y elige **Buscar actualizaciones → Actualizar y reiniciar**. Conserva tu carpeta `shader-replace`. Una instalación nueva puede fallar si falta el paquete original que [GitHub dejó de distribuir](https://github.com/github/dmca/blob/master/2026/12/2026-12-22-take-two.md).
+Las calles pueden tardar más en volver a llenarse. En las [pruebas simuladas](https://github.com/venezuela412/VODKA-Boreal/blob/v1.0.0-pre.9/VALIDACION.md) el tiempo medio acumulado en fotogramas lentos bajó a 45 y 50 FPS y subió ligeramente a 60. Falta medir los FPS en el juego.
 
-Compilación experimental sin firma. Las [pruebas de CPU](https://github.com/venezuela412/VODKA-Boreal/blob/v1.0.0-pre.8/VALIDACION.md) utilizan datos simulados. Falta medir los FPS y las pausas durante una partida.
+**Para actualizar**, pulsa la versión abajo a la izquierda y elige **Buscar actualizaciones → Actualizar y reiniciar**. Conserva tu carpeta `shader-replace`. El ZIP no incluye el paquete de shaders y [GitHub bloqueó los repositorios originales](https://github.com/github/dmca/blob/master/2026/12/2026-12-22-take-two.md). Compilación experimental sin firma.
 
 ## English
 
-**[Download VODKA Boreal for Windows x64](https://github.com/venezuela412/VODKA-Boreal/releases/download/v1.0.0-pre.8/VODKA-Boreal-Win64.zip)** · [Quick start](https://github.com/venezuela412/VODKA-Boreal/blob/v1.0.0-pre.8/README.en.md)
+**[Download VODKA Boreal for Windows x64](https://github.com/venezuela412/VODKA-Boreal/releases/download/v1.0.0-pre.9/VODKA-Boreal-Win64.zip)** · [Quick start](https://github.com/venezuela412/VODKA-Boreal/blob/v1.0.0-pre.9/README.en.md)
 
-This release reduces CPU work during texture compaction on AMD handheld PCs. The renderer indexes sparse heaps before locking the texture list and groups releases that share a frame and GPU submission. Series X presets, the 45, 50 and 60 FPS caps and image settings carry over.
+Boreal waits longer before restoring pedestrians and traffic if the last attempt led to another slowdown. It checks for recent delays before cutting density a second time. At the 45 FPS cap, it also responds to small, sustained delays. Image settings, memory management and Series X profiles without frame generation carry over.
 
-**To update from pre.7**, select the version at the lower left, then **Check for updates → Update and restart**. Keep your `shader-replace` folder. A fresh install can fail if the required pack is missing because [GitHub disabled the original repositories](https://github.com/github/dmca/blob/master/2026/12/2026-12-22-take-two.md).
+Streets may stay quieter for longer. In [simulated routes](https://github.com/venezuela412/VODKA-Boreal/blob/v1.0.0-pre.9/docs/population-pre9.csv), average time in slow frames fell at the 45 and 50 FPS caps and rose slightly at 60. In-game performance still needs testing.
 
-Unsigned preview. The [CPU benchmark](https://github.com/venezuela412/VODKA-Boreal/blob/v1.0.0-pre.8/scripts/bench-streaming.rs) uses synthetic data. In-game frame times still need testing on AMD hardware.
+**To update**, select the version at the lower left, then **Check for updates → Update and restart**. Keep your `shader-replace` folder. This unsigned preview ships without the shader pack and [GitHub disabled the original repositories](https://github.com/github/dmca/blob/master/2026/12/2026-12-22-take-two.md).

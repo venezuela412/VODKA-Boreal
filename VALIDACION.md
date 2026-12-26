@@ -1,3 +1,65 @@
+# Validación de VODKA Boreal 1.0.0-pre.9
+
+## Tráfico y tiempos de fotograma
+
+**Falta medir la estabilidad en el juego.** Las pruebas siguientes ejecutan el [controlador de densidad](crates/larp-hle/src/population/adaptive.rs) con tiempos simulados. No miden la velocidad de una GPU ni predicen los FPS de un dispositivo.
+
+### Qué fallaba
+
+En pre.8, ocho segundos estables bastaban para aumentar la densidad. Si la escena seguía cargada, el aumento podía provocar otra caída. El controlador repetía el ciclo. Además, la primera evaluación de dos segundos tras una reducción podía pedir otra por los intervalos lentos del principio, incluso si el ritmo ya se había recuperado.
+
+Pre.9 espacia los intentos fallidos y exige retrasos recientes para volver a recortar la población en esa primera evaluación. Con el límite de 45 FPS, también detecta retrasos pequeños pero sostenidos. Los demás ajustes gráficos y los perfiles de memoria se mantienen. [Criterios y prueba en el juego](AMD-PORTATIL.md#escenas-con-mucho-tráfico)
+
+### Calle con carga constante
+
+El [simulador](scripts/bench-population.rs) recorre una zona densa durante 120 segundos y otra tranquila durante 90. El modelo asigna 26 ms por fotograma si la población aplicada supera un umbral. Por debajo o justo en ese umbral, asigna el intervalo del limitador. Cada cambio tarda 0, 250 o 1000 ms en tener efecto.
+
+En los 27 casos que superaron el umbral hubo menos cambios de densidad y menos intervalos de 26 ms. Los 15 controles, incluidos los de saturación de GPU y carga de recursos, dieron el mismo resultado. [Ver los 42 casos](docs/population-steps-pre9.csv)
+
+Ejemplo con un umbral del 80 % del perfil y 250 ms de demora. La última columna mide cuánto tarda el controlador en volver a pedir el 100 % del perfil tras despejarse la calle. La densidad visible depende del juego.
+
+| Límite | Cambios de densidad, pre.8 → pre.9 | Intervalos de 26 ms | Vuelta al 100 % |
+|---|---:|---:|---:|
+| 45 FPS | 19 → 9 | 780 → 395 | 0,239 → 20,118 s |
+| 50 FPS | 21 → 9 | 420 → 190 | 0,660 → 14,680 s |
+| 60 FPS | 21 → 9 | 420 → 110 | 0,672 → 12,612 s |
+
+### Recorridos con carga variable
+
+En estos [1050 casos](docs/population-pre9.csv), la población efectiva se aproxima gradualmente al valor solicitado. Cada recorrido dura unos 180 segundos y combina zonas de tráfico intenso de 5 a 180 segundos, tramos tranquilos, pausas de carga, periodos con la GPU ocupada y variaciones de hasta 2 ms. Los costes y las demoras son supuestos de prueba. Se usaron durante el desarrollo para buscar regresiones.
+
+Se suma el tiempo de todos los intervalos de más de 22 223 µs. Se redondea hacia arriba el intervalo nominal de 45 FPS para que un fotograma exactamente al límite simulado no cuente como retraso. La tabla compara las dos versiones para cada combinación de parámetros y muestra el tiempo medio acumulado por recorrido. Menos es mejor.
+
+| Límite | Mejoran | Iguales | Empeoran | pre.8 | pre.9 |
+|---|---:|---:|---:|---:|---:|
+| 45 FPS | 196 | 91 | 63 | 45,552 s | 34,392 s |
+| 50 FPS | 166 | 64 | 120 | 15,215 s | 14,855 s |
+| 60 FPS | 85 | 170 | 95 | 14,086 s | 14,092 s |
+
+A 50 FPS la diferencia media fue pequeña. A 60 FPS hubo más casos que empeoraron que casos que mejoraron y la media subió unos 7 ms en tres minutos. Las diferencias entre escenarios demuestran la sensibilidad del controlador al tipo de carga. El juego puede reaccionar de otra manera.
+
+El peor cambio individual se dio a 45 FPS con tramos de 60 segundos, un coste de tráfico de 12 ms, respuesta de un segundo y hasta 2 ms de variación. El tiempo acumulado en intervalos lentos subió de 45,133 a 63,875 s. La densidad media solicitada pasó del 77,43 % al 81,39 % del perfil. Si tu recorrido empeora de forma repetida, puedes comparar con [pre.8](https://github.com/venezuela412/VODKA-Boreal/releases/tag/v1.0.0-pre.8) en otra carpeta. Conserva los archivos locales, incluidas las partidas y `shader-replace`.
+
+En el CSV, `changes` cuenta cambios de densidad, `over45_ms` mide el tiempo acumulado de la tabla y `late_ms` suma los intervalos que superan en más del 5 % el presupuesto del límite configurado. Divide `density_x100` entre 100 para obtener la densidad media solicitada como porcentaje del perfil, ponderada por tiempo.
+
+### Repetir la comparación
+
+Desde un clon con la etiqueta `v1.0.0-pre.8`, Rust estable y PowerShell, ejecuta los comandos siguientes. El primero guarda los cuatro CSV de las dos versiones en una carpeta temporal e imprime su ruta. El segundo y el tercero prueban la lógica del núcleo.
+
+```powershell
+./scripts/compare-population.ps1
+rustc --edition 2024 --test scripts/test-frame-pacing.rs -o "$env:TEMP/boreal-pacing.exe"
+& "$env:TEMP/boreal-pacing.exe"
+```
+
+Para comparar en el juego, usa el [mismo recorrido con ambas versiones](AMD-PORTATIL.md#comparar-pre8-y-pre9). Mantén fijos la resolución, la potencia y el escalador. Una mejora en la media puede ocultar pausas largas.
+
+### Pruebas de integración
+
+- En [Windows x64 con MSVC](https://github.com/venezuela412/VODKA-Boreal/actions/runs/52007002911) se ejecutaron los dos escenarios de simulación, las 29 pruebas de lógica del núcleo y las pruebas del launcher.
+- En Wine pasaron 439 pruebas del launcher, con dos casos omitidos. Las ocho del grabador pasaron también por separado.
+- La interfaz superó 354 pruebas, la comprobación de tipos y la compilación. En Chromium con las funciones de Windows simuladas se probaron las 21 combinaciones de resolución y límite de FPS, los controles de mando, la actualización, la captura y los textos en español e inglés.
+
 # Validación de VODKA Boreal 1.0.0-pre.8
 
 Esta actualización reduce el trabajo que hace la CPU para reorganizar las texturas cuando hay presión de memoria. El cambio no altera la resolución, la versión de FSR ni los límites de FPS. **Todavía no hay una medición en el juego que confirme más de 45 FPS estables.**

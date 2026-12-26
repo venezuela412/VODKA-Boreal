@@ -1,14 +1,14 @@
 # VODKA Boreal
 
-**Español** · [English](README.en.md) · [v1.0.0-pre.8 (Preview)](https://github.com/venezuela412/VODKA-Boreal/releases/tag/v1.0.0-pre.8)
+**Español** · [English](README.en.md) · [v1.0.0-pre.9 (Preview)](https://github.com/venezuela412/VODKA-Boreal/releases/tag/v1.0.0-pre.9)
 
 Launcher portátil para consolas de mano con Windows y gráficos AMD Radeon. Elige la carpeta del juego y Boreal ajusta el perfil de Xbox Series X según la GPU y la pantalla.
 
-**[Descargar ZIP para Windows x64](https://github.com/venezuela412/VODKA-Boreal/releases/download/v1.0.0-pre.8/VODKA-Boreal-Win64.zip)** · [SHA-256](https://github.com/venezuela412/VODKA-Boreal/releases/download/v1.0.0-pre.8/SHA256SUMS.txt) · [Versiones](https://github.com/venezuela412/VODKA-Boreal/releases)
+**[Descargar ZIP para Windows x64](https://github.com/venezuela412/VODKA-Boreal/releases/download/v1.0.0-pre.9/VODKA-Boreal-Win64.zip)** · [SHA-256](https://github.com/venezuela412/VODKA-Boreal/releases/download/v1.0.0-pre.9/SHA256SUMS.txt) · [Versiones](https://github.com/venezuela412/VODKA-Boreal/releases)
 
 > **Si ya usas Boreal, actualiza desde el launcher** y conserva la carpeta `shader-replace` verificada. GitHub [bloqueó los repositorios originales](https://github.com/github/dmca/blob/master/2026/12/2026-12-22-take-two.md) el 22 de diciembre. Una instalación nueva puede quedarse sin el paquete de shaders necesario para arrancar. Ese paquete se descarga por separado.
 
-![Inicio de Boreal con la Radeon 8060S, 1200p y límite de 45 FPS. Datos simulados.](https://raw.githubusercontent.com/venezuela412/VODKA-Boreal/v1.0.0-pre.8/docs/boreal-es.png)
+![Inicio de Boreal con la Radeon 8060S, 1200p y límite de 45 FPS. Datos simulados.](https://raw.githubusercontent.com/venezuela412/VODKA-Boreal/v1.0.0-pre.9/docs/boreal-es.png)
 
 ## Empezar
 
@@ -24,7 +24,7 @@ Launcher portátil para consolas de mano con Windows y gráficos AMD Radeon. Eli
 
 La gestión de memoria se ajusta al presupuesto que informa Windows. En una APU, la reserva de la BIOS y ese presupuesto pueden ser distintos. [Cómo interpretar la VRAM y los tirones](AMD-PORTATIL.md#memoria-gráfica-y-50-fps)
 
-**Cambios de pre.8** · Boreal localiza los bloques de texturas con un índice temporal y agrupa las liberaciones que esperan a la misma operación de GPU y al mismo fotograma. Conserva tus ajustes de pre.7. [Prueba de CPU y sus límites](VALIDACION.md#prueba-de-cpu)
+**Cambios de pre.9** · Si el rendimiento cae justo al recuperar el tráfico, Boreal espera más antes de volver a subir la densidad. Puede haber menos peatones y coches durante más tiempo. La resolución y los ajustes de imagen se mantienen. [Resultados simulados y limitaciones](VALIDACION.md#tráfico-y-tiempos-de-fotograma)
 
 ## Más de 1200p
 
