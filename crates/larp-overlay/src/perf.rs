@@ -192,13 +192,13 @@ mod tests {
         };
         let layout = Layout::new(&v);
         assert!(matches!(layout.blocks.as_slice(), [
-            (_, Block::Header(_)), (_, Block::Rate { displayed: 1248.0, real: Some(312.0) }),
+            (_, Block::Header(_)), (_, Block::Rate { displayed: 1248.0, real: Some(312.0), low_ms: None }),
             (_, Block::Resolution(None, Some(_))), (_, Block::Graph(_)),
         ]));
         check_size(&v, 11.0 / 13.5);
         v.frame_generation = None;
         assert!(matches!(Layout::new(&v).blocks.as_slice(), [
-            (_, Block::Header(_)), (_, Block::Rate { displayed: 312.0, real: None }), (_, Block::Graph(_)),
+            (_, Block::Header(_)), (_, Block::Rate { displayed: 312.0, real: None, .. }), (_, Block::Graph(_)),
         ]));
         v.full = Some(Box::default());
         let full = Layout::new(&v);

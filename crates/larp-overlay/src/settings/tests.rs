@@ -56,12 +56,12 @@ fn control(view: &SettingsView, index: usize) -> Rect {
 #[test]
 fn pointer_hits_controls_before_their_rows() {
     let view = page();
-    let mut right = LOGO.right();
+    let mut bottom = LOGO.bottom();
     for (i, rect) in tabs(&view) {
-        assert!(rect.x >= right && rect.right() <= CLOSE.x);
+        assert!(rect.y >= bottom && rect.bottom() <= FOOT.y && rect.right() < LIST.x);
         assert!(measure(&view.tabs[i], TAB) <= rect.inset(5.0).width);
         assert_eq!(view.target(rect.center()), Some(Target::Tab(i)));
-        right = rect.right();
+        bottom = rect.bottom();
     }
     let step = widgets::stepper_parts(control(&view, 1));
     let card = InfoCard::new(&view);
@@ -244,4 +244,19 @@ fn menu_hud_and_notices_share_background_opacity() {
             }
         }
     }
+}
+
+#[test]
+fn boreal_navigation_and_list_targets_stay_separate_on_scroll() {
+    let mut view = page();
+    view.scroll = view.scroll_most();
+    for (index, rect) in tabs(&view) {
+        assert!(rect.height >= 44.0);
+        assert!(rect.right() < RAIL);
+        assert_eq!(view.target(rect.center()), Some(Target::Tab(index)));
+        assert_eq!(view.target(Point::new(rect.x, rect.bottom() + 1.0)), None);
+    }
+    assert_eq!(view.target(LOGO.center()), None);
+    assert_eq!(view.target(LEAD.center()), None);
+    assert_eq!(view.target(CLOSE.center()), Some(Target::Close));
 }

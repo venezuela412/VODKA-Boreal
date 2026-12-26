@@ -7,11 +7,12 @@ use crate::{widgets, Point, Rect};
 
 pub(super) const EDGE: f32 = 26.0;
 pub(super) const PANEL: Rect = Rect::new(0.0, 0.0, SIZE.width, SIZE.height);
-pub(super) const LEAD: Rect = Rect::new(EDGE, 58.0, SIZE.width - EDGE * 2.0, 56.0);
+pub(super) const RAIL: f32 = 164.0;
+pub(super) const LEAD: Rect = Rect::new(RAIL + EDGE, 58.0, SIZE.width - RAIL - EDGE * 2.0, 56.0);
 const FOOT_HEIGHT: f32 = 52.0;
 pub(super) const FOOT: Rect = Rect::new(0.0, SIZE.height - FOOT_HEIGHT, SIZE.width, FOOT_HEIGHT);
 const MARK: f32 = 28.0;
-pub(super) const LOGO: Rect = Rect::new(EDGE, (LEAD.y - MARK) / 2.0, MARK, MARK);
+pub(super) const LOGO: Rect = Rect::new(16.0, (LEAD.y - MARK) / 2.0, MARK, MARK);
 const CLOSE_WIDTH: f32 = 102.0;
 const TAB_HEIGHT: f32 = 36.0;
 pub(super) const CLOSE: Rect =
@@ -23,14 +24,10 @@ pub(super) const VALUE: TextStyle = TextStyle::new(Face::SemiBold, 15.5);
 pub(super) const BODY: TextStyle = TextStyle::new(Face::Regular, 14.5);
 
 pub(super) fn tabs(view: &SettingsView) -> impl Iterator<Item = (usize, Rect)> + '_ {
-    const GAP: f32 = 2.0;
-    let mut x = LOGO.right() + 16.0;
-    view.tabs.iter().enumerate().map(move |(i, name)| {
-        let available = (CLOSE.x - x) / (view.tabs.len() - i) as f32 - GAP;
-        let width = (measure(name, TAB) + 32.0).min(available.max(0.0));
-        let rect = Rect::new(x, CLOSE.y, width, CLOSE.height);
-        x = rect.right() + GAP;
-        (i, rect)
+    let top = LEAD.y + 16.0;
+    let stride = ((FOOT.y - top) / view.tabs.len().max(1) as f32).min(54.0);
+    view.tabs.iter().enumerate().map(move |(i, _)| {
+        (i, Rect::new(10.0, top + i as f32 * stride, RAIL - 20.0, (stride - 6.0).max(0.0)))
     })
 }
 
@@ -41,7 +38,7 @@ pub(super) const VRAM: Rect = Rect::new(SIDE, TOP + 14.0, CARD_WIDTH, 68.0);
 pub(super) const INSET: f32 = 18.0;
 pub(super) const INNER: f32 = CARD_WIDTH - 2.0 * INSET;
 pub(super) const BAR: Rect = Rect::new(SIDE + INSET, VRAM.y + 43.0, INNER, 8.0);
-const LIST_X: f32 = 12.0;
+const LIST_X: f32 = RAIL + 12.0;
 pub(super) const LIST: Rect = Rect::new(LIST_X, TOP, SIDE - 22.0 - LIST_X, FOOT.y - TOP);
 const ROW_WIDTH: f32 = LIST.width - 8.0;
 const RIGHT: f32 = LIST.x + ROW_WIDTH - 8.0;
@@ -50,7 +47,7 @@ const VALUE_GAP: f32 = 13.0;
 const ROW_HEIGHT: f32 = 44.0;
 const BUTTON_HEIGHT: f32 = 34.0;
 const CONTROL_WIDTH: f32 = 232.0;
-pub(super) const LABEL_X: f32 = EDGE;
+pub(super) const LABEL_X: f32 = RAIL + EDGE;
 pub(super) const NOTE_HEIGHT: f32 = 20.0;
 pub(super) const TRACK: Rect = Rect::new(LIST.x + ROW_WIDTH, LIST.y, 12.0, LIST.height);
 
@@ -149,6 +146,7 @@ pub(super) fn control_rect(control: &Control, middle: f32) -> Rect {
             place(RIGHT, (measure(text, VALUE) + 24.0).clamp(120.0, CONTROL_WIDTH), BUTTON_HEIGHT)
         }
         Control::Button(text) => place(RIGHT, button_width(text), BUTTON_HEIGHT),
+        Control::Fixed(value) => place(RIGHT, button_width(value), BUTTON_HEIGHT),
         _ => place(RIGHT, CONTROL_WIDTH, BUTTON_HEIGHT),
     }
 }
@@ -187,10 +185,6 @@ pub(super) fn label(setting: &Setting, control: Rect) -> Label {
 
 pub(super) const DOT_RADIUS: f32 = 3.5;
 
-pub(super) fn slab(tab: Rect) -> Rect {
-    Rect { x: tab.x + 3.0, width: (tab.width - 6.0).max(0.0), ..tab }
-}
-
 pub(super) fn rule(x: f32, y: f32, right: f32) -> Rect {
     Rect::new(x, y, right - x, 1.0)
 }
@@ -203,7 +197,7 @@ pub(super) fn target(view: &SettingsView, at: Point) -> Option<Target> {
     if CLOSE.contains(at) {
         return Some(Target::Close);
     }
-    if at.y < LEAD.y {
+    if at.x < RAIL {
         return tabs(view).find(|(_, rect)| rect.contains(at)).map(|(i, _)| Target::Tab(i));
     }
     if at.x >= SIDE && view.info.reset && InfoCard::new(view).reset.is_some_and(|r| r.contains(at)) {

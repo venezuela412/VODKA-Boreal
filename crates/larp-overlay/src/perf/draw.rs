@@ -19,7 +19,7 @@ impl Layout<'_> {
                     let version = fit(version, VALUE, r.right() - end - 10.0);
                     right(&mut canvas, r.right(), y, &version, VALUE, t.muted);
                 }
-                Block::Rate { displayed, real } => rate(&mut canvas, t, r, displayed, real),
+                Block::Rate { displayed, real, low_ms } => rate(&mut canvas, t, r, displayed, real, low_ms),
                 Block::Resolution(render, fg) => resolution(&mut canvas, t, r, render, fg),
                 Block::Graph(view) => graph::draw(&mut canvas, t, r, view),
                 Block::Lows(lows) => trio(&mut canvas, t, r, lows),
@@ -69,7 +69,7 @@ pub(super) fn right(c: &mut Canvas, x: f32, y: f32, text: &str, style: TextStyle
     start
 }
 
-fn rate(c: &mut Canvas, t: &Theme, r: Rect, displayed: f32, real: Option<f32>) {
+fn rate(c: &mut Canvas, t: &Theme, r: Rect, displayed: f32, real: Option<f32>, low_ms: Option<f32>) {
     let units = TextStyle::new(Face::ItalicBold, 16.0);
     let number = TextStyle::new(Face::Bold, 22.0);
     let label = TextStyle::new(Face::Bold, 13.5);
@@ -90,7 +90,17 @@ fn rate(c: &mut Canvas, t: &Theme, r: Rect, displayed: f32, real: Option<f32>) {
         let advance = c.text(Point::new(x, base), &value, number, t.fg);
         c.text(Point::new(x + advance + 5.0, base), tr("real FPS"), label, t.muted);
     } else {
-        left(c, x, r.bottom() - 10.0, "FPS", units, t.muted);
+        let end = left(c, x, r.bottom() - 10.0, "FPS", units, t.muted);
+        // Keep the full width for the two FPS counters when generation is active.
+        if let Some(ms) = low_ms {
+            let time = format!("{}  {}", tr("0.1% low"), low(ms));
+            let span = measure(&time, TITLE) + 20.0;
+            if end + 8.0 + span <= r.right() {
+                let badge = Rect::new(r.right() - span, r.center().y - 15.0, span, 30.0);
+                c.surface(badge, 8.0, t.surface);
+                left(c, badge.x + 10.0, r.center().y, &time, TITLE, t.accent);
+            }
+        }
     }
 }
 
@@ -185,7 +195,7 @@ mod tests {
     fn four_digit_rate_keeps_the_side_column_inside_the_padding() {
         let theme = Theme::EMBER;
         let mut canvas = Canvas::new(crate::Size::new(280.0, 40.0), 1.0, theme.bg);
-        rate(&mut canvas, &theme, Rect::new(PAD, 0.0, 280.0 - 2.0 * PAD, 40.0), 1248.0, Some(312.0));
+        rate(&mut canvas, &theme, Rect::new(PAD, 0.0, 280.0 - 2.0 * PAD, 40.0), 1248.0, Some(312.0), None);
         let picture = canvas.finish(0.0);
         let rows = picture.pixels.chunks_exact(280);
         for row in rows {

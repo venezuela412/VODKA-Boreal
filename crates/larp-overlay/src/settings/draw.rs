@@ -30,21 +30,24 @@ fn centred(c: &mut Canvas, rect: Rect, s: &str, style: TextStyle, colour: Rgb) {
 }
 
 fn header(c: &mut Canvas, t: &Theme, view: &SettingsView) {
-    c.surface(Rect::new(0.0, 0.0, PANEL.width, LEAD.y), 0.0, t.panel);
-    c.fill(Rect::new(0.0, LEAD.y, PANEL.width, 2.0), t.line);
+    c.surface(Rect::new(0.0, 0.0, RAIL, FOOT.y), 0.0, t.panel);
+    c.fill(Rect::new(RAIL, 0.0, 1.0, FOOT.y), t.line);
     widgets::logo(c, t, Point::new(LOGO.x, LOGO.y), LOGO.width);
+    text(c, LOGO.right() + 8.0, LOGO.center().y, "Boreal", TextStyle::new(Face::Bold, 22.0), t.fg);
+    if let Some(title) = view.tabs.get(view.tab) {
+        let style = TextStyle::new(Face::Bold, 23.0);
+        text(c, LEAD.x, LOGO.center().y, &fit(title, style, CLOSE.x - LEAD.x - 18.0), style, t.fg);
+    }
     for (i, rect) in tabs(view) {
-        let colour = if i == view.tab {
-            let pill = slab(rect);
-            c.rounded(pill, 11.0, t.accent.mix(t.panel, 0.83));
-            c.rounded(Rect::new(pill.x + 10.0, pill.bottom() - 3.0, (pill.width - 20.0).max(0.0), 2.5), 1.0, t.accent);
-            t.accent
-        } else if view.hover == Some(Target::Tab(i)) {
-            t.fg
-        } else {
-            t.muted
-        };
-        centred(c, rect.inset(5.0), &view.tabs[i], TAB, colour);
+        let active = i == view.tab;
+        if active || view.hover == Some(Target::Tab(i)) {
+            c.rounded(rect, 9.0, if active { t.accent.mix(t.panel, 0.84) } else { t.surface });
+        }
+        if active {
+            c.rounded(Rect::new(rect.x, rect.y + 10.0, 3.0, (rect.height - 20.0).max(0.0)), 1.5, t.accent);
+        }
+        let name = fit(&view.tabs[i], TAB, rect.width - 22.0);
+        text(c, rect.x + 12.0, rect.center().y, &name, TAB, if active { t.accent } else { t.fg });
     }
     let hover = view.hover == Some(Target::Close);
     if hover {
@@ -72,7 +75,15 @@ fn lead(c: &mut Canvas, t: &Theme, view: &SettingsView) {
         let x = unit_x - 6.0 - measure(&digits, number);
         c.text(Point::new(x, y), &digits, number, t.accent);
         c.text(Point::new(unit_x, y), "FPS", unit, t.muted);
-        width = x - EDGE - 16.0;
+        width = x - LEAD.x - 16.0;
+    }
+    if view.limiter.is_none() {
+        let position = (view.selected.saturating_add(1)).min(view.rows.len());
+        let index = format!("{position} / {}", view.rows.len());
+        text(c, LEAD.x, middle, &index, TAB, t.muted);
+        let x = LEAD.x + measure(&index, TAB) + 18.0;
+        let bar = Rect::new(x, middle - 2.5, (width - (x - LEAD.x)).clamp(0.0, 160.0), 5.0);
+        widgets::meter(c, t, bar, position as f32 / view.rows.len().max(1) as f32, false);
     }
     if let Some(limit) = &view.limiter {
         let mut detail = String::new();
@@ -87,8 +98,8 @@ fn lead(c: &mut Canvas, t: &Theme, view: &SettingsView) {
         }
         let y = if detail.is_empty() { middle } else { middle - 9.5 };
         let colour = if limit.urgent { t.warn } else { t.fg };
-        text(c, EDGE, y, &fit(&limit.headline, TITLE, width), TITLE, colour);
-        text(c, EDGE, middle + 11.5, &fit(&detail, NOTE, width), NOTE, t.muted);
+        text(c, LEAD.x, y, &fit(&limit.headline, TITLE, width), TITLE, colour);
+        text(c, LEAD.x, middle + 11.5, &fit(&detail, NOTE, width), NOTE, t.muted);
     }
 }
 
