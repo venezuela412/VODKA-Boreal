@@ -22,7 +22,7 @@ Pulsa **Grabar y jugar** al lado de **Jugar**. Elige una carpeta local con espac
 
 Reproduce el problema y sal del juego. También puedes pulsar **Detener**. Si el juego se cierra inesperadamente, el launcher guarda los datos recibidos hasta ese momento. Déjalo abierto hasta que aparezca el resultado.
 
-![Informe de ejemplo con datos simulados y botones para abrir la carpeta o copiar el resumen](https://raw.githubusercontent.com/venezuela412/VODKA-Boreal/v1.0.0-pre.7/docs/boreal-informe.png)
+![Informe de ejemplo con datos simulados y botones para abrir la carpeta o copiar el resumen](https://raw.githubusercontent.com/venezuela412/VODKA-Boreal/v1.0.0-pre.8/docs/boreal-informe.png)
 
 **Abrir carpeta** muestra el ZIP y el TXT del mismo nombre. **Copiar resumen** copia el texto al portapapeles. Para investigar una caída breve, adjunta el ZIP y añade la zona, lo que estabas haciendo, el minuto aproximado y los vatios configurados. Para comparar, pasa dos veces por el mismo cruce con los mismos ajustes. La captura incluye los tiempos de ambas pasadas aunque una pausa dure menos de un segundo.
 
@@ -70,7 +70,7 @@ Las salidas de 1440p a 2400p mantienen los mismos valores de distancia automáti
 
 Pulsa **Recomendado** y elige **50**. Para comparar con 60, mantén la resolución, la distancia, las texturas y la potencia. Ambos límites empiezan con la misma densidad. A 50 FPS hay 20 ms para cada fotograma. En una pantalla sin refresco variable, 50 FPS pueden verse irregulares a 60 Hz. Si el panel lo admite, usa VRR o 100 Hz.
 
-![Límite de 50 FPS en el selector. Ejemplo simulado con una salida de 1600p y Native AA](https://raw.githubusercontent.com/venezuela412/VODKA-Boreal/v1.0.0-pre.7/docs/boreal-50.png)
+![Límite de 50 FPS en el selector. Ejemplo simulado con una salida de 1600p y Native AA](https://raw.githubusercontent.com/venezuela412/VODKA-Boreal/v1.0.0-pre.8/docs/boreal-50.png)
 
 La protección se activa automáticamente según el presupuesto local de DXGI. Con 8 GiB de presupuesto deja un objetivo de 7680 MiB. Si Windows asigna 7 GiB, queda en 6720 MiB. El margen se reduce gradualmente hasta recuperar el comportamiento anterior a los 10 GiB. La reserva UMA de la BIOS no necesita cambios. El objetivo orienta al gestor de recursos y se puede superar.
 
@@ -88,11 +88,17 @@ En `system.csv`, `vram_target_mib` es el objetivo de memoria, `stream_pressure` 
 
 Para aislar los cambios de memoria de pre.7, añade `LARP_BOREAL_VRAM=0` en las variables personalizadas, inicia otra partida y compara. Retira la variable para volver a la gestión automática.
 
+### Comparar pre.7 y pre.8
+
+El cambio de pre.8 afecta al trabajo de CPU al reorganizar la memoria de las texturas. Se activa al ejecutar ese proceso, sin cambiar la resolución, la distancia o el nivel de detalle. La variable anterior solo controla la política de memoria introducida en pre.7.
+
+Para ver el efecto en el juego, fija la potencia, la resolución y el límite de 50 FPS. Calienta la caché en cada versión. Repite el mismo recorrido al menos tres veces con **Grabar y jugar**. Compara la mediana de P99 y las pausas de más de 50 ms por minuto. Si los resultados de cada versión varían más que la diferencia entre ellas, la comparación es inconcluyente. Los valores máximos de presión y paginación se refieren a toda la sesión y por sí solos no confirman que hubiera compactación.
+
 ### Subir la resolución
 
 En **Resolución** elige la columna que coincida con tu pantalla y pulsa **Aplicar**. La vista previa muestra el tamaño estimado de renderizado, la salida pedida y la pantalla que detecta Windows.
 
-![Selector de resolución con salida a 1600p y pantalla simulada a 1200p](https://raw.githubusercontent.com/venezuela412/VODKA-Boreal/v1.0.0-pre.7/docs/boreal-resolucion.png)
+![Selector de resolución con salida a 1600p y pantalla simulada a 1200p](https://raw.githubusercontent.com/venezuela412/VODKA-Boreal/v1.0.0-pre.8/docs/boreal-resolucion.png)
 
 | Pantalla | Salida | Interna estimada con FSR Calidad | Interna con TAA 1:1 |
 |---|---|---|---|
@@ -111,7 +117,7 @@ A 1600p nativos hay un 78 % más de píxeles que a 1200p. A 2400p hay cuatro vec
 
 Los perfiles portátiles piden Series X con cinco hilos de grabación de comandos, trazado de rayos por hardware y generación de fotogramas desactivada. El launcher limita a ocho una selección manual superior de hilos de compilación. **Imagen** permite elegir la escala sin cambiar la salida.
 
-![Opciones de imagen con la configuración de una Radeon 8060S simulada](https://raw.githubusercontent.com/venezuela412/VODKA-Boreal/v1.0.0-pre.7/docs/boreal-imagen.png)
+![Opciones de imagen con la configuración de una Radeon 8060S simulada](https://raw.githubusercontent.com/venezuela412/VODKA-Boreal/v1.0.0-pre.8/docs/boreal-imagen.png)
 
 | Renderizado | Escala por eje antes del redondeo | Para qué sirve |
 |---|---|---|
@@ -269,7 +275,7 @@ Para comparar con el temporizador anterior en la misma escena, añade `LARP_FRAM
 
 ## Diagnóstico y fuentes
 
-Consulta las [notas de validación de pre.7](VALIDACION.md) para ver las referencias recientes y las pruebas. Los enlaces históricos a los repositorios originales pueden estar bloqueados.
+Consulta las [notas de validación de pre.8](VALIDACION.md) para ver las referencias recientes y las pruebas. Los enlaces históricos a los repositorios originales pueden estar bloqueados.
 
 - El [proyecto RDNA](https://github.com/VGLALALA/vodka-rdna#what-was-wrong-on-amd-and-what-changed) ya corrige problemas del compilador AMD, sincronización y diferencias entre grupos de ejecución de shaders. Mantiene desactivado el pase de cristales problemático en dispositivos sin validar. En su [prueba de escritorio](https://github.com/VGLALALA/vodka-rdna/blob/d1d41b3c473be35acbacfb80e9831b65f4d375f6/CHANGELOG.md#150-pre2--upstream-vodka-081-shader-gpu-passes-experimental-xess-6x-frame-generation-launcher-fixes), la RX 7900 XTX dio 53,4 FPS frente a 40,0 con VODKA 0.8.1. Es otra GPU, otra escena y otra configuración.
 - La [estable 0.8.1](https://github.com/skuza-oss/vodka/releases/tag/v0.8.1) aporta el paquete compatible de 182 archivos. La [candidata 0.9.0-rc.4](https://github.com/skuza-oss/vodka/tree/v0.9.0-rc.4#requirements) declara soporte AMD experimental. Adaptamos el temporizador de alta resolución por hilo y redujimos el tramo de espera activa de 1,5 a 0,6 ms en esa ruta. No equivale a ganar 0,9 ms de GPU. Los [cambios de iluminación de 0.9](https://github.com/skuza-oss/vodka/blob/v0.9.0-rc.4/CHANGELOG.md) requieren cambios coordinados del traductor y los shaders. Por eso se valida el paquete local compatible antes de descargar.

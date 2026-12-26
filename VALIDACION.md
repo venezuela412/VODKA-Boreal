@@ -1,3 +1,49 @@
+# Validación de VODKA Boreal 1.0.0-pre.8
+
+Esta actualización reduce el trabajo que hace la CPU para reorganizar las texturas cuando hay presión de memoria. El cambio no altera la resolución, la versión de FSR ni los límites de FPS. **Todavía no hay una medición en el juego que confirme más de 45 FPS estables.**
+
+## Prueba de CPU
+
+El [programa de comparación](scripts/bench-streaming.rs) realiza 16 384 búsquedas por pasada. La versión anterior recorría los bloques de memoria con espacio libre para encontrar cada textura. Esta revisión prepara un índice de 256 bytes para listas de 5 a 64 bloques antes de tomar el bloqueo de las texturas. Con cuatro o menos utiliza el recorrido anterior. Una coincidencia siempre exige comprobar el identificador completo.
+
+Los tiempos siguientes son las medianas de once muestras de 64 pasadas cada una. Se incluye el tiempo de construir el índice en cada pasada. La carga es sintética y utiliza direcciones simuladas. El tiempo de una pasada solo mide las consultas, sin la comunicación con Direct3D, la copia de las texturas ni la presentación de un fotograma.
+
+Resultados en [Windows x64 con MSVC](https://github.com/venezuela412/VODKA-Boreal/actions/runs/52005182139). Menos tiempo es mejor.
+
+| Bloques | Recorrido de pre.7 (µs) | Búsqueda de pre.8 (µs) |
+| ---: | ---: | ---: |
+| 1 | 10,873 | 10,446 |
+| 4 | 29,582 | 32,240 |
+| 8 | 53,659 | 18,235 |
+| 16 | 108,770 | 15,393 |
+| 32 | 193,506 | 13,298 |
+| 64 | 399,325 | 18,809 |
+
+Con cuatro bloques la prueba tardó 2,658 µs más. Las dos primeras filas utilizan un recorrido lineal en ambas versiones. El beneficio se aprecia en las listas más largas.
+
+El segundo ejercicio del mismo programa contabiliza 256 liberaciones por fotograma durante 32 fotogramas. Las liberaciones se agrupan únicamente cuando coinciden el envío a la GPU y el fotograma. El periodo de espera de tres fotogramas y la confirmación de la GPU se conservan. La mediana para el conjunto de 32 fotogramas simulados pasó de 81,085 a 13,362 µs.
+
+### Repetir las mediciones
+
+Desde el código fuente en Windows, con Rust estable y PowerShell, ejecuta lo siguiente.
+
+```powershell
+rustc --edition 2024 -O scripts/bench-streaming.rs -o "$env:TEMP/boreal-streaming.exe"
+& "$env:TEMP/boreal-streaming.exe"
+rustc --edition 2024 --test scripts/test-frame-pacing.rs -o "$env:TEMP/boreal-pacing.exe"
+& "$env:TEMP/boreal-pacing.exe"
+```
+
+El programa imprime nanosegundos por pasada. La duración varía con la máquina y la actividad de otros procesos. El rendimiento global depende también de la frecuencia con que el juego necesite compactar memoria. Para comparar FPS y tirones, sigue la [prueba de recorrido](AMD-PORTATIL.md#comparar-pre7-y-pre8).
+
+## Comprobaciones
+
+- Las pruebas de equivalencia cubren búsquedas fallidas, entradas repetidas, colisiones y listas de distintos tamaños. La contabilidad de bytes se comparó con la anterior a lo largo de 800 fotogramas simulados con distintas esperas de GPU.
+- Una prueba adicional en el entorno de desarrollo comparó la selección de texturas de pre.7 y pre.8 con 240 distribuciones de memoria simuladas. Coincidieron los 54 383 grupos y su prioridad. El orden dentro de una misma prioridad no se fija. Se incluyeron identificadores compartidos, texturas pendientes y cambios en curso.
+- En Wine pasaron 439 pruebas del launcher y se omitieron dos. Los ocho casos de la captura pasaron también por separado. La interfaz superó 354 pruebas, la comprobación de tipos y la compilación. En Chromium, con el entorno de Windows simulado, se probaron las 21 combinaciones de resolución y límite de FPS, la captura, los mandos y la actualización.
+
+- En Windows x64 con MSVC pasaron 23 pruebas del núcleo y 441 del launcher. Dos casos se omitieron en la ejecución general. Uno se ejecuta en un proceso hijo y el de las uniones NTFS pasó por separado.
+
 # Validación de VODKA Boreal 1.0.0-pre.7
 
 **No hay una medición de FPS en el juego para esta versión.** El perfil de 50 FPS fija un intervalo de 20 ms. La gestión de memoria busca evitar picos de trabajo y dejar margen a las cargas. Falta comprobar en una portátil AMD el efecto en los tiempos de fotograma, las texturas y los cierres.

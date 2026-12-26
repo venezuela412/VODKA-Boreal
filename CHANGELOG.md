@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.0.0-pre.8 · VODKA Boreal
+
+- El núcleo prepara un índice de los bloques con espacio libre antes de bloquear la lista de texturas. Mantiene el orden de prioridad del asignador.
+- Se contabilizan juntas las liberaciones del mismo fotograma y envío a la GPU. La memoria mantiene el mismo plazo de espera.
+- El caso de una textura con un solo identificador ya no necesita reservar un vector aparte durante la compactación.
+- Se añaden pruebas de equivalencia y una comparación de CPU reproducible en `scripts/bench-streaming.rs`.
+
 ## 1.0.0-pre.7 · VODKA Boreal
 
 - Límite de 50 FPS en las siete resoluciones de Series X, sin generación de fotogramas. Mantiene el ajuste de población según el tiempo disponible por fotograma.

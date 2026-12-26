@@ -1,14 +1,14 @@
 # VODKA Boreal
 
-[Español](README.md) · **English** · [v1.0.0-pre.7 (Preview)](https://github.com/venezuela412/VODKA-Boreal/releases/tag/v1.0.0-pre.7)
+[Español](README.md) · **English** · [v1.0.0-pre.8 (Preview)](https://github.com/venezuela412/VODKA-Boreal/releases/tag/v1.0.0-pre.8)
 
 Portable launcher for AMD handheld PCs running Windows. Choose your game folder and Boreal selects an Xbox Series X preset based on your GPU and display.
 
-**[Download the Windows x64 ZIP](https://github.com/venezuela412/VODKA-Boreal/releases/download/v1.0.0-pre.7/VODKA-Boreal-Win64.zip)** · [SHA-256](https://github.com/venezuela412/VODKA-Boreal/releases/download/v1.0.0-pre.7/SHA256SUMS.txt) · [Releases](https://github.com/venezuela412/VODKA-Boreal/releases)
+**[Download the Windows x64 ZIP](https://github.com/venezuela412/VODKA-Boreal/releases/download/v1.0.0-pre.8/VODKA-Boreal-Win64.zip)** · [SHA-256](https://github.com/venezuela412/VODKA-Boreal/releases/download/v1.0.0-pre.8/SHA256SUMS.txt) · [Releases](https://github.com/venezuela412/VODKA-Boreal/releases)
 
 > **Already using Boreal?** Update from the lower left of the launcher. Keep your verified `shader-replace` folder. GitHub [disabled the upstream repositories](https://github.com/github/dmca/blob/master/2026/12/2026-12-22-take-two.md) on December 22. A fresh install can stall if the required shader pack is unavailable. The ZIP does not include that pack.
 
-![Boreal home screen with a simulated Radeon 8060S, 1200p and a 45 FPS cap.](https://raw.githubusercontent.com/venezuela412/VODKA-Boreal/v1.0.0-pre.7/docs/boreal-en.png)
+![Boreal home screen with a simulated Radeon 8060S, 1200p and a 45 FPS cap.](https://raw.githubusercontent.com/venezuela412/VODKA-Boreal/v1.0.0-pre.8/docs/boreal-en.png)
 
 ## Quick start
 
@@ -23,6 +23,8 @@ Portable launcher for AMD handheld PCs running Windows. Choose your game folder 
 3. Warm up the cache, then use **Record & play** on a busy street. Check **P99** in the TXT. Below 22.22 ms, at least 99% of recorded world frames met the 45 FPS budget. Also check for hitches above 50 ms.
 
 Boreal uses the memory budget reported by Windows. On an APU this can differ from the BIOS reservation. A negative **Minimum VRAM headroom** means usage exceeded the reported budget. If GPU paging stalls also appear, start with lighter textures.
+
+**New in pre.8** · Boreal indexes texture heaps during compaction and batches releases that share the same GPU submission and frame. Your pre.7 settings still apply. The [CPU benchmark](scripts/bench-streaming.rs) measures these operations with synthetic data. In-game performance still needs testing.
 
 ## Above 1200p
 
