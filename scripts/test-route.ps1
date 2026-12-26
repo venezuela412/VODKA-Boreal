@@ -215,11 +215,13 @@ function Measure-Segment($segment, [double]$Cap = $FrameRate) {
     # Nearest rank. Count against the same rounded microsecond budget as frame.rs.
     $at = { param($q) $sorted[[int][math]::Ceiling($q * $n) - 1] }
     $slow45 = 0
+    $slow50 = 0
     $slow60 = 0
     $hitches = 0
     $late = 0
     foreach ($us in $sorted) {
         if ($us -gt 22222) { $slow45++ }
+        if ($us -gt 20000) { $slow50++ }
         if ($us -gt 16667) { $slow60++ }
         if ($us * $Cap -gt 1100000) { $late++ }
         if ($us -gt 50000) { $hitches++ }
@@ -233,6 +235,7 @@ function Measure-Segment($segment, [double]$Cap = $FrameRate) {
         Low01Fps  = & $f (& $at 0.999)
         P99Ms     = [math]::Round((& $at 0.99) / 1000, 3)
         Over45Pct = [math]::Round(100.0 * $slow45 / $n, 2)
+        Over50Pct = [math]::Round(100.0 * $slow50 / $n, 2)
         Over60Pct = [math]::Round(100.0 * $slow60 / $n, 2)
         Over50ms  = $hitches
         LatePct   = [math]::Round(100.0 * $late / $n, 2)
@@ -571,7 +574,7 @@ foreach ($name in $scenes) {
                     Scene = $name; Run = $run; Result = $how; Handheld = $Handheld; Native = $Native; NativeSettingsRead = $nativeRead; Fallback = $fallback
                     FsrRequested = $Fsr; FsrRunning = $provider; FsrMode = if ($Fsr) { $FsrMode }; TextureDrop = $vars.LARP_TEXTURE_DETAIL
                     Cap = $vars.LARP_FRAME_RATE; Output = $vars.LARP_RESOLUTION; Console = $Console; ReportedConsole = $reportedConsole
-                    P99Ms = $m.P99Ms; Over45Pct = $m.Over45Pct; Over60Pct = $m.Over60Pct; Over50ms = $m.Over50ms
+                    P99Ms = $m.P99Ms; Over45Pct = $m.Over45Pct; Over50Pct = $m.Over50Pct; Over60Pct = $m.Over60Pct; Over50ms = $m.Over50ms
                     Population = $Population; InWorldWorkerCap = $vars.LARP_IN_WORLD_PIPELINE_WORKERS
                     AdaptiveTarget = $vars.LARP_BOREAL_TARGET_FPS; LatePct = $m.LatePct; HitchesPerMin = $m.HitchesPerMin
                     Segment = $m.Segment; Frames = $m.Frames

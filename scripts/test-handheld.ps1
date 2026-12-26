@@ -75,6 +75,9 @@ try {
     if ($city.LatePct -ne 2 -or $city.HitchesPerMin -ne [math]::Round(6e7 / (16667 * 98 + 22222 + 51000), 2)) { throw 'Incorrect hitch or lateness measurement.' }
     $at45 = @(& $route -Analyze $path -FrameRate 45)
     if ($at45[1].LatePct -ne 1) { throw 'Late frames did not use the requested cap.' }
+    [IO.File]::WriteAllLines($path, [string[]]@('16667','20000','20001','22222','22223'))
+    $at50 = @(& $route -Analyze $path -FrameRate 50)
+    if ($at50[0].Over50Pct -ne 60 -or $at50[0].Over50ms -ne 0 -or $at50[0].Over45Pct -ne 20) { throw 'Incorrect 50 FPS threshold.' }
     [IO.File]::WriteAllText($path, "0")
     $failed = $false
     try { & $route -Analyze $path } catch { $failed = $_.Exception.Message -like '*No positive*' }
