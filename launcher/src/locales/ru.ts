@@ -1,5 +1,11 @@
 // English keys are also the fallback strings used by the launcher.
 export default {
+  "Boreal": "Boreal",
+  "Midnight blue and mint": "Ночной синий и мятный",
+  "Groups": "Группы",
+  "Details": "Подробности",
+  "Choose a binding, then press a key or use the on-screen keyboard.": "Выберите действие и нажмите клавишу или используйте экранную клавиатуру.",
+  "Copy the diagnostics to include in a Boreal issue. Personal paths are removed.": "Скопируйте диагностику для отчёта об ошибке Boreal. Личные пути будут удалены.",
   "Saving performance report": "Сохранение отчёта о производительности",
   "Launcher and core builds differ. Shader preparation may fail.": "Сборки лаунчера и ядра различаются. Подготовка шейдеров может завершиться ошибкой.",
   "No matching bundled vodka.exe found.": "В комплекте нет подходящего vodka.exe.",

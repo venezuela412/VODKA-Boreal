@@ -1,6 +1,12 @@
 // Full Korean (ko) launcher translations for VODKA.
 // English source text is the fallback and the lookup key. Keep numbered placeholders ({0}, {1}, ...) intact.
 export default {
+  "Boreal": "Boreal",
+  "Midnight blue and mint": "미드나이트 블루와 민트",
+  "Groups": "그룹",
+  "Details": "세부 정보",
+  "Choose a binding, then press a key or use the on-screen keyboard.": "동작을 선택하고 키를 누르거나 화면 키보드를 사용하세요.",
+  "Copy the diagnostics to include in a Boreal issue. Personal paths are removed.": "Boreal 문제 보고서에 첨부할 진단 정보를 복사합니다. 개인 경로는 삭제됩니다.",
   "Saving performance report": "성능 보고서 저장 중",
   "Launcher and core builds differ. Shader preparation may fail.": "런처와 코어의 빌드가 다릅니다. 셰이더 준비에 실패할 수 있습니다.",
   "No matching bundled vodka.exe found.": "빌드가 일치하는 동봉된 vodka.exe를 찾지 못했습니다.",

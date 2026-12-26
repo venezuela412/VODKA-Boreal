@@ -897,6 +897,11 @@ fn boreal_pad() -> Option<(u16, i16, i16)> {
             // SAFETY: PadState is the C layout of XINPUT_STATE and lives through this call.
             if unsafe { XInputGetState(index, &mut pad) } == 0 {
                 connected = true;
+                // The two unused XInput mask bits carry LT/RT to the
+                // launcher only. Never change the pad seen by the game.
+                pad.buttons &= !0x0c00;
+                if pad.lt > 150 { pad.buttons |= 0x0400; }
+                if pad.rt > 150 { pad.buttons |= 0x0800; }
                 if pad.buttons != 0
                     || pad.lx.unsigned_abs() > 16000
                     || pad.ly.unsigned_abs() > 16000

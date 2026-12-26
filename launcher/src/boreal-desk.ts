@@ -25,6 +25,7 @@ export function deskHeader() {
         ${id === 'System' ? '<span id="nav-badge-system" aria-hidden="true" hidden></span>' : ''}
       </button>`).join('')}
     </nav>
+    <div class="bo-pad-guide"><kbd>LB</kbd><kbd>RB</kbd> ${copy('Menús','Pages')} <kbd>LT</kbd><kbd>RT</kbd> ${copy('Categorías','Categories')}</div>
     <div class="bo-drag" data-tauri-drag-region></div>
   </header>`
 }

@@ -66,8 +66,8 @@ export function prepareRow(row: HTMLElement, key: string): void {
   picker.innerHTML = button(-1) + '<div class="choice"><span></span><div class="pips" aria-hidden="true"></div></div>' + button(1)
   const choice = picker.querySelector('.choice')!
   choice.prepend(control)
-  // The value opens the full list. Radios and worded switches keep their save
-  // handlers and follow a native list, which needs no popup of our own.
+  // Keep the select as a form adapter. The visible Boreal button opens
+  // a scrollable sheet shared by touch, keyboard and both gamepad APIs.
   if (!wrap) {
     const list = document.createElement('select')
     list.id = 'list-' + key
@@ -85,6 +85,18 @@ export function prepareRow(row: HTMLElement, key: string): void {
     }
     control.hidden = true
     choice.prepend(list)
+  }
+  if (document.getElementById('bo-desk')) {
+    const source = choice.querySelector('select')!
+    source.tabIndex = -1
+    source.setAttribute('aria-hidden','true')
+    const open = document.createElement('button')
+    open.type = 'button'
+    open.id = 'bo-value-' + key
+    open.className = 'bo-value'
+    open.setAttribute('aria-haspopup','dialog')
+    choice.append(open)
+    if (label instanceof HTMLLabelElement) label.htmlFor = open.id
   }
   syncPicker(row)
 }
@@ -166,6 +178,11 @@ export function syncPicker(row: HTMLElement): void {
   const open = (option: HTMLOptionElement) => !option.disabled
   const disabled = !!toggle?.disabled || select.disabled || ![...select.options].some(open)
   select.disabled = disabled
+  const openButton = picker.querySelector<HTMLButtonElement>('.bo-value')
+  if (openButton) {
+    openButton.disabled = disabled
+    openButton.setAttribute('aria-label',(row.getAttribute('aria-label') || '') + ' · ' + text)
+  }
   const [previous, next] = picker.querySelectorAll<HTMLButtonElement>('.step')
   previous.disabled = disabled || (!custom && ![...select.options].slice(0, index).some(open))
   next.disabled = disabled || (!custom && ![...select.options].slice(index + 1).some(open))
@@ -391,6 +408,8 @@ export function rowShortcut(event: KeyboardEvent): boolean {
         ?? row.querySelector<HTMLElement>('button:not(.revert-btn, [data-kb-remove], [data-clear-path]), input')
       if (list) {
         if (list.disabled) return false
+        const open = row.querySelector<HTMLButtonElement>('.bo-value')
+        if (open) { event.preventDefault(); open.click(); return true }
         list.focus({ preventScroll: true })
         list.showPicker?.()
       } else if (toggle) toggle.click()

@@ -36,6 +36,17 @@ test('Gamepad API and XInput agree on face buttons, D-pad and stick orientation'
   assert.equal(padAction(0,32000,-17000),'right')
 })
 
+test('Boreal shoulders and triggers match on WebView and XInput', () => {
+  for (const [i,action] of ['prev','next','prevCategory','nextCategory'].entries()) {
+    const buttons = []
+    buttons[4+i] = {pressed:true,value:1}
+    assert.equal(webPad({buttons,axes:[]}), action)
+    assert.equal(padAction(0x100 << i,0,0), action)
+    assert.equal(padAction((0x100 << i) | 0x2000,0,0), 'back')
+  }
+  assert.equal(webPad({buttons:[,,,,,,{value:0.1}],axes:[]}),undefined)
+})
+
 test('Focus moves to the nearest aligned item and stays within the screen', () => {
   const button = (x,y) => ({ getBoundingClientRect: () => ({ x,y,width:120,height:60 }) })
   const a = button(0,0), b = button(140,0), c = button(0,105), d = button(140,105)

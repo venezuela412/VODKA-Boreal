@@ -1,4 +1,10 @@
 export default {
+  "Boreal": "Boreal",
+  "Midnight blue and mint": "Gece mavisi ve nane yeşili",
+  "Groups": "Gruplar",
+  "Details": "Ayrıntılar",
+  "Choose a binding, then press a key or use the on-screen keyboard.": "Bir eylem seçip tuşa basın veya ekran klavyesini kullanın.",
+  "Copy the diagnostics to include in a Boreal issue. Personal paths are removed.": "Boreal hata raporu için tanılama verilerini kopyalayın. Kişisel yollar kaldırılır.",
   "Saving performance report": "Performans raporu kaydediliyor",
   "Launcher and core builds differ. Shader preparation may fail.": "Başlatıcı ve çekirdek farklı derlemelerden. Shader hazırlığı başarısız olabilir.",
   "No matching bundled vodka.exe found.": "Pakette eşleşen bir vodka.exe bulunamadı.",

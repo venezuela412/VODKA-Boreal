@@ -1,6 +1,12 @@
 // Full Japanese (ja) launcher translations for VODKA.
 // English source text is the fallback and the lookup key. Keep numbered placeholders ({0}, {1}, ...) intact.
 export default {
+  "Boreal": "Boreal",
+  "Midnight blue and mint": "ミッドナイトブルーとミント",
+  "Groups": "グループ",
+  "Details": "詳細",
+  "Choose a binding, then press a key or use the on-screen keyboard.": "割り当てを選び、キーを押すかスクリーンキーボードを使ってください。",
+  "Copy the diagnostics to include in a Boreal issue. Personal paths are removed.": "Boreal の問題報告用に診断情報をコピーします。個人用のパスは削除されます。",
   "Saving performance report": "パフォーマンスレポートを保存中",
   "Launcher and core builds differ. Shader preparation may fail.": "ランチャーとコアのビルドが異なります。シェーダーの準備に失敗する可能性があります。",
   "No matching bundled vodka.exe found.": "一致する同梱の vodka.exe が見つかりません。",

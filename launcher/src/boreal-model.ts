@@ -66,12 +66,16 @@ export function recommended(hw: Hardware): string {
 }
 
 export type Direction = 'left' | 'right' | 'up' | 'down'
-export type PadAction = Direction | 'accept' | 'back' | 'folder' | 'options'
+export type PadAction = Direction | 'accept' | 'back' | 'folder' | 'options' | 'prev' | 'next' | 'prevCategory' | 'nextCategory'
 export function padAction(buttons: number, x: number, y: number): PadAction | undefined {
   if (buttons & 0x2000) return 'back'
   if (buttons & 0x1000) return 'accept'
   if (buttons & 0x4000) return 'folder'
   if (buttons & 0x8000) return 'options'
+  if (buttons & 0x100) return 'prev'
+  if (buttons & 0x200) return 'next'
+  if (buttons & 0x400) return 'prevCategory'
+  if (buttons & 0x800) return 'nextCategory'
   if (buttons & 1) return 'up'
   if (buttons & 2) return 'down'
   if (buttons & 4) return 'left'
@@ -85,6 +89,8 @@ export function webPad(pad: Gamepad): PadAction | undefined {
   let mask = 0
   for (let i = 0; i < 4; i++) {
     if (pad.buttons[i]?.pressed) mask |= bits[i]
+    const shoulder = pad.buttons[4 + i]
+    if (shoulder?.pressed || (shoulder?.value ?? 0) > 0.6) mask |= 0x100 << i
     if (pad.buttons[12 + i]?.pressed) mask |= 1 << i
   }
   return padAction(mask, (pad.axes[0] || 0) * 32767, -(pad.axes[1] || 0) * 32767)

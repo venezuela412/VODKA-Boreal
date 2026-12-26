@@ -1,4 +1,10 @@
 export default {
+  "Boreal": "Boreal",
+  "Midnight blue and mint": "أزرق ليلي ونعناعي",
+  "Groups": "المجموعات",
+  "Details": "التفاصيل",
+  "Choose a binding, then press a key or use the on-screen keyboard.": "اختر إجراءً ثم اضغط على مفتاح أو استخدم لوحة المفاتيح على الشاشة.",
+  "Copy the diagnostics to include in a Boreal issue. Personal paths are removed.": "انسخ بيانات التشخيص لإرفاقها ببلاغ Boreal. تتم إزالة المسارات الشخصية.",
   "Saving performance report": "جارٍ حفظ تقرير الأداء",
   "Launcher and core builds differ. Shader preparation may fail.": "إصدار المشغّل مختلف عن إصدار النواة. قد يفشل إعداد المظللات.",
   "No matching bundled vodka.exe found.": "لم يُعثر على ملف vodka.exe مرفق مطابق.",

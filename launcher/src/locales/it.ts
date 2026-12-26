@@ -1,4 +1,10 @@
 export default {
+  "Boreal": "Boreal",
+  "Midnight blue and mint": "Blu notte e menta",
+  "Groups": "Gruppi",
+  "Details": "Dettagli",
+  "Choose a binding, then press a key or use the on-screen keyboard.": "Scegli un comando e premi un tasto o usa la tastiera su schermo.",
+  "Copy the diagnostics to include in a Boreal issue. Personal paths are removed.": "Copia i dati diagnostici per segnalare un problema di Boreal. I percorsi personali vengono rimossi.",
   "Saving performance report": "Salvataggio del rapporto sulle prestazioni",
   "Launcher and core builds differ. Shader preparation may fail.": "Il launcher e il core sono di build diverse. La preparazione degli shader potrebbe non riuscire.",
   "No matching bundled vodka.exe found.": "Nessun vodka.exe incluso corrisponde al launcher.",

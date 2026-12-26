@@ -464,7 +464,7 @@ function wireEvents(): void {
         return
       }
       const target = event.target as HTMLElement | null
-      if (target?.closest('[data-kb-cancel], [data-kb-bind-esc], #notice button')) return
+      if (target?.closest('dialog, [data-bo-tool], [data-kb-cancel], [data-kb-bind-esc], #notice button')) return
       event.preventDefault()
       event.stopPropagation()
       const token = mouseButtonToToken(event.button)

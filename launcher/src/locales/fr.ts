@@ -1,6 +1,12 @@
 // Traduction française du lanceur VODKA.
 // La clé est le texte anglais source ; utilisez les mêmes arguments numérotés ({0}, {1}…) dans la traduction.
 export default {
+  "Boreal": "Boreal",
+  "Midnight blue and mint": "Bleu nuit et menthe",
+  "Groups": "Groupes",
+  "Details": "Détails",
+  "Choose a binding, then press a key or use the on-screen keyboard.": "Choisissez une commande, puis appuyez sur une touche ou utilisez le clavier à l’écran.",
+  "Copy the diagnostics to include in a Boreal issue. Personal paths are removed.": "Copiez le diagnostic pour le joindre à un rapport Boreal. Les chemins personnels sont supprimés.",
   "Saving performance report": "Enregistrement du rapport de performances",
   "Launcher and core builds differ. Shader preparation may fail.": "Le lanceur et le cœur proviennent de versions différentes. La préparation des shaders risque d’échouer.",
   "No matching bundled vodka.exe found.": "Aucun fichier vodka.exe fourni ne correspond au lanceur.",

@@ -127,6 +127,10 @@ function renderSettings(): string {
           aria-label="${tx('Search settings')}" aria-keyshortcuts="/ Control+k Control+f">
         <button type="button" class="search-clear" id="search-clear" data-action="clear-search" aria-label="${tx('Clear search')}">${icons.close}</button>
       </div>
+      <div class="bo-tools">
+        <button type="button" data-bo-tool="groups"><kbd>Y</kbd> ${tx('Groups')}</button>
+        <button type="button" data-bo-tool="help"><kbd>X</kbd> ${tx('Details')}</button>
+      </div>
       <button class="pf" popovertarget="settings-profile-bar" aria-label="${tx('Manage profiles')}" title="${tx('Settings profile')}">
         <bdi id="profile-caption">${esc(profileLabel(state.config.activeProfile))}</bdi>${icons.chevron}
       </button>
@@ -246,6 +250,7 @@ function decorateRow(row: HTMLElement, key: string): void {
 }
 
 function focusRow(event: Event): void {
+  if (event instanceof PointerEvent && event.pointerType === 'touch') return
   const target = event.target as Element
   const use = target.closest<HTMLElement>('[data-use]')?.dataset.use
   for (const part of document.querySelectorAll<HTMLElement>('.fit-track [data-segment]')) {

@@ -341,6 +341,7 @@ function renderKeybindsTab(bindingsOnly = true): string {
               if (isCapturingHere && state.capturingBind?.index === idx) {
                 return `<span class="kb-capture-box">
                   <span class="kb-capture-prompt" role="status">${tx('Press key / mouse…')}</span>
+                  <button type="button" class="btn sm" data-bo-tool="keys">${tx('Keyboard')}</button>
                   <button type="button" class="btn sm ghost" data-kb-bind-esc="1" title="${tx('Bind Escape key')}">Esc</button>
                   <button type="button" class="btn sm ghost" id="bind-${esc(action.key)}-${state.capturingBind?.index ?? 'add'}" data-kb-cancel="1">${tx('Cancel')}</button>
                 </span>`
@@ -356,6 +357,7 @@ function renderKeybindsTab(bindingsOnly = true): string {
             isCapturingHere && state.capturingBind?.index === null
               ? `<span class="kb-capture-box">
                   <span class="kb-capture-prompt" role="status">${tx('Press key / mouse…')}</span>
+                  <button type="button" class="btn sm" data-bo-tool="keys">${tx('Keyboard')}</button>
                   <button type="button" class="btn sm ghost" data-kb-bind-esc="1" title="${tx('Bind Escape key')}">Esc</button>
                   <button type="button" class="btn sm ghost" id="bind-${esc(action.key)}-${state.capturingBind?.index ?? 'add'}" data-kb-cancel="1">${tx('Cancel')}</button>
                 </span>`
@@ -411,7 +413,7 @@ function renderKeybindsTab(bindingsOnly = true): string {
     <div class="kb-toolbar">
       <div class="kb-toolbar-meta">
         <span id="kb-toolbar-path" class="kb-toolbar-path" title="${esc(state.bindingsSource?.path ?? '')}">${esc(state.bindingsSource?.path || 'bindings.ini')}${state.bindingsSource?.digest ? '' : tx(' (will be created on edit)')}</span>
-        <span class="kb-toolbar-hint">${tx('Click any key to rebind with keyboard or mouse. Press Esc to cancel.')}</span>
+        <span class="kb-toolbar-hint">${tx('Choose a binding, then press a key or use the on-screen keyboard.')}</span>
       </div>
       <button type="button" class="btn sm ghost" data-action="reload-bindings" title="${tx('Reload bindings.ini from disk')}">
         ${icons.refresh}<span>${tx('Reload')}</span>

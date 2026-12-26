@@ -10,6 +10,8 @@ import type { ImageOptions, Direction, Limit, PadAction, Size } from './boreal-m
 import { deskHeader } from './boreal-desk'
 import './boreal.css'
 import './boreal-desk.css'
+import { padDesk, wireBorealControls } from './boreal-controls'
+import './boreal-controls.css'
 
 type Commands = {
   folder: () => Promise<boolean | undefined>
@@ -51,6 +53,7 @@ export function mountBoreal(commands: Commands) {
   const root = document.createElement('main')
   root.id = 'boreal'
   const original = document.querySelector<HTMLElement>('#app')!
+  wireBorealControls(original)
   const back = document.createElement('button')
   back.id = 'boreal-back'
   back.type = 'button'
@@ -595,47 +598,15 @@ export function mountBoreal(commands: Commands) {
   window.setInterval(tick, 300)
 
   function navigate(action: PadAction) {
-    const modal = document.querySelector<HTMLDialogElement>('dialog[open]')
-    if (root.hidden && !modal) {
-      if (action === 'back') {
-        const pop = original.querySelector<HTMLElement>(':popover-open')
-        if (pop) pop.hidePopover()
-        else if (state.paletteOpen) original.querySelector<HTMLButtonElement>('[data-action="close-palette"]')?.click()
-        else if (!state.editingProfile && !working && !state.updateInstalling) back.click()
-        return
-      }
-      const controls = [...original.querySelectorAll<HTMLElement>('button:enabled,input:enabled,select:enabled,summary,[role="switch"]')]
-        .filter(el => el.getClientRects().length && !el.closest('[inert]') && getComputedStyle(el).visibility !== 'hidden')
-      const current = controls.find(el => el === document.activeElement)
-      if (!current) back.focus()
-      else if (action === 'accept') current.click()
-      else if (action !== 'folder' && action !== 'options') {
-        if (current instanceof HTMLSelectElement && (action === 'left' || action === 'right')) {
-          const index = current.selectedIndex + (action === 'left' ? -1 : 1)
-          if (current.options[index] && !current.options[index].disabled) {
-            current.selectedIndex = index
-            current.dispatchEvent(new Event('change', {bubbles:true}))
-          }
-        } else {
-          const next = move(controls,current,action)
-          next.focus({preventScroll:true})
-          next.scrollIntoView({block:'nearest',inline:'nearest'})
-        }
-      }
+    const modal = [...document.querySelectorAll<HTMLDialogElement>('dialog[open]')].at(-1) ?? null
+    if (root.hidden || modal) {
+      padDesk(original,action,back,modal,working || state.updateInstalling)
       return
     }
-    const scope = modal ?? (sheet ? get(picture ? '.bo-picture' : '.bo-update') : root)
+    if (action === 'prev' || action === 'next' || action === 'prevCategory' || action === 'nextCategory') return
+    const scope = sheet ? get(picture ? '.bo-picture' : '.bo-update') : root
     const buttons = Array.from(scope.querySelectorAll<HTMLButtonElement>('button:not(:disabled)'))
       .filter(el => !el.hidden && el.getClientRects().length && !el.closest('[inert]'))
-    if (modal) {
-      // Modal dialogs are shown above an inert launcher.
-      const current = buttons.find(el => el === document.activeElement)
-      if (action === 'back') modal.close()
-      else if (!current) buttons[0]?.focus()
-      else if (action === 'accept') current.click()
-      else if (action !== 'folder' && action !== 'options') move(buttons, current, action).focus()
-      return
-    }
     const current = buttons.find(el => el === document.activeElement)
     if (action === 'back') { if (sheet) btn(picture ? 'dismiss' : 'back').click(); else focus('main'); return }
     if (!sheet && (action === 'folder' || action === 'options')) {
@@ -650,6 +621,10 @@ export function mountBoreal(commands: Commands) {
   window.addEventListener('keydown', e => {
     if (document.querySelector('dialog[open]')) return
     if (root.hidden) {
+      if (e.key === 'Escape' && !state.capturingBind && !state.paletteOpen && !state.search && !original.querySelector(':popover-open')) {
+        const parent = original.querySelector<HTMLButtonElement>('#breadcrumb .back')
+        if (parent) { e.preventDefault(); e.stopImmediatePropagation(); parent.click(); return }
+      }
       const editing = (e.target as Element)?.closest?.('input,textarea,select,[contenteditable=true]')
       const overlay = state.paletteOpen || state.capturingBind || original.querySelector(':popover-open')
       if ((e.key === 'F10' || (e.key === 'Escape' && !editing && !overlay)) && !state.editingProfile && !working && !state.updateInstalling) {
@@ -708,6 +683,7 @@ export function mountBoreal(commands: Commands) {
     if (last !== input || (['left','right','up','down'].includes(input) && now >= pollAt)) {
       pollAt = now + (last === input ? 170 : 380)
       last = input
+      document.documentElement.classList.add('bo-pad')
       navigate(input)
     }
   }

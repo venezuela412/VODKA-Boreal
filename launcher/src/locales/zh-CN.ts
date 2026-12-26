@@ -1,5 +1,11 @@
 // Simplified Chinese launcher translations — originally contributed by @megumiss (PR #137).
 export default {
+  "Boreal": "Boreal",
+  "Midnight blue and mint": "午夜蓝与薄荷绿",
+  "Groups": "分组",
+  "Details": "详情",
+  "Choose a binding, then press a key or use the on-screen keyboard.": "选择操作后按键，或使用屏幕键盘。",
+  "Copy the diagnostics to include in a Boreal issue. Personal paths are removed.": "复制诊断信息以提交 Boreal 问题报告。个人路径会被移除。",
   "Saving performance report": "正在保存性能报告",
   "Launcher and core builds differ. Shader preparation may fail.": "启动器与核心的构建版本不同，着色器准备可能失败。",
   "No matching bundled vodka.exe found.": "未找到匹配的随附 vodka.exe。",

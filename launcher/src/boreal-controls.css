@@ -1,0 +1,220 @@
+/* The Windows shell and all its sheets use the same controls and focus ring. */
+html.bo-advanced { --bo-line:color-mix(in srgb,var(--accent),transparent 74%); }
+#app.bo-workspace #bo-desk { --rail-gap:10px; font-family:'Segoe UI Variable','Segoe UI',sans-serif; }
+#app.bo-workspace :is(button,input,select,summary),body dialog button{touch-action:manipulation}
+#app.bo-workspace :is(button,input,select,summary,a,[tabindex]):focus-visible,
+body dialog :is(button,input,select):focus-visible,
+html.bo-pad #app :is(button,input,select,summary,a,[tabindex]):focus,
+html.bo-pad body dialog :focus {outline:3px solid var(--accent);outline-offset:-3px}
+#app.bo-workspace #bo-desk :is(.btn,.input,.pf,.sub-link,.win-btn,.tab,.theme-chip,.palette-trigger,.kb-add-btn,.kb-pill-key,.kb-pill-remove,.swatch-hex,.back,.search-clear,.seg-btn,[popovertarget],.link-btn) {
+  min-height:44px;border-radius:11px;font-size:14px;line-height:1.28;
+}
+#app.bo-workspace :is(.btn.icon-only,.win-btn,.kb-pill-remove,.search-clear) {min-width:44px}
+#app.bo-workspace #bo-desk :is(.tab,.btn,.seg-btn,.sub-link,.theme-chip) {height:auto;white-space:normal;overflow-wrap:anywhere}
+#app.bo-workspace #bo-desk .btn-launch{border-radius:12px 0 0 12px}
+#app.bo-workspace #bo-desk #launch-more{border-radius:0 12px 12px 0}
+#bo-desk .bo-pages button{min-height:44px}
+#bo-desk :is(.bo-tools,.bo-pad-guide){display:flex;align-items:center;gap:8px}
+#bo-desk .bo-pad-guide{color:var(--fg-muted);font-size:13px;white-space:nowrap;display:none}
+@media(min-width:1210px){html.bo-pad #bo-desk .bo-pad-guide{display:flex}}
+#bo-desk .bo-tools{grid-column:2;grid-row:1;align-self:center;justify-self:end}
+#bo-desk .bo-tools button,body dialog.bo-dialog button{
+  display:flex;align-items:center;justify-content:center;gap:8px;
+  padding:0 14px;min-width:44px;min-height:46px;color:var(--fg);
+  background:var(--surface);border:1px solid var(--border);border-radius:12px;
+  cursor:pointer;font:600 15px/1.26 'Segoe UI Variable','Segoe UI',sans-serif;
+}
+#bo-desk kbd,body dialog.bo-dialog kbd {
+  display:inline-grid;place-items:center;min-width:23px;min-height:23px;
+  padding:2px 5px;border-radius:8px;background:var(--bg);border:1px solid var(--border);
+  color:var(--accent);font:650 13px/1.2 'Segoe UI',sans-serif
+}
+#app.bo-workspace #bo-desk .search-wrap {width:min(500px,calc(100% - 266px));margin-block:12px}
+#app.bo-workspace #bo-desk #setting-search{height:46px;padding-right:44px;border-radius:12px}
+#app.bo-workspace #bo-desk .settings-shell .tab-track {overflow-y:auto;max-height:100%;padding-bottom:8px}
+#bo-desk #settings-scroll{scroll-padding-block:8px 18px;overscroll-behavior:contain}
+#bo-desk #settings-content{container:bo-content / inline-size}
+#bo-desk #settings-content .adv-section:not(.bo-profile-panel){border:0;background:transparent;margin:0 0 22px;padding:0}
+#bo-desk #settings-content .adv-section-title{
+  display:flex;gap:10px;align-items:center;margin:0 0 9px;padding:4px;
+  color:var(--fg);font-size:17px;font-weight:650;letter-spacing:0;text-transform:none;
+}
+#bo-desk #settings-content .adv-section-title:before{content:'';width:5px;height:17px;border-radius:4px;background:var(--accent)}
+#bo-desk #settings-content .adv-section-title:after {content:'';height:1px;flex:1;background:var(--border)}
+#bo-desk #settings-content .flat-rows{display:grid;grid-template-columns:minmax(0,1fr);gap:7px;background:none;border:0;padding:0}
+#bo-desk #settings-content .setting-row{
+  min-height:66px;gap:12px;align-items:center;padding:9px 12px 9px 16px;
+  border:1px solid transparent;border-radius:15px;background:var(--panel);
+  scroll-margin-block:6px;min-width:0;max-width:100%;
+}
+#bo-desk #settings-content .setting-row:is(.focused,:focus-within,:hover){
+  background:color-mix(in srgb,var(--accent),var(--panel) 95%);border-color:var(--bo-line);box-shadow:none
+}
+#bo-desk #settings-content .setting-row:focus-within{border-color:var(--accent)}
+#bo-desk #settings-content .setting-label {overflow-wrap:anywhere;font-weight:600;line-height:1.32}
+#bo-desk .setting-label-row {white-space:normal;flex-wrap:wrap}
+#bo-desk #settings-content .setting-control-cell{min-width:0;max-width:100%}
+#bo-desk #settings-content .setting-row:is(.env-presets-row,:has(.env-value,.theme-presets-inline,.kb-pills,.kb-sens-control,.path-input-group)) {
+  display:flex;flex-direction:column;align-items:stretch;gap:10px;
+}
+#bo-desk #settings-content :is(.env-preset-grid,.theme-presets-inline,.env-value,.kb-pills,.kb-sens-control,.kb-capture-box){flex-wrap:wrap;justify-content:start;max-width:100%;gap:8px}
+#bo-desk #settings-content .env-preset-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(224px,100%),1fr));gap:10px}
+#bo-desk #settings-content .env-preset-row{min-width:0;display:grid;gap:6px;grid-template-columns:minmax(0,1fr);align-content:start}
+#bo-desk #settings-content .env-preset-row p.setting-desc{display:block;color:var(--fg-muted);font-size:14px;line-height:1.4;margin:0}
+#bo-desk #settings-content .env-preset{width:100%;min-height:62px;flex-wrap:wrap;padding:9px}
+#bo-desk #settings-content .env-preset-key{white-space:normal;overflow-wrap:anywhere}
+#bo-desk #settings-content :is(.path-input-group,.env-value)>.input{min-width:0;flex:1 1 124px}
+#bo-desk #settings-content .path-input-group{display:flex;gap:8px;max-width:100%;min-width:0}
+#bo-desk #settings-content .picker{
+  display:flex;align-items:stretch;width:262px;flex-shrink:1;min-width:0;
+  height:50px;border-radius:13px;padding:2px;background:var(--bg);gap:3px;
+}
+#bo-desk #settings-content .picker .step{
+  width:46px;height:46px;min-width:46px;display:grid;place-items:center;border-radius:11px;
+  color:var(--accent);background:color-mix(in srgb,var(--accent),var(--bg) 88%);cursor:pointer
+}
+#bo-desk #settings-content .picker .step:disabled{opacity:.34;cursor:default}
+#bo-desk #settings-content .picker .step svg{width:20px;height:20px}
+#bo-desk #settings-content .picker .choice{padding-inline:6px}
+#bo-desk #settings-content .picker .choice:has(.bo-value) :is(.choice-list, .select-wrap) {display:none}
+#bo-desk #settings-content .picker .bo-value{
+  display:block;position:absolute;inset:0;background:transparent;border:0;
+  width:100%;height:100%;border-radius:10px;cursor:pointer;z-index:2
+}
+#bo-desk #settings-content .picker .bo-value:hover:enabled {background:color-mix(in srgb,var(--accent) 10%,transparent)}
+#bo-desk #settings-content .picker .step:hover:enabled,#bo-desk .bo-tools button:hover,body dialog.bo-dialog button:hover:enabled{background:var(--surface-hover)}
+#bo-desk #settings-content .num-wrap {min-width:141px;max-width:100%;width:180px;border-radius:12px}
+#bo-desk #settings-content input[type=number]{font-size:16px;min-height:46px;font-weight:600;cursor:pointer;text-align:center}
+#bo-desk #settings-content input[type=number]::-webkit-inner-spin-button{appearance:none}
+#app.bo-workspace .switch {width:68px;min-width:68px;height:46px;display:inline-flex;align-items:center;position:relative}
+#app.bo-workspace .switch input {position:absolute;inset:0;width:100%;height:100%;z-index:1;opacity:0;cursor:pointer}
+#app.bo-workspace .switch .switch-track {width:68px;min-width:68px;height:36px;border-radius:20px;position:relative;inset:auto;box-shadow:none;border:1px solid var(--border)}
+#app.bo-workspace .switch .switch-track:after{width:26px;height:26px;top:4px;left:5px;transform:none}
+#app.bo-workspace .switch input:checked + .switch-track:after{transform:translateX(30px)}
+#app.bo-workspace .switch input:focus-visible + .switch-track,html.bo-pad #app.bo-workspace .switch input:focus + .switch-track{outline:2px solid var(--accent);outline-offset:3px}
+#bo-desk #settings-content .slider-input{appearance:none;height:46px;background:transparent;touch-action:pan-y}
+#bo-desk #settings-content .slider-input::-webkit-slider-runnable-track{height:8px;border-radius:10px;background:linear-gradient(to right,var(--accent) var(--fill,0%),var(--surface-hover) var(--fill,0%))}
+#bo-desk #settings-content .slider-input::-webkit-slider-thumb{appearance:none;margin-top:-9px;width:26px;height:26px;border-radius:50%;background:var(--accent-fg);border:7px solid var(--accent)}
+#bo-desk #settings-content .slider-readout{font-weight:600;font-size:16px;color:var(--fg)}
+#bo-desk #settings-content .sub-link{padding-inline:12px;gap:14px;background:var(--surface);color:var(--accent)}
+#bo-desk #settings-content .experimental-warning {padding:16px;border:1px solid color-mix(in srgb,var(--warn),transparent 60%);border-radius:14px;line-height:1.45}
+#bo-desk #settings-content .kb-pill{background:var(--surface);border-radius:12px;height:auto;min-width:0}
+#bo-desk #settings-content .kb-pill-key{padding:10px 16px}
+#bo-desk .inspector :is(#row-info,#vram-card):not(:empty),#bo-desk .runtime-row,
+#bo-desk :is(.save-current,.save-row,.mod-row,.runtime-card,.component-group,.side-card,.log-footer) {
+  padding:16px;border-radius:16px;border:1px solid var(--border);background:var(--panel);min-width:0
+}
+#bo-desk #canvas .runtime-row{margin-block:8px}
+#bo-desk #canvas .side-card {border:0;padding:0}
+#bo-desk #canvas :is(.runtime-actions,.log-header-actions,.console-toolbar,.log-footer,.save-actions,.mod-actions){gap:8px;flex-wrap:wrap}
+#bo-desk #canvas :is(.console-toolbar,.log-header-actions){background:var(--panel);border-radius:14px;padding:10px}
+#bo-desk .inspector #row-info h2{line-height:1.25;font-size:18px}
+#bo-desk #settings-content .preset-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(210px,100%),1fr));gap:10px}
+#bo-desk #settings-content .preset-card{min-height:86px;padding:12px;white-space:normal;overflow-wrap:anywhere;border-radius:12px}
+#bo-desk .preset-card.is-selected{border:2px solid var(--accent)}
+#bo-desk #settings-profile-bar, #bo-desk [popover].action-menu, #bo-desk [popover].update-menu,body dialog[open]{
+  background:var(--bg-elevated);color:var(--fg);border:1px solid var(--border);border-radius:20px;
+  box-shadow:0 20px 70px #0006;max-height:94dvh;max-width:94vw;overscroll-behavior:contain;
+}
+#bo-desk [popover] :is(button,select), #app.bo-workspace #palette-drawer :is(input,button,summary),
+body dialog[open] :is(button,select){min-height:44px;min-width:44px;border-radius:11px}
+#bo-desk #settings-profile-bar{width:min(450px,94vw);padding:16px}
+#bo-desk #settings-profile-bar .profile-controls{min-width:0;display:flex;flex-wrap:wrap;gap:9px}
+#bo-desk #settings-profile-bar .select-wrap {flex:1 1 100%;min-width:0}
+#app.bo-workspace #palette-drawer {width:min(94vw,560px);border-left:1px solid var(--border);padding:12px;background:var(--bg-elevated)}
+#app.bo-workspace #palette-drawer .drawer-head-title {font-size:20px;letter-spacing:0}
+body dialog::backdrop{background:#010a16bf}
+body dialog.bo-dialog[open] {
+  margin:auto;display:flex;flex-direction:column;gap:16px;overflow:auto;
+  width:min(660px,94vw);padding:20px;font:500 16px/1.4 'Segoe UI Variable','Segoe UI',sans-serif;
+}
+body dialog.bo-dialog header{display:flex;align-items:center;justify-content:space-between;gap:18px}
+body dialog.bo-dialog h2 {margin:0;font:650 21px/1.2 'Segoe UI Variable','Segoe UI',sans-serif;overflow-wrap:anywhere}
+body dialog.bo-dialog .bo-cancel {min-width:max-content}
+body dialog.bo-dialog :is(.bo-options,.bo-bind,.bo-keys){display:grid;gap:8px;min-height:0;overflow:auto;scroll-padding:4px}
+body dialog.bo-dialog .bo-options{grid-template-columns:repeat(auto-fit,minmax(min(240px,100%),1fr))}
+body dialog.bo-dialog .bo-options button{justify-content:space-between;text-align:left;overflow-wrap:anywhere;min-height:56px;padding-block:10px}
+body dialog.bo-dialog button[aria-pressed=true]{color:var(--accent);border-color:var(--accent);background:color-mix(in srgb,var(--accent),var(--bg) 88%)}
+body dialog.bo-dialog button:disabled{opacity:.5;cursor:default}
+body dialog.bo-dialog .bo-entry {display:flex;gap:8px}
+body dialog.bo-dialog .bo-entry input{min-width:0;flex:1;padding:8px 14px;color:var(--fg);border:1px solid var(--border);border-radius:12px;background:var(--bg);font:600 18px/1.4 'Segoe UI',sans-serif}
+body dialog.bo-dialog [data-edit=apply]{background:var(--accent);color:var(--accent-fg)}
+body dialog.bo-dialog [role=status]{font-size:14px;color:var(--fg-muted);min-height:1em;margin:0}
+body dialog.bo-dialog .bo-description{overflow:auto;line-height:1.55}
+body dialog.bo-dialog .bo-description p{margin:0 0 15px}
+body dialog.bo-dialog .bo-bind{grid-template-columns:repeat(auto-fit,minmax(82px,1fr))}
+body dialog.bo-dialog .bo-keys{grid-template-columns:repeat(10,minmax(0,1fr));gap:6px}
+body dialog.bo-dialog .bo-keys button{min-width:0;padding:0}
+body dialog.bo-dialog .bo-keys :is(.bo-space-key,[data-edit=clear]){grid-column:span 2}
+body dialog.bo-numeric[open]{width:min(480px,94vw)}
+body dialog.bo-numeric .bo-keys{grid-template-columns:repeat(3,minmax(0,1fr))}
+body dialog.bo-numeric .bo-keys [data-edit=clear]{grid-column:1/-1}
+@container bo-content (max-width:505px){
+  #bo-desk #settings-content .setting-row:not(:has(.switch)){display:flex;flex-direction:column;align-items:stretch;gap:8px}
+  #bo-desk #settings-content .setting-control-cell{justify-content:start;width:100%}
+  #bo-desk #settings-content .picker{width:100%}
+}
+@media(max-width:900px){
+  #bo-desk .bo-tools{gap:4px}
+  #bo-desk .bo-tools button{padding:0 9px;font-size:14px}
+  #app.bo-workspace #bo-desk .search-wrap{width:calc(100% - 218px)}
+  #app.bo-workspace #bo-desk .win-btn{min-width:36px}
+}
+@media(max-width:735px){
+  #bo-desk .bo-tools{align-self:flex-start;order:-1}
+  #app.bo-workspace #bo-desk .search-wrap{width:100%;margin-block:0}
+  #app.bo-workspace #bo-desk .settings-shell .tab-track{align-self:stretch}
+}
+@media(max-height:570px){
+  body dialog.bo-dialog[open]{padding:14px;gap:9px}
+  #app.bo-workspace #bo-desk .settings-shell .tab-track{gap:4px}
+}
+
+/* The details card moves below the rows on a handheld. X keeps it one press away. */
+#app #bo-desk #settings-scroll .settings-layout{display:grid;grid-template-columns:minmax(0,1fr) clamp(274px,22vw,340px);gap:18px}
+#app #bo-desk .inspector{padding:0;min-width:0;background:transparent;border:0;box-shadow:none}
+#app #bo-desk .inspector #vram-card{padding:0;border:0}
+#bo-desk .settings-tools{gap:8px;flex-wrap:wrap}
+#bo-desk #settings-content .setting-row.is-dimmed{opacity:1}
+#bo-desk #settings-content .setting-row.is-dimmed .setting-label{color:var(--fg-muted)}
+#bo-desk #settings-content .picker.locked{opacity:.74}
+#bo-desk #settings-content .setting-row:has(.kb-pills){display:grid;grid-template-columns:minmax(0,1fr) minmax(0,48%);align-items:center}
+#bo-desk #settings-content :is(.kb-pills,.kb-capture-box){max-inline-size:100%;display:flex;flex-wrap:wrap;justify-content:flex-end}
+#bo-desk #settings-content .setting-row:has(.kb-capture-box){display:flex;align-items:stretch}
+#bo-desk #settings-content .kb-toolbar{margin-bottom:18px;border-radius:12px;padding:14px}
+#bo-desk #settings-content .kb-toolbar-hint{font-size:14px}
+#bo-desk #settings-content .theme-chip{padding-inline:10px}
+#bo-desk #settings-content .theme-chip-name{display:inline}
+#bo-desk #settings-content .theme-presets-inline{max-width:100%;display:flex}
+#bo-desk #settings-content .theme-chip[aria-pressed=true]{border:2px solid var(--accent)}
+#bo-desk #canvas .saves-page .page-cols{grid-template-columns:minmax(238px,33%) minmax(0,1fr)}
+#bo-desk #canvas .saves-page .page-cols>.side-card{grid-column:1;grid-row:1;background:var(--panel);padding:16px}
+#bo-desk #canvas .saves-page .save-current{border:none;background:none;padding:0}
+#bo-desk #canvas .saves-page .runtime-row{flex-wrap:wrap}
+#bo-desk #canvas .saves-page .runtime-info{min-width:0;flex:1 1 190px}
+#app.bo-workspace #palette-drawer .preset-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+#app.bo-workspace #palette-drawer .preset-card {position:relative;min-width:0;text-align:left;justify-content:start;padding:14px;min-height:110px;align-items:start;background:var(--bg);border:1px solid var(--border)}
+#app.bo-workspace #palette-drawer .preset-card[aria-pressed=true] {border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
+#app.bo-workspace #palette-drawer .preset-card-left{display:flex;align-items:start;gap:8px;flex-direction:column}
+#app.bo-workspace #palette-drawer .preset-chip{width:88px;height:20px;border-radius:8px}
+#app.bo-workspace #palette-drawer .preset-name{font-size:16px}
+#app.bo-workspace #palette-drawer .preset-tagline{white-space:normal;font-size:13px}
+#app.bo-workspace #palette-drawer .preset-check{position:absolute;right:12px;top:14px}
+#app.bo-workspace #palette-drawer .drawer-head,#app.bo-workspace #palette-drawer .drawer-foot{background:transparent}
+@media(max-width:1100px){
+  #app #bo-desk #settings-scroll .settings-layout{display:block}
+  #app #bo-desk .inspector{width:100%;max-width:100%;max-height:none;position:static}
+  #bo-desk #settings-content .flat-rows .setting-row{gap:10px}
+}
+@media(max-width:735px) {
+  #bo-desk #canvas .saves-page .page-cols{display:flex;flex-direction:column}
+}
+@media(pointer:coarse){
+  #boreal .bo-picture button,#boreal .bo-update button{min-height:46px}
+}
+#bo-desk #settings-content .is-dimmed .setting-label{opacity:1}
+#bo-desk #settings-content .is-dimmed .setting-control-cell > *{opacity:.72}
+#bo-desk .setting-row.is-dimmed .setting-label-row::before{
+  content:'';flex:none;width:15px;height:17px;background:var(--fg-muted);
+  clip-path:polygon(25% 35%,25% 19%,35% 5%,50% 0,65% 5%,75% 19%,75% 35%,66% 35%,66% 20%,57% 13%,43% 13%,34% 20%,34% 35%,94% 35%,94% 96%,6% 96%,6% 35%);
+}

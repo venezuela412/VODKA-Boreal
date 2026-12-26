@@ -1,6 +1,12 @@
 // Traditional Chinese launcher translations.
 // Adapted from the Simplified Chinese catalog with OpenCC and Taiwan-specific wording.
 export default {
+  "Boreal": "Boreal",
+  "Midnight blue and mint": "午夜藍與薄荷綠",
+  "Groups": "群組",
+  "Details": "詳細資料",
+  "Choose a binding, then press a key or use the on-screen keyboard.": "選擇動作後按鍵，或使用螢幕鍵盤。",
+  "Copy the diagnostics to include in a Boreal issue. Personal paths are removed.": "複製診斷資訊以回報 Boreal 問題。個人路徑會被移除。",
   "Saving performance report": "正在儲存效能報告",
   "Launcher and core builds differ. Shader preparation may fail.": "啟動器與核心的組建版本不同，著色器準備可能失敗。",
   "No matching bundled vodka.exe found.": "找不到相符的隨附 vodka.exe。",

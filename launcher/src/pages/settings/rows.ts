@@ -162,6 +162,19 @@ export function renderSection(section: Section, filtering: boolean): string {
           return keys.length ? group(label, fields(keys)) : ''
         }).join('')
     }
+    case 'advanced': {
+      const blocks = groups.advanced!
+      if (!state.mountDesk || filtering) return blocks.map(([label, keys]) => group(label, fields(keys, filtering))).join('')
+      // Keep vendor-specific controls searchable, but don't lead with
+      // disabled DLSS options on Radeon handhelds.
+      const amd = state.hardware?.vendorId === 0x1002
+      const otherGpu = ['dlssPreset','dlssInt8','frame_warp_reach','mfgUnlocker','driverProfile']
+      return [1,3,4,0,2,5].map(i => {
+        const [label,keys] = blocks[i]
+        const content = fields(amd ? keys.filter(k => !otherGpu.includes(k)) : keys)
+        return content.includes('data-row-key') || content.includes('data-path-row') ? group(label,content) : ''
+      }).join('')
+    }
     case 'graphics':
       // Presets sit above the list. Search still finds them as a row.
       if (!filtering) return renderHardwarePresets() + fields(['console']) +
