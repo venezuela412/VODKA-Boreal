@@ -89,6 +89,8 @@ fn mixed(fps: u32, peak: u64, pulse: u64, lag: u64, jitter: u64) {
     let (mut now, mut changes, mut over, mut density_time, mut late) = (0, 0, 0, 0, 0);
     // Effective density is in thousandths of a percentage point.
     let mut requested = 100u64;
+    let mut slow_us = [0u64; 3];
+    let mut slow_frames = 0u64;
     let mut effective = 100_000u64;
     while now < 180 * SECOND {
         let phase = now % (pulse + 10 * SECOND);
@@ -113,6 +115,15 @@ fn mixed(fps: u32, peak: u64, pulse: u64, lag: u64, jitter: u64) {
         // Round up the nominal 45 FPS period just as the synthetic cap does.
         if dt > SECOND.div_ceil(45) {
             over += dt;
+            // Each interval belongs to one simulated branch, in dt order.
+            slow_us[if asset {
+                0
+            } else if gpu {
+                1
+            } else {
+                2
+            }] += dt;
+            slow_frames += 1;
         }
         density_time += dt * requested;
         if lag == 0 {
@@ -128,17 +139,22 @@ fn mixed(fps: u32, peak: u64, pulse: u64, lag: u64, jitter: u64) {
         now += dt;
     }
     println!(
-        "{fps},{peak},{},{},{jitter},{changes},{},{},{}",
+        "{fps},{peak},{},{},{jitter},{changes},{},{},{},{over},{},{},{},{slow_frames}",
         pulse / SECOND,
         lag / 1000,
         over / 1000,
         late / 1000,
-        density_time * 100 / now
+        density_time * 100 / now,
+        slow_us[0],
+        slow_us[1],
+        slow_us[2]
     );
 }
 
 fn mixed_routes() {
-    println!("cap,peak_us,dense_s,lag_ms,jitter_us,changes,over45_ms,late_ms,density_x100");
+    println!(
+        "cap,peak_us,dense_s,lag_ms,jitter_us,changes,over45_ms,late_ms,density_x100,over45_us,asset_us,gpu_us,traffic_us,slow_frames"
+    );
     for fps in [45, 50, 60] {
         for peak in (8_000..=20_000).step_by(2_000) {
             for pulse in [5, 15, 30, 60, 180] {

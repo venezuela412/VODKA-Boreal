@@ -42,7 +42,7 @@ Read a saved frametimes.txt and return one timing report per marked segment. No 
 Read an exported text log without running the game. Count overlapping wait signals
 and population changes across the whole file, including loading and menus.
 .PARAMETER Population
-Fixed or Adaptive. Compare population scaling with the same two background
+Fixed, Adaptive (Auto), Keep50 (40-50%) or Keep75 (60-75%). Keep two background
 pipeline workers on both runs. Requires -Native or -Fsr, without -StaticProfile.
 .PARAMETER StaticProfile
 Disable adaptive population and the handheld background compilation cap for A/B runs.
@@ -76,7 +76,7 @@ param(
     [switch]$Record,
     [switch]$Freeze,
     [switch]$StaticProfile,
-    [Parameter(ParameterSetName = 'Run')] [ValidateSet('Fixed','Adaptive')] [string]$Population,
+    [Parameter(ParameterSetName = 'Run')] [ValidateSet('Fixed','Adaptive','Keep50','Keep75')] [string]$Population,
     [ValidateRange(60, 86400)] [int]$TimeLimit = 1800,
     [string]$Game,
     [ValidateSet('45', '50', '60')] [string]$Handheld,
@@ -116,11 +116,8 @@ if ($Handheld -or $Native -or $Fsr) {
         $Console = $profileOptions.Console
         $FrameRate = $profileOptions.Rate
     }
-    if ($Population) {
-        # The portable target also changes concurrency. Pin it in both runs.
-        $portable['LARP_IN_WORLD_PIPELINE_WORKERS'] = '2'
-    }
-    if ($StaticProfile -or $Population -eq 'Fixed') { $portable.LARP_BOREAL_TARGET_FPS = '0' }
+    if ($Population) { Set-RoutePopulation $portable $Population }
+    if ($StaticProfile) { $portable.LARP_BOREAL_TARGET_FPS = '0' }
 }
 
 # --- Paths shared with play.ps1 -------------------------------------------------------------
@@ -556,7 +553,7 @@ foreach ($name in $scenes) {
         $lines = @("scene $name, run ${run}: $how", ($measured | Format-Table -AutoSize | Out-String -Width 200).TrimEnd())
         if ($Fsr) { $lines += "FSR requested $Fsr, observed $provider, mode $FsrMode, texture drop $TextureDrop" }
         if ($Population) {
-            $lines += "Population $Population, target $($vars.LARP_BOREAL_TARGET_FPS), in-world worker cap $($vars.LARP_IN_WORLD_PIPELINE_WORKERS)"
+            $lines += "Population $Population, base $($vars.LARP_CROWD_DENSITY), cap $($vars.LARP_FRAME_RATE), in-world worker cap $($vars.LARP_IN_WORLD_PIPELINE_WORKERS)"
             # Keep each stream separate. Its warnings and stalls cover the whole run.
             foreach ($file in 'stdout.txt', 'log.txt') {
                 $path = Join-Path $out $file
@@ -575,7 +572,7 @@ foreach ($name in $scenes) {
                     FsrRequested = $Fsr; FsrRunning = $provider; FsrMode = if ($Fsr) { $FsrMode }; TextureDrop = $vars.LARP_TEXTURE_DETAIL
                     Cap = $vars.LARP_FRAME_RATE; Output = $vars.LARP_RESOLUTION; Console = $Console; ReportedConsole = $reportedConsole
                     P99Ms = $m.P99Ms; Over45Pct = $m.Over45Pct; Over50Pct = $m.Over50Pct; Over60Pct = $m.Over60Pct; Over50ms = $m.Over50ms
-                    Population = $Population; InWorldWorkerCap = $vars.LARP_IN_WORLD_PIPELINE_WORKERS
+                    Population = $Population; BaseDensity = $vars.LARP_CROWD_DENSITY; InWorldWorkerCap = $vars.LARP_IN_WORLD_PIPELINE_WORKERS
                     AdaptiveTarget = $vars.LARP_BOREAL_TARGET_FPS; LatePct = $m.LatePct; HitchesPerMin = $m.HitchesPerMin
                     Segment = $m.Segment; Frames = $m.Frames
                     AvgFps = $m.AvgFps; Low1Fps = $m.Low1Fps; Low01Fps = $m.Low01Fps; LongestMs = $m.LongestMs
@@ -608,6 +605,7 @@ function Get-Means($table) {
         [pscustomobject]@{
             Key       = $key; Scene = $g[0].Scene; Segment = $g[0].Segment
             Profile   = if ($g[0].FsrRequested) { "$($g[0].Output) / $($g[0].Cap) / FSR $($g[0].FsrRunning) $($g[0].FsrMode) / -$($g[0].TextureDrop)" } else { "$($g[0].Output) / $($g[0].Cap)" }
+            Population = $g[0].Population
             Adaptive  = $g[0].AdaptiveTarget
             Workers   = $g[0].InWorldWorkerCap
             HitchesPerMin = if ($null -ne $g[0].HitchesPerMin) { [math]::Round(($g | ForEach-Object { [double]$_.HitchesPerMin } | Measure-Object -Average).Average, 2) }
@@ -629,6 +627,8 @@ $compare = $now | ForEach-Object {
         Segment       = $_.Segment
         Profile       = $_.Profile
         ProfileBefore = if ($b) { $b.Profile } else { '' }
+        Population    = $_.Population
+        PrevPopulation = if ($b) { $b.Population } else { '' }
         Adaptive      = $_.Adaptive
         PrevAdaptive  = if ($b) { $b.Adaptive } else { '' }
         Workers       = $_.Workers
@@ -649,7 +649,7 @@ $compare = $now | ForEach-Object {
 }
 $title = if ($previous) { "This batch ($(Split-Path -Leaf $batch)) and the one before ($($previous.Name)):" } else { "This batch ($(Split-Path -Leaf $batch)); no earlier batch to compare with:" }
 $excluded = @($rows | Where-Object { $_.Result -ne 'done' } | Group-Object Scene, Run).Count
-$text = @($title, "Excluded incomplete or invalid runs: $excluded", ($compare | Format-Table -AutoSize | Out-String -Width 320).TrimEnd())
+$text = @($title, "Excluded incomplete or invalid runs: $excluded", ($compare | Format-Table -AutoSize | Out-String -Width 450).TrimEnd())
 Set-Content -LiteralPath (Join-Path $batch 'compare.txt') -Value $text -Encoding utf8
 $text | Write-Host
 Write-Host "Results: $batch"

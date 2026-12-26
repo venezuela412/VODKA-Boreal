@@ -95,6 +95,24 @@ foreach ($version in '3.1','4') {
             $fsr.LARP_XESS_FG -ne '0' -or $fsr.LARP_BOREAL_TARGET_FPS -ne $rate) { throw 'Incorrect FSR workload.' }
     }
 }
+foreach ($mode in 'Keep50','Keep75','Fixed','Adaptive') {
+    foreach ($rate in '45','50','60') {
+        foreach ($o in (Get-HandheldOptions $rate -Native), (Get-FsrBenchmark '3.1' 'Quality' $rate '0')) {
+            $density = switch ($mode) { 'Keep50' { '50%' } 'Keep75' { '75%' } default { $o.LARP_CROWD_DENSITY } }
+            $target = if ($mode -eq 'Fixed') { '0' } else { $rate }
+            $keep = if ($mode -like 'Keep*') { '1' } else { '0' }
+            $image = $o.LARP_UPSCALER, $o.LARP_TEXTURE_DETAIL, $o.LARP_DRAW_SCALE
+            Set-RoutePopulation $o $mode
+            if ($o.LARP_CROWD_DENSITY -ne $density -or $o.LARP_TRAFFIC_DENSITY -ne $density -or
+                $o.LARP_IN_WORLD_PIPELINE_WORKERS -ne '2' -or $o.LARP_BOREAL_KEEP_POPULATION -ne $keep -or
+                $o.LARP_BOREAL_TARGET_FPS -ne $target -or $o.LARP_FRAME_GENERATION -ne 'off' -or
+                ($image -join '/') -ne (($o.LARP_UPSCALER, $o.LARP_TEXTURE_DETAIL, $o.LARP_DRAW_SCALE) -join '/')) {
+                throw "Wrong population workload for $mode at $rate FPS."
+            }
+        }
+    }
+}
+Write-Host 'Native and FSR route population checks passed.'
 if (Get-FsrProvider "FSR: upscaler version picked version=4.1.2") { throw 'A request is not a running provider.' }
 $esc = [char]27
 $context = "FSR: the title's upscaler context made flags=0x1 ${esc}[3mruns${esc}[0m=`"3.1.10`""

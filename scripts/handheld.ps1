@@ -122,6 +122,21 @@ function Set-NativeTitleSettings {
     }
 }
 
+# Keep pipeline concurrency fixed when comparing population settings.
+function Set-RoutePopulation {
+    param([Parameter(Mandatory)] [System.Collections.IDictionary]$Options,
+          [ValidateSet('Fixed','Adaptive','Keep50','Keep75')] [string]$Mode)
+    $Options['LARP_IN_WORLD_PIPELINE_WORKERS'] = '2'
+    $Options['LARP_BOREAL_KEEP_POPULATION'] = '0'
+    if ($Mode -eq 'Fixed') { $Options.LARP_BOREAL_TARGET_FPS = '0' }
+    if ($Mode -in 'Keep50','Keep75') {
+        $base = if ($Mode -eq 'Keep50') { '50%' } else { '75%' }
+        $Options.LARP_CROWD_DENSITY = $base
+        $Options.LARP_TRAFFIC_DENSITY = $base
+        $Options.LARP_BOREAL_KEEP_POPULATION = '1'
+    }
+}
+
 # A controlled A/B comparison. Pin the same Series X workload and disable
 # generated frames even if the copied title settings previously enabled them.
 function Get-FsrBenchmark {
