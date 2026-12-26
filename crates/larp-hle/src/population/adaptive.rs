@@ -1,12 +1,17 @@
 //! Feedback from real presents. Reduce ambient spawning only, leaving
 //! scripted actors, the saved profile and render resolution untouched.
 const LEVELS: [u32; 4] = [100, 80, 65, 50];
+// If a restored level cannot last two slow windows, require more stable
+// windows before trying that same step again. Normal recovery stays at 8 s.
+const TRIAL_US: u64 = 4_000_000;
+const STABLE_WINDOWS: [u8; 3] = [4, 8, 16];
 
 #[derive(Default, Copy, Clone)]
 struct Window {
     us: u64,
     frames: u64,
     late: u64,
+    last_late_us: u64,
     // Limit each frame's contribution to 1.5 budgets. Never subtract
     // overlapping worker times from wall time.
     cost: u64,
@@ -25,7 +30,12 @@ impl Window {
         } else {
             (us * u64::from(fps)).min(1_500_000)
         };
-        self.late += u64::from(cost > 1_050_000);
+        if cost > 1_050_000 {
+            self.late += 1;
+            if !saturated {
+                self.last_late_us = self.us;
+            }
+        }
         self.cost += cost;
     }
 
@@ -43,6 +53,8 @@ pub(super) struct Load {
     good: u8,
     level: usize,
     cooldown_us: u64,
+    trial_us: u64,
+    retries: u8,
 }
 
 impl Load {
@@ -57,8 +69,13 @@ impl Load {
 
     fn reduce(&mut self) -> Option<u32> {
         let old = self.level;
+        let retry = self.trial_us > 0;
+        let retries = self.retries;
         self.level = (self.level + 1).min(LEVELS.len() - 1);
         self.pause();
+        if retry {
+            self.retries = (retries + 1).min((STABLE_WINDOWS.len() - 1) as u8);
+        }
         // Leave time for the world to respond to the new spawn rates.
         self.cooldown_us = 1_000_000;
         (old != self.level).then_some(LEVELS[self.level])
@@ -90,6 +107,12 @@ impl Load {
             self.pause();
             return None;
         }
+        if self.trial_us > 0 {
+            self.trial_us = self.trial_us.saturating_sub(us);
+            if self.trial_us == 0 {
+                self.retries = 0;
+            }
+        }
         self.cooldown_us = self.cooldown_us.saturating_sub(us);
         self.slow.push(us, fps, blocked, saturated);
         // Fast response for targets above 45. Require many late frames together with
@@ -115,23 +138,33 @@ impl Load {
         let w = std::mem::take(&mut self.slow);
         // Raising the output resolution can saturate the GPU for the whole
         // route. Give the same protection to the slow and fast windows.
-        if w.late * 5 >= w.frames && w.over(1_060_000) && w.blocked * 5 < w.frames
+        // Do not cut again because of old samples while the previous
+        // change was settling. Require pressure in the last half second.
+        if w.late * 5 >= w.frames
+            && w.over(1_060_000)
+            && w.blocked * 5 < w.frames
             && w.saturated * 2 < w.frames
+            && w.us - w.last_late_us < 500_000
         {
             return self.reduce();
         }
         // Recovery uses the unmodified cost; a load stall cannot count as headroom.
-        if w.late * 20 <= w.frames
+        if self.level != 0
+            && w.late * 20 <= w.frames
             && w.blocked == 0
             && w.us * u64::from(fps) <= w.frames * 1_025_000
         {
             self.good += 1;
-            if self.good == 4 {
+            // The retry delay belongs to this step alone. Once the higher
+            // level holds, the next step starts with the normal requirement.
+            let goal = STABLE_WINDOWS[self.retries as usize];
+            if self.good >= goal {
                 self.good = 0;
-                if self.level != 0 {
-                    self.level -= 1;
-                    return Some(LEVELS[self.level]);
-                }
+                self.level -= 1;
+                self.fast = Window::default();
+                self.moderate = false;
+                self.trial_us = TRIAL_US;
+                return Some(LEVELS[self.level]);
             }
         } else {
             self.good = 0;
@@ -225,5 +258,63 @@ mod tests {
         assert_eq!(feed(&mut l, 60, 25_000, 20), [80]);
         assert_eq!(l.sample(33_333, 0, false, false), Some(100));
         assert!(feed(&mut l, 0, 33_333, 400).is_empty());
+    }
+
+    #[test]
+    fn failed_recoveries_wait_longer_only_for_the_unstable_step() {
+        for (fps, budget, frames, late) in [
+            (45, 22_223, 90, 80),
+            (50, 20_000, 100, 20),
+            (60, 16_667, 120, 20),
+        ] {
+            let mut l = Load::default();
+            assert_eq!(feed(&mut l, fps, 25_000, late), [80]);
+            for windows in [4, 8, 16, 16] {
+                assert!(feed(&mut l, fps, budget, frames * windows - 1).is_empty());
+                assert_eq!(l.record(budget, fps), Some(100));
+                assert_eq!(feed(&mut l, fps, 25_000, late), [80]);
+            }
+            // A successful step resets the retry delay. A later load spike
+            // gets the original recovery period instead of the longer one.
+            assert_eq!(feed(&mut l, fps, budget, frames * 16), [100]);
+            assert!(feed(&mut l, fps, budget, frames * 2).is_empty());
+            assert_eq!(feed(&mut l, fps, 25_000, late), [80]);
+            assert_eq!(feed(&mut l, fps, budget, frames * 4), [100]);
+        }
+    }
+
+    #[test]
+    fn a_further_cut_or_load_screen_does_not_inherit_the_delay() {
+        let mut l = Load::default();
+        assert_eq!(feed(&mut l, 50, 25_000, 20), [80]);
+        assert_eq!(feed(&mut l, 50, 20_000, 400), [100]);
+        assert_eq!(feed(&mut l, 50, 25_000, 20), [80]);
+        let mut other = l;
+        l.pause();
+        assert_eq!(feed(&mut l, 50, 20_000, 400), [100]);
+        assert_eq!(feed(&mut other, 50, 25_000, 59), [65]);
+        assert_eq!(feed(&mut other, 50, 20_000, 400), [80]);
+    }
+
+    #[test]
+    fn a_settled_window_does_not_trigger_a_second_cut() {
+        for (fps, budget, late) in [(45, 22_223, 80), (50, 20_000, 20), (60, 16_667, 20)] {
+            let mut l = Load::default();
+            assert_eq!(feed(&mut l, fps, 25_000, late), [80]);
+            assert!(feed(&mut l, fps, 25_000, 40).is_empty());
+            assert!(feed(&mut l, fps, budget, fps as usize * 2).is_empty());
+        }
+    }
+
+    #[test]
+    fn recent_gpu_or_asset_stalls_do_not_validate_a_stale_cpu_cut() {
+        for (blocked, gpu) in [(true, false), (false, true)] {
+            let mut l = Load::default();
+            assert!(feed(&mut l, 45, 30_000, 40).is_empty());
+            assert!(feed(&mut l, 45, 22_223, 26).is_empty());
+            for _ in 0..10 {
+                assert_eq!(l.sample(25_000, 45, blocked, gpu), None);
+            }
+        }
     }
 }
