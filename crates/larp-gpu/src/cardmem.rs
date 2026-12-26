@@ -118,12 +118,37 @@ pub(crate) struct Figures {
     pub(crate) used: u64,
 }
 
+/// Only the portable launcher opts in. Keep an A/B switch independent
+/// of the frame limiter, CPU scheduling and the population controller.
+pub(crate) fn portable_memory() -> bool {
+    static ON: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    *ON.get_or_init(|| {
+        crate::frame::boreal_target_fps().is_some()
+            && !std::env::var("LARP_BOREAL_VRAM").is_ok_and(|s| {
+                matches!(s.trim().to_ascii_lowercase().as_str(), "0" | "off" | "false")
+            })
+    })
+}
+
+fn effective_budget(system: u64) -> u64 {
+    let asked = ASKED.load(Relaxed);
+    if asked == 0 { system } else { system.min(asked) }
+}
+
+/// Reuse the recorder's DXGI sample. No additional device calls or locks.
+pub(crate) fn capture_status(system: u64) -> (u64, u64) {
+    let budget = effective_budget(system);
+    (Figures { budget, system, used: 0 }.target(), PRESSURE_LEVEL.load(Relaxed))
+}
+
 impl Figures {
-    /// What the layer aims to stay under: the budget less a thirty-second
-    /// of it, at least [`MARGIN_LEAST`].
+    /// Leave at least [`MARGIN_LEAST`] or 1/32 of the budget as headroom.
+    /// On small portable budgets allow up to 1/16 for streaming bursts.
     /// (LarpCity PR #5691.)
     pub(crate) fn target(&self) -> u64 {
-        self.budget.saturating_sub((self.budget / 32).max(MARGIN_LEAST))
+        let normal = (self.budget / 32).max(MARGIN_LEAST);
+        let margin = if portable_memory() { crate::portable::margin(self.budget, normal) } else { normal };
+        self.budget.saturating_sub(margin)
     }
 
     /// The free space the streamed textures' heaps are held at while the
@@ -174,9 +199,8 @@ fn refresh_look(l: &mut Look) {
     if l.at.is_some_and(|at| l.frame == frame && at.elapsed() < HELD) {
         return;
     }
-    let asked = ASKED.load(Relaxed);
     l.figures = crate::host::host().and_then(|h| h.video_memory()).map(|[system, used, ..]| Figures {
-        budget: if asked == 0 { system } else { system.min(asked) },
+        budget: effective_budget(system),
         system,
         used,
     });

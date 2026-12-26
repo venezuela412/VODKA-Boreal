@@ -40,11 +40,26 @@ mod portable;
 
 #[test]
 fn gpu_saturation_does_not_remove_ambient_traffic() {
-    for cap in [45, 60] {
+    for cap in [45, 50, 60] {
         let mut load = adaptive::Load::default();
         for _ in 0..900 {
             assert_eq!(load.sample(33_333, cap, false, true), None);
         }
         assert!((0..100).any(|_| load.sample(33_333, cap, false, false) == Some(80)));
+    }
+}
+
+#[test]
+fn fifty_has_a_twenty_ms_budget_and_ignores_asset_and_gpu_stalls() {
+    for (us, asset, gpu, first) in [
+        (20_000, false, false, None),
+        (22_222, false, false, Some(46)),
+        (25_000, false, false, Some(20)),
+        (28_000, true, false, None),
+        (28_000, false, true, None),
+    ] {
+        let mut l = adaptive::Load::default();
+        let change = (1..=500).find(|_| l.sample(us, 50, asset, gpu) == Some(80));
+        assert_eq!(change, first);
     }
 }

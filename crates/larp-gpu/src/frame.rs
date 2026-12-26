@@ -45,6 +45,7 @@ pub fn boreal_target_fps() -> Option<u32> {
     static FPS: std::sync::OnceLock<Option<u32>> = std::sync::OnceLock::new();
     *FPS.get_or_init(|| match std::env::var("LARP_BOREAL_TARGET_FPS").as_deref() {
         Ok("45") => Some(45),
+        Ok("50") => Some(50),
         Ok("60") => Some(60),
         _ => None,
     })
@@ -57,6 +58,7 @@ pub fn population_target() -> Option<u32> {
     Some(match MIN_INTERVAL_US.load(Ordering::Acquire) {
         0 => requested,
         16_667 => 60,
+        20_000 => 50,
         22_222 => 45,
         _ => 0,
     })

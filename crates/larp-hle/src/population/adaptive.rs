@@ -86,15 +86,15 @@ impl Load {
                 return Some(100);
             }
         }
-        if !(2_000..=200_000).contains(&us) || !matches!(fps, 45 | 60) {
+        if !(2_000..=200_000).contains(&us) || !matches!(fps, 45 | 50 | 60) {
             self.pause();
             return None;
         }
         self.cooldown_us = self.cooldown_us.saturating_sub(us);
         self.slow.push(us, fps, blocked, saturated);
-        // Fast response at 60 only. Require many late frames together with
+        // Fast response for targets above 45. Require many late frames together with
         // a real loss of throughput. A busy GPU suppresses both cuts.
-        if fps == 60 && self.cooldown_us == 0 {
+        if fps >= 50 && self.cooldown_us == 0 {
             self.fast.push(us, fps, blocked, saturated);
             if self.fast.us >= 500_000 {
                 let w = std::mem::take(&mut self.fast);
@@ -148,7 +148,7 @@ mod tests {
     }
     #[test]
     fn both_caps_react_to_sustained_drops_and_recover_one_step_after_eight_seconds() {
-        for (fps, target) in [(45, 22_223), (60, 16_667)] {
+        for (fps, target) in [(45, 22_223), (50, 20_000), (60, 16_667)] {
             let mut l = Load::default();
             assert_eq!(feed(&mut l, fps, 32_000, 63 * 5), [80, 65, 50]);
             assert!(feed(&mut l, fps, target, fps as usize * 6).is_empty());

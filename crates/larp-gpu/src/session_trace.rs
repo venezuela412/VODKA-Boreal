@@ -129,7 +129,7 @@ pub(crate) fn present(dt: u32, draws: u64, h: &[u64; 12]) {
     }
 }
 
-fn system(epoch: Instant) -> [u64; 20] {
+fn system(epoch: Instant) -> [u64; 23] {
     let elapsed = epoch.elapsed().as_micros() as u64;
     let cpu = perf::cpu_percent();
     let pct = |n: Option<f32>| {
@@ -139,6 +139,7 @@ fn system(epoch: Instant) -> [u64; 20] {
     let mib = |n: Option<u64>| n.map_or(u64::MAX, |v| v >> 20);
     let device = existing_host();
     let video = device.and_then(|h| h.video_memory_groups());
+    let status = video.filter(|m| m[0][0] != 0).map(|m| crate::cardmem::capture_status(m[0][0]));
     let [compiled, loaded, making, queued] = crate::pipeline::host_counts();
     let [rw, rh, ow, oh] = device.and_then(|_| crate::dlss::dispatch_sizes()).unwrap_or_default();
     [
@@ -162,5 +163,8 @@ fn system(epoch: Instant) -> [u64; 20] {
         rh.into(),
         ow.into(),
         oh.into(),
+        mib(status.map(|s| s.0)),
+        status.map_or(u64::MAX, |s| s.1),
+        device.map_or(u64::MAX, |_| crate::residency::paging_stalls()),
     ]
 }

@@ -2025,7 +2025,12 @@ impl Store {
         }
         let Some([heaps, taken]) = crate::texheap::bytes() else { return };
         let goal = smart_trim_goal(asked, heaps, smart_trim());
-        let mut free = heaps.saturating_sub(taken) + going;
+        let mut free = heaps.saturating_sub(taken).saturating_add(going);
+        let goal = if crate::cardmem::portable_memory() {
+            crate::portable::trim_goal(f.budget, f.used, f.target(), free, goal)
+        } else {
+            goal
+        };
         while free < goal {
             let Some(bytes) = self.drop_oldest(frame) else { break };
             free += bytes;

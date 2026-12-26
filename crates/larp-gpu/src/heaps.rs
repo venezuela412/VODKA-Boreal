@@ -889,7 +889,12 @@ pub(crate) fn trim_idle_card_spare() {
     let Some(f) = crate::cardmem::figures() else { return };
     let urgent = crate::cardmem::take_urgent_trim();
     let over_budget = urgent || f.used > f.budget;
-    if !over_budget && (!crate::cardmem::tight_budget() || f.used < f.target()) {
+    let age = if crate::cardmem::portable_memory() {
+        crate::portable::spare_age(f.budget, f.used, f.target())
+    } else {
+        None
+    };
+    if !over_budget && age.is_none() && (!crate::cardmem::tight_budget() || f.used < f.target()) {
         return;
     }
     let now = crate::host::now_ms();
@@ -898,7 +903,7 @@ pub(crate) fn trim_idle_card_spare() {
     } else if over_budget {
         OVER_BUDGET_IDLE_MS
     } else {
-        SPARE_IDLE_MS
+        age.unwrap_or(SPARE_IDLE_MS)
     };
     // Even an urgent trim must leave recently recycled list buffers alone.
     // Drop cold buffers before locking the heaps they may return pieces to.
