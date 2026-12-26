@@ -1,6 +1,8 @@
 //! Feedback from real presents. Reduce ambient spawning only, leaving
 //! scripted actors, the saved profile and render resolution untouched.
-const LEVELS: [u32; 4] = [100, 80, 65, 50];
+const LEVELS: &[u32] = &[100, 80, 65, 50];
+// These are multipliers of the requested preset, not counts of live actors.
+const PRESERVED: &[u32] = &[100, 90, 80];
 // If a restored level cannot last two slow windows, require more stable
 // windows before trying that same step again. Normal recovery stays at 8 s.
 const TRIAL_US: u64 = 4_000_000;
@@ -50,6 +52,7 @@ pub(super) struct Load {
     slow: Window,
     fast: Window,
     target: u32,
+    preserve: bool,
     moderate: bool,
     good: u8,
     level: usize,
@@ -65,15 +68,16 @@ impl Load {
         *self = Self {
             level: self.level,
             target: self.target,
+            preserve: self.preserve,
             ..Self::default()
         };
     }
 
-    fn reduce(&mut self) -> Option<u32> {
+    fn reduce(&mut self, levels: &[u32]) -> Option<u32> {
         let old = self.level;
         let retry = self.trial_us > 0;
         let retries = self.retries;
-        self.level = (self.level + 1).min(LEVELS.len() - 1);
+        self.level = (self.level + 1).min(levels.len() - 1);
         self.pause();
         if retry {
             self.retries = (retries + 1).min((STABLE_WINDOWS.len() - 1) as u8);
@@ -81,7 +85,7 @@ impl Load {
         // Leave time for the world to respond to the new spawn rates.
         self.cooldown_us = 1_000_000;
         self.settling = true;
-        (old != self.level).then_some(LEVELS[self.level])
+        (old != self.level).then_some(levels[self.level])
     }
 
     #[cfg(test)]
@@ -96,10 +100,22 @@ impl Load {
         blocked: bool,
         saturated: bool,
     ) -> Option<u32> {
-        if self.target != fps {
+        self.sample_with_policy(us, fps, blocked, saturated, false)
+    }
+
+    pub(super) fn sample_with_policy(
+        &mut self,
+        us: u64,
+        fps: u32,
+        blocked: bool,
+        saturated: bool,
+        preserve: bool,
+    ) -> Option<u32> {
+        if self.target != fps || self.preserve != preserve {
             let restore = self.level != 0;
             *self = Self {
                 target: fps,
+                preserve,
                 ..Self::default()
             };
             if restore {
@@ -110,6 +126,10 @@ impl Load {
             self.pause();
             return None;
         }
+        // The cap still drives presentation. Protected profiles only ask
+        // for fewer ambient spawns when the 45 FPS floor is at risk.
+        let levels = if preserve { PRESERVED } else { LEVELS };
+        let budget_fps = if preserve { 45 } else { fps };
         if self.trial_us > 0 {
             self.trial_us = self.trial_us.saturating_sub(us);
             if self.trial_us == 0 {
@@ -117,11 +137,11 @@ impl Load {
             }
         }
         self.cooldown_us = self.cooldown_us.saturating_sub(us);
-        self.slow.push(us, fps, blocked, saturated);
+        self.slow.push(us, budget_fps, blocked, saturated);
         // Fast response for targets above 45. Require many late frames together with
         // a real loss of throughput. A busy GPU suppresses both cuts.
         if fps >= 50 && self.cooldown_us == 0 {
-            self.fast.push(us, fps, blocked, saturated);
+            self.fast.push(us, budget_fps, blocked, saturated);
             if self.fast.us >= 500_000 {
                 let w = std::mem::take(&mut self.fast);
                 let pressure = w.frames >= 12
@@ -131,7 +151,7 @@ impl Load {
                     && w.blocked * 5 < w.frames
                     && w.over(1_055_000);
                 if pressure && (w.over(1_200_000) || self.moderate) {
-                    return self.reduce();
+                    return self.reduce(levels);
                 }
                 self.moderate = pressure;
             }
@@ -142,7 +162,7 @@ impl Load {
         let w = std::mem::take(&mut self.slow);
         // At the minimum cap, a constant 23 ms (~43 FPS) otherwise
         // misses the 5% late threshold indefinitely. Ignore brief jitter.
-        let drift = fps == 45 && w.pressure_frames * 4 >= w.frames * 3 && w.over(1_015_000);
+        let drift = budget_fps == 45 && w.pressure_frames * 4 >= w.frames * 3 && w.over(1_015_000);
         // The slow window includes the cooldown. On the first window
         // after a cut, require fresh evidence in the last half second.
         if ((w.late * 5 >= w.frames && w.over(1_060_000)) || drift)
@@ -151,14 +171,17 @@ impl Load {
             && w.pressure_frames > 0
             && (!self.settling || w.us - w.last_late_us < 500_000)
         {
-            return self.reduce();
+            return self.reduce(levels);
         }
         self.settling = false;
         // Recovery uses the unmodified cost; a load stall cannot count as headroom.
+        // For protected 50/60 profiles, require a sustained ~49 FPS
+        // before restoring traffic. At a 45 cap use the original test.
+        let recovery_fps = if preserve { fps.min(50) } else { fps };
         if self.level != 0
             && w.late * 20 <= w.frames
             && w.blocked == 0
-            && w.us * u64::from(fps) <= w.frames * 1_025_000
+            && w.us * u64::from(recovery_fps) <= w.frames * 1_025_000
         {
             self.good += 1;
             // The retry delay belongs to this step alone. Once the higher
@@ -170,7 +193,7 @@ impl Load {
                 self.fast = Window::default();
                 self.moderate = false;
                 self.trial_us = TRIAL_US;
-                return Some(LEVELS[self.level]);
+                return Some(levels[self.level]);
             }
         } else {
             self.good = 0;
@@ -355,6 +378,62 @@ mod tests {
                 };
                 assert_eq!(l.sample(us, fps, false, gpu), None);
             }
+        }
+    }
+
+    #[test]
+    fn protected_profiles_accept_the_whole_45_to_60_band() {
+        for cap in [45, 50, 60] {
+            for dt in [16_667, 18_182, 20_000, 20_833, 22_222, 22_223] {
+                let mut l = Load::default();
+                for _ in 0..1800 {
+                    assert_eq!(l.sample_with_policy(dt, cap, false, false, true), None);
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn protected_profiles_limit_cuts_and_require_room_before_recovery() {
+        for cap in [45, 50, 60] {
+            let mut l = Load::default();
+            let samples = |l: &mut Load, dt, count| {
+                (0..count)
+                    .filter_map(|_| l.sample_with_policy(dt, cap, false, false, true))
+                    .collect::<Vec<_>>()
+            };
+            assert_eq!(samples(&mut l, 32_000, 1000), [90, 80]);
+            l.pause();
+            assert!(samples(&mut l, 32_000, 500).is_empty());
+            if cap > 45 {
+                assert!(samples(&mut l, 21_500, 1000).is_empty());
+            }
+            assert_eq!(samples(&mut l, 1_000_000 / u64::from(cap), 1500), [90, 100]);
+        }
+    }
+
+    #[test]
+    fn protected_profiles_ignore_gpu_and_streaming_and_reset_on_switch() {
+        for cap in [45, 50, 60] {
+            let mut l = Load::default();
+            for (gpu, assets) in [(true, false), (false, true)] {
+                for _ in 0..500 {
+                    assert_eq!(l.sample_with_policy(33_333, cap, assets, gpu, true), None);
+                }
+            }
+            assert_eq!(feed(&mut l, cap, 32_000, 600), [80, 65, 50]);
+            assert_eq!(
+                l.sample_with_policy(20_000, cap, false, false, true),
+                Some(100)
+            );
+            assert_eq!(l.sample_with_policy(20_000, cap, false, false, true), None);
+            assert!(
+                (0..150).any(|_| l.sample_with_policy(32_000, cap, false, false, true) == Some(90))
+            );
+            assert_eq!(
+                l.sample_with_policy(33_333, 0, false, false, true),
+                Some(100)
+            );
         }
     }
 }

@@ -10,6 +10,7 @@
 
 use std::sync::atomic::{AtomicU64, Ordering};
 
+mod exact;
 mod vertex_slots;
 
 use larp_shader::{ResourceType, RootType, UsedResource};
@@ -642,8 +643,6 @@ impl Asker {
     }
 }
 
-/// Slots of a [`Memo`].
-const MEMO_SLOTS: usize = 64;
 /// Inline MRU span entries in a [`Memo`], matching any `[address, end)` inside
 /// a registered non-object buffer's valid `holding_span` `(from, until, entry_end)`
 /// without hashing or touching `shadow::BUFFERS`.
@@ -664,9 +663,7 @@ struct Memo {
     range_bounds: [(u64, u64, u64); MEMO_RANGES],
     range_shadows: [Option<std::sync::Arc<crate::shadow::Shadow>>; MEMO_RANGES],
     range_count: usize,
-    slots: Vec<Option<(u64, u64, std::sync::Arc<crate::shadow::Shadow>)>>,
-    /// Slots that hold an answer.
-    filled: usize,
+    slots: exact::Exact<std::sync::Arc<crate::shadow::Shadow>>,
     /// The count of changes and the frame the answers were given at.
     seq: u64,
     frame: u64,
@@ -680,10 +677,7 @@ impl Memo {
             }
             self.range_count = 0;
         }
-        if self.filled > 0 {
-            self.slots.iter_mut().for_each(|s| *s = None);
-            self.filled = 0;
-        }
+        self.slots.clear();
     }
 
     /// The copy `crate::shadow::find(address, len)` gives now: kept, or
@@ -760,15 +754,7 @@ impl Memo {
             shadow.used_again();
             return self.range_shadows[0].as_ref();
         }
-        if self.slots.is_empty() {
-            self.slots.resize_with(MEMO_SLOTS, || None);
-        }
-        let h = (address ^ address >> 17 ^ len.rotate_left(29)).wrapping_mul(0x9E37_79B9_7F4A_7C15);
-        let i = (h >> 58) as usize % MEMO_SLOTS;
-        if let Some((a, l, shadow)) = &self.slots[i]
-            && *a == address
-            && *l == len
-        {
+        if let Some(shadow) = self.slots.get(address, len) {
             #[cfg(feature = "diagnostics")]
             {
                 drawstat::add(drawstat::RESOLVED_MEMO, 1);
@@ -785,7 +771,7 @@ impl Memo {
                 );
             }
             shadow.used_again();
-            return self.slots[i].as_ref().map(|(_, _, s)| s);
+            return self.slots.get(address, len);
         }
         #[cfg(feature = "diagnostics")]
         drawstat::add(
@@ -811,11 +797,7 @@ impl Memo {
             self.range_shadows[0] = Some(found);
             return self.range_shadows[0].as_ref();
         }
-        if self.slots[i].is_none() {
-            self.filled += 1;
-        }
-        self.slots[i] = Some((address, len, found));
-        self.slots[i].as_ref().map(|(_, _, s)| s)
+        Some(self.slots.insert(address, len, found))
     }
 
     /// The copy `crate::shadow::find(address, len)` gives now: kept, or
@@ -7570,6 +7552,11 @@ impl State {
 
     /// How the bound pipeline completes `RECTANGLES` (`HostPipeline::rects`).
     fn rect_mode(&self) -> crate::pipeline::host::RectMode {
+        // Only rectangle lists consume this probe. Other topologies already
+        // resolve their pipeline in prepare(), including indexed draws.
+        if self.topology != RECTANGLES {
+            return crate::pipeline::host::RectMode::None;
+        }
         crate::pipeline::peek_host_pipeline(self.pipeline as This)
             .map_or(crate::pipeline::host::RectMode::None, |p| p.rects)
     }

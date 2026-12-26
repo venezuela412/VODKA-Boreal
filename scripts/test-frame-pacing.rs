@@ -6,6 +6,8 @@ mod adaptive;
 mod compaction;
 #[path = "../crates/larp-gpu/src/draw/vertex_slots.rs"]
 mod vertex_slots;
+#[path = "../crates/larp-gpu/src/draw/exact.rs"]
+mod exact;
 
 #[test]
 fn first_population_change_in_six_seconds() {

@@ -201,7 +201,16 @@ pub(crate) fn on_present() {
             let busy = larp_gpu::overlay::perf::gpu_busy();
             let saturated = busy.is_some_and(|pct| pct >= 95.0);
             let blocked = larp_gpu::asset_stall();
-            if let Some(percent) = load.sample(elapsed, fps, blocked, saturated) {
+            static PRESERVE: OnceLock<bool> = OnceLock::new();
+            let preserve = *PRESERVE.get_or_init(|| {
+                std::env::var("LARP_BOREAL_KEEP_POPULATION").as_deref() == Ok("1")
+            });
+            let change = if preserve {
+                load.sample_with_policy(elapsed, fps, blocked, saturated, true)
+            } else {
+                load.sample(elapsed, fps, blocked, saturated)
+            };
+            if let Some(percent) = change {
                 STATE.adapt(percent);
                 larp_gpu::session_trace::population(percent, STATE.is_crowd_hooked(), STATE.is_traffic_hooked());
                 tracing::info!(
@@ -209,6 +218,7 @@ pub(crate) fn on_present() {
                     percent,
                     gpu_busy = ?busy,
                     blocked,
+                    preserve,
                     "Boreal: ambient population relative to preset"
                 );
             }
