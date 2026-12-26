@@ -1,0 +1,88 @@
+name: Pruebas de Boreal en Windows
+on:
+  push:
+    branches: [verificacion/v1.0.0-pre.10]
+permissions:
+  contents: read
+jobs:
+  launcher:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    env:
+      CARGO_PROFILE_TEST_DEBUG: '0'
+      CARGO_PROFILE_DEV_DEBUG: '0'
+      CARGO_INCREMENTAL: '0'
+      VODKA_BUILD_ID: '1a1087561ebb-20261226210812'
+    steps:
+      - name: Obtener la revisión exacta de Boreal
+        shell: pwsh
+        run: |
+          git init -q
+          git fetch -q --depth=1 "https://github.com/$env:GITHUB_REPOSITORY.git" "$env:GITHUB_SHA"
+          if ($LASTEXITCODE) { throw 'Fetch failed' }
+          git checkout -q --detach "$env:GITHUB_SHA"
+          if ($LASTEXITCODE) { throw 'Checkout failed' }
+          rustup default stable
+          rustc --version
+      - name: Comprobar perfiles, tiempos y registros
+        shell: pwsh
+        run: ./scripts/test-handheld.ps1
+      - name: Comprobar la lógica de densidad y dibujo
+        shell: pwsh
+        run: |
+          rustc --edition 2024 --test scripts/test-frame-pacing.rs -o "$env:TEMP/boreal-pacing.exe"
+          if ($LASTEXITCODE) { throw 'Tests failed to build' }
+          & "$env:TEMP/boreal-pacing.exe"
+      - name: Medir las consultas de texturas en CPU con una carga simulada
+        shell: pwsh
+        run: |
+          rustc --edition 2024 -O scripts/bench-streaming.rs -o "$env:TEMP/boreal-streaming.exe"
+          if ($LASTEXITCODE) { throw 'Benchmark failed to build' }
+          & "$env:TEMP/boreal-streaming.exe"
+      - name: Comparar la densidad en los 42 escenarios simulados con pre.8
+        shell: pwsh
+        run: |
+          git fetch -q --depth=1 "https://github.com/$env:GITHUB_REPOSITORY.git" refs/tags/v1.0.0-pre.8:refs/tags/v1.0.0-pre.8
+          if ($LASTEXITCODE -or (git rev-parse v1.0.0-pre.8) -ne '1f3d4bc3ad44bd439b591289e818b5c0945598ed') { throw 'Baseline mismatch' }
+          git show v1.0.0-pre.8:crates/larp-hle/src/population/adaptive.rs | Set-Content "$env:TEMP/baseline.rs"
+          (Get-Content scripts/bench-population.rs -Raw).Replace('../crates/larp-hle/src/population/adaptive.rs','baseline.rs') | Set-Content "$env:TEMP/before.rs"
+          rustc --edition 2024 -O "$env:TEMP/before.rs" -o "$env:TEMP/before.exe"
+          if ($LASTEXITCODE) { throw 'Baseline failed to build' }
+          rustc --edition 2024 -O scripts/bench-population.rs -o "$env:TEMP/after.exe"
+          if ($LASTEXITCODE) { throw 'Test failed to build' }
+          $before = @(& "$env:TEMP/before.exe")
+          if ($LASTEXITCODE -or $before.Count -ne 43) { throw 'Baseline failed' }
+          $after = @(& "$env:TEMP/after.exe")
+          if ($LASTEXITCODE -or $after.Count -ne 43) { throw 'Comparison failed' }
+          $before
+          $after
+          $a = $before | ConvertFrom-Csv
+          $b = $after | ConvertFrom-Csv
+          foreach ($i in 0..41) {
+            if ($a[$i].scene -eq 'traffic' -and [int]$a[$i].threshold_pct -lt 100) {
+              if (([int]$b[$i].changes -ge [int]$a[$i].changes) -or ([int]$b[$i].slow_frames -ge [int]$a[$i].slow_frames)) { throw "Repeated density problem in case $i" }
+            } elseif ($before[$i+1] -ne $after[$i+1]) { throw "Control changed in case $i" }
+          }
+          Write-Host "27 scenarios with fewer reversals and late presents, 15 control cases unchanged"
+      - name: Medir los 1050 escenarios mixtos
+        shell: pwsh
+        run: ./scripts/compare-population.ps1
+      - name: Medir las invalidaciones de la caché de dibujo
+        shell: pwsh
+        run: |
+          rustc --edition 2024 -O scripts/bench-draw-cache.rs -o "$env:TEMP/boreal-draw.exe"
+          if ($LASTEXITCODE) { throw 'Draw cache comparison failed to build' }
+          & "$env:TEMP/boreal-draw.exe"
+      - name: Compilar la interfaz
+        shell: pwsh
+        working-directory: launcher
+        run: |
+          npx --yes pnpm@10.34.10 install --frozen-lockfile --ignore-scripts
+          if ($LASTEXITCODE) { throw 'Dependency installation failed' }
+          npx --yes pnpm@10.34.10 build
+      - name: Probar el launcher completo con Windows y MSVC
+        shell: pwsh
+        run: cargo test --locked --manifest-path launcher/src-tauri/Cargo.toml -- --test-threads=2
+      - name: Probar la detección de carpetas duplicadas con una unión NTFS
+        shell: pwsh
+        run: cargo test --locked --manifest-path launcher/src-tauri/Cargo.toml -- --exact --ignored pcsetup::sources::tests::picker_excludes_and_deduplicates_aliased_title_directories
