@@ -1,23 +1,25 @@
 ## Español
 
-[Descargar VODKA Boreal para Windows x64](https://github.com/venezuela412/VODKA-Boreal/releases/download/v1.0.0-pre.5/VODKA-Boreal-Win64.zip) · [Guía](https://github.com/venezuela412/VODKA-Boreal/blob/v1.0.0-pre.5/README.md)
+**[Descargar VODKA Boreal para Windows x64](https://github.com/venezuela412/VODKA-Boreal/releases/download/v1.0.0-pre.6/VODKA-Boreal-Win64.zip)** · [Guía](https://github.com/venezuela412/VODKA-Boreal/blob/v1.0.0-pre.6/README.md)
 
-Esta versión para portátiles AMD añade **Grabar y jugar**. Elige una carpeta la primera vez, reproduce el tirón y cierra el juego. Deja abierto el launcher hasta que termine de guardar. Si el juego falla, Boreal conserva los datos recibidos.
+Si ya juegas en una portátil AMD, pulsa la versión en la esquina inferior izquierda y elige **Buscar actualizaciones → Actualizar y reiniciar**. Conserva tu carpeta `shader-replace`. GitHub [bloqueó los repositorios originales](https://github.com/github/dmca/blob/master/2026/12/2026-12-22-take-two.md) y una instalación desde cero puede fallar si falta el paquete. El ZIP incluye `vodka-launcher.exe` y `vodka.exe`. Extrae la carpeta completa.
 
-- **Abrir carpeta** muestra el ZIP con los tiempos por fotograma, las muestras del sistema y los eventos. Al lado queda un TXT.
-- **Copiar resumen** te permite pegar el texto en un chat. Añade el minuto aproximado, la escena y la potencia configurada.
-- **Jugar** sigue abriendo el juego sin grabación. Los informes se quedan en tu equipo.
+- **Resolución** añade 1440p, 1600p, 2160p y 2400p en Series X a 45 o 60 FPS sin generación de fotogramas.
+- **Imagen → Detalle nativo → Aplicar** selecciona FSR Native AA, texturas completas y distancia al 100 %. Si baja el rendimiento, prueba **FSR Calidad** y distancia automática.
+- Boreal conserva el filtrado lineal de reserva, ajusta las reservas de texturas cuando hay poca memoria gráfica y deja de reducir el tráfico cuando detecta saturación sostenida de la GPU.
+- **Grabar y jugar** incluye el último escalado observado en el TXT y avisa si el juego rechazó la resolución.
 
-Actualiza desde el launcher o extrae el ZIP completo y abre `vodka-launcher.exe`. Usa los dos ejecutables de esta versión. Compilación experimental sin firma digital. El rendimiento en una partida real sigue pendiente de medición.
+Versión experimental sin firma. [Pruebas realizadas](https://github.com/venezuela412/VODKA-Boreal/blob/v1.0.0-pre.6/VALIDACION.md). Falta medir los FPS y las pausas en una partida real.
 
 ## English
 
-[Download VODKA Boreal for Windows x64](https://github.com/venezuela412/VODKA-Boreal/releases/download/v1.0.0-pre.5/VODKA-Boreal-Win64.zip) · [Getting started](https://github.com/venezuela412/VODKA-Boreal/blob/v1.0.0-pre.5/README.en.md)
+**[Download VODKA Boreal for Windows x64](https://github.com/venezuela412/VODKA-Boreal/releases/download/v1.0.0-pre.6/VODKA-Boreal-Win64.zip)** · [Quick start](https://github.com/venezuela412/VODKA-Boreal/blob/v1.0.0-pre.6/README.en.md)
 
-This AMD handheld PC preview adds **Record & play**. Choose a folder once, reproduce the stutter and exit the game. Keep the launcher open until it finishes saving. If the game crashes, Boreal saves the data it received.
+On an existing AMD handheld PC installation, select the version at the lower left, then **Check for updates → Update and restart**. Keep your `shader-replace` folder. GitHub [disabled the upstream repositories](https://github.com/github/dmca/blob/master/2026/12/2026-12-22-take-two.md) and a fresh install may fail if the required pack is missing. The ZIP includes `vodka-launcher.exe` and `vodka.exe`. Extract the entire folder.
 
-- **Open folder** shows the ZIP with frame times, system samples and events. A separate TXT contains the summary.
-- **Copy summary** lets you paste the text into a chat. Include the approximate time, scene and power limit.
-- **Play** starts the game without recording. Reports stay on your device.
+- **Resolution** adds Series X presets for 1440p, 1600p, 2160p and 2400p with a 45 or 60 FPS cap and frame generation off.
+- **Image → Native detail → Apply** selects FSR Native AA, full textures and 100% draw distance. If performance drops, try **FSR Quality** and automatic draw distance.
+- Boreal keeps fallback texture filtering linear, adjusts texture allocation on limited GPU budgets and pauses traffic reductions under sustained GPU saturation.
+- **Record & play** reports the last observed scaling in the TXT and flags resolution fallback.
 
-Update from the launcher or extract the entire ZIP and run `vodka-launcher.exe`. Use both executables from this release. This experimental build is unsigned. In-game performance still needs testing on AMD hardware.
+Unsigned preview. In-game frame rates and stutter still need testing on AMD hardware.

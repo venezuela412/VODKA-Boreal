@@ -1,3 +1,29 @@
+# Validación de VODKA Boreal 1.0.0-pre.6
+
+**Pendiente de medir en una portátil AMD con el juego.** Los límites de 45 y 60 FPS y los tamaños de salida son ajustes solicitados. Para saber si una GPU puede mantenerlos faltan tiempos de fotograma en el mundo abierto. Tampoco se ha podido confirmar la desaparición de los destellos blancos ni descartar cierres.
+
+| Prueba | Resultado |
+|---|---|
+| [Windows x64 con MSVC](https://github.com/venezuela412/VODKA-Boreal/actions/runs/52001719919) | 439 pruebas del launcher aprobadas, cero fallos. Dos casos se ejecutan fuera del grupo principal. Uno se lanza como proceso hijo y el de uniones NTFS pasó en una ejecución aparte. |
+| Núcleo y scripts | 14 pruebas de lógica sin GPU aprobadas. Cubren tiempos, control de población, descriptores, memoria y espera activa. Los perfiles y el análisis de registros pasaron en PowerShell. |
+| Ejecutable de pruebas en Wine | 437 pruebas aprobadas, dos omitidas. Las seis pruebas de captura se repitieron aparte. |
+| Interfaz | 354 pruebas aprobadas, comprobación de tipos y compilación de producción. En Chromium con el entorno de Windows simulado se probaron las siete salidas, ambos límites, cambios y cancelación, idioma, perfiles, mando e informes. |
+| Panel compacto | Con 820 píxeles de ancho se comprobó que los botones caben sin desplazar el panel de imagen en alturas entre 520 y 800, incluidos los cambios de distribución. |
+| Registro | Muestras simuladas de 16:10 con cambio a 16:9. Se verifica el aviso de resolución, el último tamaño válido de escalado y que se excluyen las rutas del equipo. |
+
+## Criterios de la actualización del 26 de diciembre de 2026
+
+- [AMD FSR SDK 2.4.0](https://github.com/GPUOpen-LibrariesAndSDKs/FidelityFX-SDK/releases/tag/v2.4.0) incluye FSR 4.1.2 para determinados Ryzen, entre ellos Ryzen AI Max 300 y 400. Boreal ya usaba este SDK. Se conserva FSR 3.1 para el Z1 Extreme. F10 permite comprobar el proveedor activo.
+- La última referencia original que se pudo contrastar fue VODKA 0.9.0-rc.4, revisión `2c103816123d`. Las notas de los cambios 1272 y 3853 describen el filtro de reserva y el ajuste secundario de nivel de detalle. En Boreal el relleno de descriptores nulos sobrescribía el filtro lineal de las posiciones de reserva. Ahora conserva ese rango. Los perfiles portátiles omiten el ajuste secundario. Para comparar con el anterior, usa `LARP_SECONDARY_BIAS=1`.
+- [Vodka_AMD 0.9.0-amd.3](https://github.com/Momenzi/Vodka_AMD/releases/tag/v0.9.0-amd.3) documenta bloques más pequeños y esperas breves del traductor. En Boreal, si el presupuesto de DXGI es de hasta 8 GiB, al crear el asignador se limita el bloque base a 16, 32 o 64 MiB según queden menos de 2, entre 2 y 4 o al menos 4 GiB de margen. Se respeta `LARP_TEX_BLOCK_MB`. El tamaño del bloque se mantiene durante la sesión.
+- La espera activa se prueba una sola vez por lote cuando queda una única lista que otro hilo ya está procesando. Empieza en 8 µs, con un máximo predeterminado de 12 µs a 45 FPS y 24 µs a 60 FPS. Si falla varias veces seguidas, se omiten 32 intentos. Para medir el efecto, repite el recorrido con `LARP_THIN_SPIN_US=0`. La espera puede aumentar el consumo de CPU.
+- [Redline 0.5.0](https://github.com/xSavunBeyHD/redline/releases/tag/v0.5.0) y [vodka-rdna2 0.9.2-rdna2.3](https://github.com/HIIkatsu/vodka-rdna2/releases/tag/v0.9.2-rdna2.3) describen pruebas en la RX 6600. Una APU comparte memoria con la CPU. No se activaron purgas de caché del controlador ni excepciones específicas de esa tarjeta.
+- GitHub [bloqueó los repositorios originales](https://github.com/github/dmca/blob/master/2026/12/2026-12-22-take-two.md). Esta revisión mantiene el formato del paquete de 182 shaders de sustitución. Si ya está verificado, se reutiliza. No se han incorporado paquetes de otras ramas.
+
+## Comparar en la misma zona
+
+Con la caché preparada, fija la potencia y el límite de FPS. Usa **Grabar y jugar** y recorre el mismo cruce tres veces por ajuste. Compara 1200p y 1600p en 16:10 o 1080p y 1440p en 16:9. Mantén fijas las texturas y la distancia. Repite con FSR Calidad y FSR Native AA. Descarta tomas con aviso de resolución. Compara P99, pausas de más de 50 ms por minuto y esperas coincidentes. Anota el minuto de cada destello. [Cómo leer la captura](AMD-PORTATIL.md#grabar-un-informe)
+
 # Validación de VODKA Boreal 1.0.0-pre.5
 
 **Pendiente en hardware AMD** · Falta medir el coste de grabar una partida y reproducir los tirones y destellos del mundo abierto. La captura permite buscar coincidencias entre acontecimientos. Una espera simultánea por sí sola no demuestra la causa de una caída.

@@ -2,6 +2,12 @@
 
 Guía para Windows x64 con gráficos AMD Radeon, desde Ryzen Z1 Extreme hasta las APU con Radeon 8060S. Compilación experimental basada en [vodka-rdna 1.5.0-pre.2](https://github.com/VGLALALA/vodka-rdna/tree/d1d41b3c473be35acbacfb80e9831b65f4d375f6). **45 y 60 FPS son objetivos del limitador.** Falta medir la estabilidad en la consola con el juego. La tasa depende de la escena, la refrigeración, la potencia sostenida, el controlador y la presión de memoria.
 
+## Actualizar una instalación que ya funciona
+
+Con el juego cerrado, pulsa la versión en la esquina inferior izquierda y elige **Buscar actualizaciones → Actualizar y reiniciar**. Conserva una copia de las partidas y de la carpeta `shader-replace` junto a los ejecutables. Esta carpeta contiene los 182 archivos de sustitución que Boreal verifica. La caché compilada es independiente.
+
+GitHub [bloqueó los repositorios originales el 22 de diciembre](https://github.com/github/dmca/blob/master/2026/12/2026-12-22-take-two.md). El ZIP de Boreal se distribuye sin esos shaders. Si estrenas carpeta, puedes copiar tu propia carpeta verificada junto al nuevo launcher. Si falta el paquete y el servidor devuelve 404 o 451, la instalación puede quedar incompleta. Borrar la caché no resuelve ese error.
+
 ## Primer arranque
 
 1. Si sigues en la cola de la versión anterior, cancela la preparación y cierra el launcher anterior. Conserva la caché. Haz una copia de partidas y ajustes. Las instalaciones pueden compartir datos en `%APPDATA%\app.vglalala.vodka-rdna`.
@@ -16,7 +22,7 @@ Pulsa **Grabar y jugar** al lado de **Jugar**. Elige una carpeta local con espac
 
 Reproduce el problema y sal del juego. También puedes pulsar **Detener**. Si el juego se cierra inesperadamente, el launcher guarda los datos recibidos hasta ese momento. Déjalo abierto hasta que aparezca el resultado.
 
-![Informe de ejemplo con datos simulados y botones para abrir la carpeta o copiar el resumen](https://raw.githubusercontent.com/venezuela412/VODKA-Boreal/v1.0.0-pre.5/docs/boreal-informe.png)
+![Informe de ejemplo con datos simulados y botones para abrir la carpeta o copiar el resumen](https://raw.githubusercontent.com/venezuela412/VODKA-Boreal/v1.0.0-pre.6/docs/boreal-informe.png)
 
 **Abrir carpeta** muestra el ZIP y el TXT del mismo nombre. **Copiar resumen** copia el texto al portapapeles. Para investigar una caída breve, adjunta el ZIP y añade la zona, lo que estabas haciendo, el minuto aproximado y los vatios configurados. Para comparar, pasa dos veces por el mismo cruce con los mismos ajustes. La captura incluye los tiempos de ambas pasadas aunque una pausa dure menos de un segundo.
 
@@ -28,6 +34,8 @@ Reproduce el problema y sal del juego. También puedes pulsar **Detener**. Si el
 | `events.csv` | Eventos reconocidos como la creación de FSR, los avisos de memoria o la pérdida del dispositivo gráfico |
 
 Los tiempos empiezan al arrancar el núcleo del juego. Divide `elapsed_us` entre 1 000 000 para obtener segundos. Los eventos usan la última marca de tiempo disponible. Una casilla vacía indica que falta la medición. Un tamaño de escalado cero indica que aún se desconoce.
+
+El TXT indica el **último escalado observado** si el núcleo registró las dimensiones. Si el juego descartó la salida solicitada, busca `output_fallback` en los eventos. Con TAA 1:1 puede faltar el dato de escalado. El informe no mide la resolución física del panel.
 
 El resumen aparta la carga inicial mediante una estimación del estado del juego. Puede incluir menús o transiciones posteriores. P99 es el tiempo que no supera el 99 % de los intervalos. En las pausas de más de 50 ms se cuentan las esperas de GPU desde 4 ms, de pipelines desde 2 ms y la creación de texturas desde 4 ms. Pueden coincidir en un mismo fotograma. `population_pct` indica el ajuste respecto al perfil. El número real de NPC, las temperaturas y los vatios quedan fuera de la captura.
 
@@ -52,11 +60,34 @@ El launcher gráfico conserva el requisito del proyecto de AMD Adrenalin 26.11.2
 | **1200p · 45 FPS** | 1920 × 1200 | 22,22 ms | 50 % | 40 % |
 | 1200p · 60 FPS | 1920 × 1200 | 16,67 ms | 40 % | 25 % |
 
+Las salidas de 1440p a 2400p mantienen los mismos valores de distancia automática y densidad inicial que 1080p para cada límite.
+
 **Recomendado** pide 45 FPS. Con una 780M, 880M, 890M o Z1/Z2 Extreme y un panel Full HD o superior, empieza en 1080p con FSR Calidad. Con una 8050S o 8060S usa FSR Ultra calidad a 45 FPS y Calidad a 60 FPS. Las pantallas inferiores a 1920 × 1080 usan salida de 720p. La detección depende del nombre que devuelve Windows. Puedes elegir otro tamaño sin desbloquear perfiles de escritorio.
+
+### Subir la resolución
+
+En **Resolución** elige la columna que coincida con tu pantalla y pulsa **Aplicar**. La vista previa muestra el tamaño estimado de renderizado, la salida pedida y la pantalla que detecta Windows.
+
+![Selector de resolución con salida a 1600p y pantalla simulada a 1200p](https://raw.githubusercontent.com/venezuela412/VODKA-Boreal/v1.0.0-pre.6/docs/boreal-resolucion.png)
+
+| Pantalla | Salida | Interna estimada con FSR Calidad | Interna con TAA 1:1 |
+|---|---|---|---|
+| 16:9 | 2560 × 1440 | 1712 × 960 | 2560 × 1440 |
+| 16:10 | 2560 × 1600 | 1712 × 1072 | 2560 × 1600 |
+| 16:9 | 3840 × 2160 | 2560 × 1440 | 3840 × 2160 |
+| 16:10 | 3840 × 2400 | 2560 × 1600 | 3840 × 2400 |
+
+Para probar más de 1200 líneas internas, empieza a 1440p o 1600p con **Imagen → Detalle nativo → Aplicar**. El botón selecciona FSR Native AA, texturas completas, distancia al 100 % y espera de geometría. Conserva el proveedor de FSR elegido. En las cuatro salidas de la tabla, las dos dimensiones son múltiplos de 16. **TAA 1:1** también permite comparar la misma resolución sin escalador.
+
+La opción **150 %** amplía la distancia a costa de más trabajo de CPU y GPU. Si hay pausas, prueba primero distancia automática, después texturas medias y por último FSR Calidad. Cambia una opción por recorrido. **Recomendado** restablece el perfil inicial.
+
+A 1600p nativos hay un 78 % más de píxeles que a 1200p. A 2400p hay cuatro veces más. Si la pantalla es de 1200p, una salida superior se reduce para caber en ella. Para comparar, usa el mismo límite de potencia, desactiva AFMF y deja calentar la caché antes de grabar.
+
+### Ajustes de imagen
 
 Los perfiles portátiles piden Series X con cinco hilos de grabación de comandos, trazado de rayos por hardware y generación de fotogramas desactivada. El launcher limita a ocho una selección manual superior de hilos de compilación. **Imagen** permite elegir la escala sin cambiar la salida.
 
-![Opciones de imagen con la configuración de una Radeon 8060S simulada](https://raw.githubusercontent.com/venezuela412/VODKA-Boreal/v1.0.0-pre.5/docs/boreal-imagen.png)
+![Opciones de imagen con la configuración de una Radeon 8060S simulada](https://raw.githubusercontent.com/venezuela412/VODKA-Boreal/v1.0.0-pre.6/docs/boreal-imagen.png)
 
 | Renderizado | Escala por eje antes del redondeo | Para qué sirve |
 |---|---|---|
@@ -86,7 +117,7 @@ Abre **F10 → Graphics → FSR version** y comprueba el campo `running`. El reg
 
 En **Recomendado** con 24 GiB o más de RAM física visible para Windows, las texturas bajan un nivel en lugar de dos. Prueba **Completas** solo si el indicador de VRAM de F9 tiene margen en tu recorrido. Si aumentan las pausas, vuelve a **Medias** o **Ligeras**.
 
-**Atención a 1200p.** El juego enumera 1080p entre sus modos originales. Para 1200p, el núcleo activa automáticamente el soporte 16:10 integrado de VI-Ultrawide. Deja apagado el interruptor de resolución automática ultrapanorámica. Si el ajuste de tamaño falla, el núcleo puede volver a 1920 × 1080. Busca `output 1920x1200 is not one of the title's sizes` en la salida o en el registro. Si aparece esa advertencia, usa 1080p y guarda el registro para revisar el motivo.
+**Pantallas 16:10.** En 1200p, 1600p y 2400p el núcleo activa el soporte de tamaño personalizado de VI-Ultrawide. Deja apagada la selección automática ultrapanorámica. Si falla el ajuste, el juego puede volver a un modo 16:9. Busca `is not one of the title's sizes` en el registro o usa **Grabar y jugar** y revisa el aviso de resolución en el TXT.
 
 Desactiva temporalmente la interpolación del controlador, otros limitadores y las superposiciones de terceros cuando hagas las mediciones. Las variables personalizadas de lanzamiento pueden anular los valores del perfil.
 
@@ -110,7 +141,7 @@ Durante la partida, el perfil portátil limita la compilación en segundo plano 
 
 A 60 FPS, Boreal busca caídas sostenidas en ventanas de medio segundo. Ante una caída fuerte puede actuar tras la primera ventana. Si el retraso es moderado necesita dos seguidas. La vía rápida requiere al menos 12 fotogramas por ventana y un 40 % de ellos con más de un 5 % de retraso. Se suspende si la GPU marca al menos un 95 % de ocupación en la mitad o más de las muestras.
 
-A 45 y 60 FPS también se evalúan ventanas de dos segundos. Si una espera de pipelines alcanza 2 ms o la creación de texturas alcanza 4 ms, esa muestra cuenta como neutra. Con un 20 % o más de esas muestras se evita reducir la población en esa ventana. Son señales aproximadas. El ajuste no identifica por sí solo si la CPU limita el juego.
+A 45 y 60 FPS también se evalúan ventanas de dos segundos. El mismo umbral de saturación de GPU suspende los recortes en estas ventanas. Si una espera de pipelines alcanza 2 ms o la creación de texturas alcanza 4 ms, esa muestra cuenta como neutra. Con un 20 % o más de esas muestras se evita reducir la población en esa ventana. Son señales aproximadas. El ajuste no identifica por sí solo si la CPU limita el juego.
 
 Cada paso aplica el 100 %, 80 %, 65 % o 50 % de la densidad inicial. A 60 FPS se parte del 25 % y se puede llegar al 12,5 %. A 45 FPS se pasa del 40 % al 20 %. Se necesitan cuatro ventanas estables de dos segundos para recuperar un paso.
 
@@ -139,6 +170,8 @@ En la carpeta extraída usa tu ruta del juego. `play.ps1` recuerda la ruta en `p
 .\play.ps1 -Native 1080p -FrameRate 60
 .\play.ps1 -Native 1200p -FrameRate 45
 .\play.ps1 -Native 1200p -FrameRate 60
+.\play.ps1 -Native 1440p -FrameRate 45
+.\play.ps1 -Native 1600p -FrameRate 45
 ```
 
 Cierra el juego antes de cambiar de perfil. Las variables del proceso solo duran esa ejecución. Dos parámetros se guardan en `7952987A\settings.ini` de la carpeta de datos porque el juego solo los lee de ese archivo. Son `scaling_mode` y `taa`. Si se modifica un archivo existente, el script conserva la primera versión en `settings.ini.before-native`. Para revertirlos, cierra el juego y recupera solo esas líneas de la copia. La interfaz escribe el perfil completo. El script de recorridos usa copias temporales de los datos.
@@ -161,7 +194,7 @@ Graba al menos dos minutos. En `D:\BorealPruebas\ciudad\route.txt`, añade la l�
 .\test-route.ps1 -Pack D:\BorealPruebas -Scene ciudad -Native 1080p -FrameRate 60 -Runs 3
 ```
 
-Para probar 1200p sustituye `-Native 1080p` por `-Native 1200p`. Al cambiar de 45 a 60 también cambia el detalle de la escena. Para aislar la potencia, compara siempre el mismo perfil. Si `scene.ini` fuerza otra resolución u otro límite, quita esa opción del archivo antes de volver a probar.
+En ambos scripts, `-Native` admite `1080p`, `1200p`, `1440p`, `1600p`, `2160p` y `2400p`. Esta opción usa TAA 1:1 y la distancia y texturas del perfil de prueba. Para medir FSR Native AA a 1600p usa `-Fsr 4 -FsrMode NativeAA -Resolution 2560x1600` en `test-route.ps1` y retira `-Native`. Al cambiar de 45 a 60 también cambia el detalle de la escena. Para aislar la potencia, compara siempre el mismo perfil. Si `scene.ini` fuerza otra resolución u otro límite, quita esa opción del archivo antes de volver a probar.
 
 En `D:\BorealPruebas\results\<fecha-hora>\summary.csv` compara solo **recorrido** de pasadas completas. `AvgFps` es la media. `P99Ms` indica el tiempo que no supera el 99 % de los fotogramas. `Low1Fps` y `Low01Fps` son los recíprocos de P99 y P99,9. `Over45Pct` y `Over60Pct` cuentan qué porcentaje excedió 22 222 y 16 667 microsegundos. Son umbrales estrictos, sensibles a pequeñas desviaciones del limitador. `Over50ms` cuenta pausas de más de 50 ms y `LongestMs` es el peor intervalo. El CSV añade `LatePct` para el porcentaje que supera en más del 10 % el tiempo objetivo, `HitchesPerMin` para las pausas de más de 50 ms por minuto y `AdaptiveTarget` para el límite solicitado al ajuste dinámico. Un 0 indica la prueba estática. Los registros miden intervalos entre presentaciones.
 
@@ -210,6 +243,8 @@ Para comparar con el temporizador anterior en la misma escena, añade `LARP_FRAM
 3. Si la preparación se interrumpió, deja que el launcher vuelva a comprobar la caché. Examina la cabecera, los extremos del índice y una entrada reciente. No valida toda la caché en cada inicio. Una muestra inválida vuelve a habilitar la preparación sin borrar la carpeta desde el launcher. Si un fallo se repite en la misma escena, conserva los registros y evita repetir lanzamientos indefinidamente.
 
 ## Diagnóstico y fuentes
+
+Consulta las [notas de validación de pre.6](VALIDACION.md) para ver las referencias recientes y las pruebas. Los enlaces históricos a los repositorios originales pueden estar bloqueados.
 
 - El [proyecto RDNA](https://github.com/VGLALALA/vodka-rdna#what-was-wrong-on-amd-and-what-changed) ya corrige problemas del compilador AMD, sincronización y diferencias entre grupos de ejecución de shaders. Mantiene desactivado el pase de cristales problemático en dispositivos sin validar. En su [prueba de escritorio](https://github.com/VGLALALA/vodka-rdna/blob/d1d41b3c473be35acbacfb80e9831b65f4d375f6/CHANGELOG.md#150-pre2--upstream-vodka-081-shader-gpu-passes-experimental-xess-6x-frame-generation-launcher-fixes), la RX 7900 XTX dio 53,4 FPS frente a 40,0 con VODKA 0.8.1. Es otra GPU, otra escena y otra configuración.
 - La [estable 0.8.1](https://github.com/skuza-oss/vodka/releases/tag/v0.8.1) aporta el paquete compatible de 182 archivos. La [candidata 0.9.0-rc.4](https://github.com/skuza-oss/vodka/tree/v0.9.0-rc.4#requirements) declara soporte AMD experimental. Adaptamos el temporizador de alta resolución por hilo y redujimos el tramo de espera activa de 1,5 a 0,6 ms en esa ruta. No equivale a ganar 0,9 ms de GPU. Los [cambios de iluminación de 0.9](https://github.com/skuza-oss/vodka/blob/v0.9.0-rc.4/CHANGELOG.md) requieren cambios coordinados del traductor y los shaders. Por eso se valida el paquete local compatible antes de descargar.

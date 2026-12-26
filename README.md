@@ -1,18 +1,28 @@
 # VODKA Boreal
 
-**Español** · [English](README.en.md) · [v1.0.0-pre.5 (Preview)](https://github.com/venezuela412/VODKA-Boreal/releases/tag/v1.0.0-pre.5)
+**Español** · [English](README.en.md) · [v1.0.0-pre.6 (Preview)](https://github.com/venezuela412/VODKA-Boreal/releases/tag/v1.0.0-pre.6)
 
 Launcher portátil para consolas de mano con Windows y gráficos AMD Radeon. Elige la carpeta del juego y Boreal ajusta el perfil de Xbox Series X según la GPU y la pantalla.
 
-**[Descargar ZIP para Windows x64](https://github.com/venezuela412/VODKA-Boreal/releases/download/v1.0.0-pre.5/VODKA-Boreal-Win64.zip)** · [SHA-256](https://github.com/venezuela412/VODKA-Boreal/releases/download/v1.0.0-pre.5/SHA256SUMS.txt) · [Versiones](https://github.com/venezuela412/VODKA-Boreal/releases)
+**[Descargar ZIP para Windows x64](https://github.com/venezuela412/VODKA-Boreal/releases/download/v1.0.0-pre.6/VODKA-Boreal-Win64.zip)** · [SHA-256](https://github.com/venezuela412/VODKA-Boreal/releases/download/v1.0.0-pre.6/SHA256SUMS.txt) · [Versiones](https://github.com/venezuela412/VODKA-Boreal/releases)
 
-![Inicio de Boreal con la Radeon 8060S, 1200p y límite de 45 FPS. Datos simulados.](https://raw.githubusercontent.com/venezuela412/VODKA-Boreal/v1.0.0-pre.5/docs/boreal-es.png)
+> **Si ya usas Boreal, actualiza desde el launcher** y conserva la carpeta `shader-replace` verificada. GitHub [bloqueó los repositorios originales](https://github.com/github/dmca/blob/master/2026/12/2026-12-22-take-two.md) el 22 de diciembre. Una instalación nueva puede quedarse sin el paquete de shaders necesario para arrancar. Ese paquete se descarga por separado.
+
+![Inicio de Boreal con la Radeon 8060S, 1200p y límite de 45 FPS. Datos simulados.](https://raw.githubusercontent.com/venezuela412/VODKA-Boreal/v1.0.0-pre.6/docs/boreal-es.png)
 
 ## Empezar
 
 1. Extrae el ZIP completo en una carpeta con permiso de escritura. Abre **`vodka-launcher.exe`**. Deja `vodka.exe` y la carpeta `webview2` a su lado.
 2. Pulsa **Elegir carpeta** y selecciona la que contiene `MicrosoftGame.config`. Si ya aparece la ruta correcta, pulsa **Usar esta carpeta**.
 3. Pulsa **Recomendado** y luego **Jugar**. El primer inicio puede tardar mientras descarga componentes y prepara shaders. **EN** cambia el idioma.
+
+## Más de 1200p
+
+1. Abre **Resolución**. Elige **2560 × 1440** para una pantalla 16:9 o **2560 × 1600** para 16:10. Pulsa **Aplicar** y empieza a **45 FPS**.
+2. En **Imagen**, prueba primero **FSR Calidad**. A 1600p, la resolución interna estimada es 1712 × 1072. Para ganar detalle, pulsa **Detalle nativo → Aplicar**. Activa FSR Native AA, texturas completas, distancia al 100 % y espera de geometría. Mantiene tu versión de FSR.
+3. Usa **Grabar y jugar** en el mismo recorrido. Comprueba el último escalado observado en el TXT cuando esté disponible. Si aumentan las pausas, prueba texturas medias y distancia automática.
+
+También puedes elegir **3840 × 2160** o **3840 × 2400**. En una pantalla más pequeña la imagen se reduce. A 2400p nativos se procesan cuatro veces los píxeles de 1200p. El límite de 60 FPS no garantiza esa tasa.
 
 ## Grabar una partida con tirones
 
@@ -45,7 +55,7 @@ Los perfiles portátiles usan **Xbox Series X sin generación de fotogramas**. E
 | 8050S o 8060S con pantalla de 1080p o 1200p | 1080p en 16:9 o 1200p en 16:10 · FSR Ultra calidad |
 | Pantalla por debajo de 1920 × 1080 | 720p · FSR Ultra calidad |
 
-Abre **Imagen** para cambiar la escala, la versión de FSR y las texturas. **TAA 1:1** pide resolución interna nativa. **FSR Native AA** aplica antialiasing a escala nominal 1,0 con redondeo de dimensiones. **FSR Ultra calidad** y **Calidad** reconstruyen la salida desde una resolución menor.
+Abre **Imagen** para cambiar la escala, la versión de FSR, las texturas y la distancia de dibujado. **TAA 1:1** pide resolución interna nativa. **FSR Native AA** aplica antialiasing a escala nominal 1,0 con redondeo de dimensiones. **FSR Ultra calidad** y **Calidad** reconstruyen la salida desde una resolución menor.
 
 **Recomendado** pide FSR 4 en las APU que Boreal reconoce como compatibles, incluidas las Radeon 8050S y 8060S. El [SDK 2.4 de AMD](https://github.com/GPUOpen-LibrariesAndSDKs/FidelityFX-SDK/releases/tag/v2.4.0) incluye FSR 4.1.2. En un Z1 Extreme se mantiene FSR 3.1. Puedes probar **Imagen → FSR 4 · Experimental** en equipos sin soporte confirmado.
 
@@ -57,13 +67,13 @@ Para medir el coste de cada versión, [compara el mismo recorrido con FSR 3.1 y 
 
 ### Tráfico y caídas de FPS
 
-Para probar **60 FPS sin Frame Gen**, pulsa **Recomendado** y después selecciona **1080p** y **60 FPS**. Desactiva AFMF en Adrenalin. Compara el mismo cruce con la caché preparada. A 60 FPS cada fotograma tiene 16,67 ms. Usa **F9** para ver el rendimiento y **F10** para confirmar el escalador. Prueba **TAA 1:1** si quieres renderizado nativo.
+Para probar **60 FPS sin Frame Gen**, pulsa **Recomendado** y después elige **Resolución → 1920 × 1080 → Aplicar** y **60 FPS**. Desactiva AFMF en Adrenalin. Compara el mismo cruce con la caché preparada. A 60 FPS cada fotograma tiene 16,67 ms. Usa **F9** para ver el rendimiento y **F10** para confirmar el escalador. Prueba **TAA 1:1** si quieres renderizado nativo.
 
-Si los fotogramas se retrasan de forma sostenida, Boreal reduce gradualmente los peatones y vehículos ambientales donde el juego lo permite. Con el ritmo recuperado vuelve a subir la densidad. [Medir el efecto de los NPC](AMD-PORTATIL.md#comparar-la-densidad-de-población) · [Grabar un informe](AMD-PORTATIL.md#grabar-un-informe)
+Si los fotogramas se retrasan de forma sostenida, Boreal reduce gradualmente los peatones y vehículos ambientales donde el juego lo permite. Si detecta saturación sostenida de la GPU, suspende los recortes de población. Con el ritmo recuperado vuelve a subir la densidad. [Medir el efecto de los NPC](AMD-PORTATIL.md#comparar-la-densidad-de-población) · [Grabar un informe](AMD-PORTATIL.md#grabar-un-informe)
 
 ## Actualizar sin perder partidas
 
-Desde pre.2, pulsa la versión abajo a la izquierda y elige **Buscar actualizaciones → Actualizar y reiniciar**. Si instalas el ZIP en otra carpeta, conserva la anterior y haz una copia de las partidas. Comprueba en **Ajustes → Lanzador → Carpetas** que las rutas de datos y caché sean las mismas. Si ya coinciden, no muevas nada. Verifica tu partida antes de borrar la carpeta anterior. Algunos shaders pueden recompilarse.
+Desde pre.2, pulsa la versión abajo a la izquierda y elige **Buscar actualizaciones → Actualizar y reiniciar**. Si instalas el ZIP en otra carpeta, conserva la anterior, haz una copia de las partidas y copia tu carpeta `shader-replace` verificada junto al nuevo ejecutable. Comprueba en **Ajustes → Lanzador → Carpetas** que las rutas de datos y caché sean las mismas. Si ya coinciden, no muevas nada. Verifica tu partida antes de borrar la carpeta anterior. Algunos shaders pueden recompilarse.
 
 ## Requisitos
 

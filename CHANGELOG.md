@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.0.0-pre.6 · VODKA Boreal
+
+- El selector de resolución añade 1440p, 1600p, 2160p y 2400p a 45 o 60 FPS en Series X sin generación de fotogramas. Muestra la resolución interna estimada, la salida y el tamaño de pantalla.
+- **Detalle nativo** combina FSR Native AA, texturas completas, distancia al 100 % y espera de geometría. La distancia también admite 150 % o Auto.
+- Se conserva el filtrado lineal de los descriptores de reserva y se evita acumular un segundo ajuste de nivel de detalle en los perfiles portátiles.
+- El núcleo adapta el tamaño inicial de los bloques de texturas en presupuestos gráficos de hasta 8 GiB y acota la espera activa de la última lista de comandos.
+- El control de población suspende los recortes cuando detecta saturación sostenida de la GPU.
+- El TXT registra el último escalado observado y avisa si el juego rechazó la resolución. Los scripts de prueba aceptan las nuevas salidas.
+- Se conserva el paquete local de shaders verificado incluso al reinstalar componentes. Una instalación nueva puede quedar bloqueada si falta ese paquete y su servidor original sigue inaccesible.
+
 ## 1.0.0-pre.5 · VODKA Boreal
 
 - **Grabar y jugar** registra una sola partida en la carpeta elegida y recuerda el destino. **Jugar** conserva su funcionamiento habitual.
