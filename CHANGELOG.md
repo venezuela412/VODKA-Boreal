@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.0.0-pre.13 · VODKA Boreal
+
+- F9, F10 y los avisos de rendimiento están disponibles en español. Al iniciar el juego siguen el idioma del launcher, incluso al usar el idioma de Windows.
+- El launcher y F10 comparten los nombres y las descripciones en español de los ajustes del motor. El buscador del launcher también reconoce esos textos.
+- Se retiró el selector independiente del panel. Se conserva la preferencia de idioma del juego y se mantienen los perfiles gráficos de pre.12.
+
 ## 1.0.0-pre.12 · VODKA Boreal
 
 - Ajustes y Avanzado incorporan un índice de grupos, ayuda por opción, listas táctiles, teclado y editor numérico. Se puede cancelar la edición con B.

@@ -35,11 +35,11 @@ En modos cercanos a un múltiplo de 45, como 89 o 179 Hz, se usa 45. La frecuenc
 
 Son reglas iniciales para equilibrar detalle y carga. Boreal no mide los vatios configurados ni prueba una escena para elegir el límite. El rendimiento real varía según la temperatura, la potencia disponible y la escena. El modo automático mantiene la generación de fotogramas del juego desactivada. AFMF se controla en Adrenalin.
 
-![Perfil automático de ejemplo con información de hardware simulada](https://raw.githubusercontent.com/venezuela412/VODKA-Boreal/v1.0.0-pre.12/docs/boreal-ajustes.png)
+![Perfil automático de ejemplo con información de hardware simulada](https://raw.githubusercontent.com/venezuela412/VODKA-Boreal/v1.0.0-pre.13/docs/boreal-ajustes.png)
 
 **F10** abre el menú del launcher. Usa las pestañas **Ajustes**, **Mods**, **Partidas**, **Sistema** y **Registro**. Dentro de Ajustes, elige una categoría a la izquierda. Los perfiles manuales y el desbloqueo siguen disponibles debajo de la ficha de Gráficos. **Esc** o **B** vuelven al inicio desde el menú principal. Dentro del juego, F10 abre la barra lateral y F9 alterna el panel de rendimiento.
 
-![Panel compacto con datos simulados](https://raw.githubusercontent.com/venezuela412/VODKA-Boreal/v1.0.0-pre.12/docs/boreal-f9.png)
+![Panel compacto con datos simulados](https://raw.githubusercontent.com/venezuela412/VODKA-Boreal/v1.0.0-pre.13/docs/boreal-f9.png)
 
 ## Grabar un informe
 
@@ -47,7 +47,7 @@ Pulsa **Grabar y jugar** al lado de **Jugar**. Elige una carpeta local con espac
 
 Reproduce el problema y sal del juego. También puedes pulsar **Detener**. Si el juego se cierra inesperadamente, el launcher guarda los datos recibidos hasta ese momento. Déjalo abierto hasta que aparezca el resultado.
 
-![Informe de ejemplo con datos simulados y botones para abrir la carpeta o copiar el resumen](https://raw.githubusercontent.com/venezuela412/VODKA-Boreal/v1.0.0-pre.12/docs/boreal-informe.png)
+![Informe de ejemplo con datos simulados y botones para abrir la carpeta o copiar el resumen](https://raw.githubusercontent.com/venezuela412/VODKA-Boreal/v1.0.0-pre.13/docs/boreal-informe.png)
 
 **Abrir carpeta** muestra el ZIP y el TXT del mismo nombre. **Copiar resumen** copia el texto al portapapeles. Para investigar una caída breve, adjunta el ZIP y añade la zona, lo que estabas haciendo, el minuto aproximado y los vatios configurados. Para comparar, pasa dos veces por el mismo cruce con los mismos ajustes. La captura incluye los tiempos de ambas pasadas aunque una pausa dure menos de un segundo.
 
@@ -74,13 +74,17 @@ En el juego, pulsa **View + R3** para ver los FPS o **View + Menu** para abrir l
 
 En **Inicio**, pulsa **Y** para abrir **Ajustes**. Cambia de sección con **LB/RB** y de categoría con **LT/RT**. En **Avanzado**, abre **Grupos** con **Y** o **Detalles** con **X**. En el teclado en pantalla, **X** borra un carácter, **Y** aplica y **B** descarta la edición. Las ventanas para elegir archivos y carpetas siguen siendo las de Windows.
 
-![Ajustes avanzados en el launcher](https://raw.githubusercontent.com/venezuela412/VODKA-Boreal/v1.0.0-pre.12/docs/boreal-avanzado.png)
+![Ajustes avanzados en el launcher](https://raw.githubusercontent.com/venezuela412/VODKA-Boreal/v1.0.0-pre.13/docs/boreal-avanzado.png)
+
+Si ya usas el launcher en español, F9 y F10 aparecerán en español al iniciar el juego. Para cambiar el idioma abre [Ajustes → Lanzador → Idioma del lanzador](https://raw.githubusercontent.com/venezuela412/VODKA-Boreal/v1.0.0-pre.13/docs/boreal-idioma.png). Puedes elegir **Usar el idioma del sistema**. Esta selección sustituye al antiguo ajuste del panel y deja intacto el idioma del juego.
+
+En **F10 → Avanzado**, selecciona una opción para leer su descripción a la derecha. En el launcher, usa [Detalles](https://raw.githubusercontent.com/venezuela412/VODKA-Boreal/v1.0.0-pre.13/docs/boreal-ayuda.png) para leer la misma explicación.
 
 En **F10**, pulsa **LB/RB** para cambiar de pestaña, **Y** para pasar al grupo siguiente y la cruceta para elegir y cambiar valores. **A** confirma, **X** restablece el valor y **B** cierra el panel.
 
 Para abrir F10 con el dedo, desliza hacia la derecha desde la esquina superior izquierda del juego. Recorre al menos un octavo de la ventana en menos de un segundo. Arrastra sobre los nombres de las opciones para desplazarte sin tocar sus valores. Si Windows intercepta el gesto, usa el atajo de mando.
 
-![Panel avanzado del juego con métricas simuladas](https://raw.githubusercontent.com/venezuela412/VODKA-Boreal/v1.0.0-pre.12/docs/boreal-f10-advanced.png)
+![Panel avanzado del juego con métricas simuladas](https://raw.githubusercontent.com/venezuela412/VODKA-Boreal/v1.0.0-pre.13/docs/boreal-f10-advanced-es.png)
 
 En pre.2 o posterior, pulsa la versión abajo a la izquierda, busca actualizaciones y selecciona **Actualizar y reiniciar**. Si prefieres extraer el ZIP en otra carpeta, conserva la anterior y comprueba **Ajustes → Lanzador → Carpetas**. Si ambas instalaciones usan las mismas rutas de datos y caché, deja los archivos en su sitio. El valor guardado puede apuntar a una carpeta `data` o `cache` dentro de la instalación antigua. En ese caso haz una copia fuera de ella y cambia la ruta antes de retirarla. Abre tu partida y comprueba que puedes guardar. La caché puede regenerarse con otra versión del núcleo o del controlador.
 
@@ -105,7 +109,7 @@ La tabla muestra los valores base cuando tanto distancia como población se deja
 
 Para probar manualmente, elige **50**. Para comparar con 60, mantén la resolución, la distancia, las texturas y la potencia. Deja seleccionada la misma banda de densidad en ambas pasadas. A 50 FPS hay 20 ms para cada fotograma. En una pantalla sin refresco variable, 50 FPS pueden verse irregulares a 60 Hz. Si el panel lo admite, usa VRR o 100 Hz.
 
-![Límite de 50 FPS en el selector. Ejemplo simulado con una salida de 1600p y Native AA](https://raw.githubusercontent.com/venezuela412/VODKA-Boreal/v1.0.0-pre.12/docs/boreal-50.png)
+![Límite de 50 FPS en el selector. Ejemplo simulado con una salida de 1600p y Native AA](https://raw.githubusercontent.com/venezuela412/VODKA-Boreal/v1.0.0-pre.13/docs/boreal-50.png)
 
 La protección se activa automáticamente según el presupuesto local de DXGI. Con 8 GiB de presupuesto deja un objetivo de 7680 MiB. Si Windows asigna 7 GiB, queda en 6720 MiB. El margen se reduce gradualmente hasta recuperar el comportamiento anterior a los 10 GiB. La reserva UMA de la BIOS no necesita cambios. El objetivo orienta al gestor de recursos y se puede superar.
 
@@ -133,7 +137,7 @@ Para ver el efecto en el juego, fija la potencia, la resolución y el límite de
 
 En **Resolución** elige la columna que coincida con tu pantalla y pulsa **Aplicar**. La vista previa muestra el tamaño estimado de renderizado, la salida pedida y la pantalla que detecta Windows.
 
-![Selector de resolución con salida a 1600p y pantalla simulada a 1200p](https://raw.githubusercontent.com/venezuela412/VODKA-Boreal/v1.0.0-pre.12/docs/boreal-resolucion.png)
+![Selector de resolución con salida a 1600p y pantalla simulada a 1200p](https://raw.githubusercontent.com/venezuela412/VODKA-Boreal/v1.0.0-pre.13/docs/boreal-resolucion.png)
 
 | Pantalla | Salida | Interna estimada con FSR Calidad | Interna con TAA 1:1 |
 |---|---|---|---|
@@ -152,7 +156,7 @@ A 1600p nativos hay un 78 % más de píxeles que a 1200p. A 2400p hay cuatro vec
 
 Los perfiles portátiles piden Series X con cinco hilos de grabación de comandos, trazado de rayos por hardware y generación de fotogramas desactivada. El launcher limita a ocho una selección manual superior de hilos de compilación. **Imagen** permite elegir la escala sin cambiar la salida.
 
-![Opciones de imagen con la configuración de una Radeon 8060S simulada](https://raw.githubusercontent.com/venezuela412/VODKA-Boreal/v1.0.0-pre.12/docs/boreal-imagen.png)
+![Opciones de imagen con la configuración de una Radeon 8060S simulada](https://raw.githubusercontent.com/venezuela412/VODKA-Boreal/v1.0.0-pre.13/docs/boreal-imagen.png)
 
 | Renderizado | Escala por eje antes del redondeo | Para qué sirve |
 |---|---|---|
@@ -174,9 +178,9 @@ FSR redondea las superficies a múltiplos de 16. Para pedir una relación exacta
 
 Si el SDK enumera solo 3.1, se usa esa versión. Si rechaza 4 sin devolver un contexto y ofrece 3.1, el núcleo lo intenta de nuevo una vez. No hay recuperación automática de un reinicio del controlador o de errores posteriores durante el renderizado.
 
-Abre **F10 → Graphics → FSR version** y comprueba el campo `running`. El registro muestra el proveedor creado en `FSR: the title's upscaler context made`. El dato identifica la versión que devuelve el SDK. No distingue modelos internos ni garantiza el rendimiento.
+Abre **F10 → Gráficos → Versión de FSR** y busca **En uso**. El registro muestra el proveedor creado en `FSR: the title's upscaler context made`. El dato identifica la versión que devuelve el SDK. No distingue modelos internos ni garantiza el rendimiento.
 
-![Panel F10 generado por el núcleo con datos simulados. Los FPS son de ejemplo.](https://raw.githubusercontent.com/venezuela412/VODKA-Boreal/v1.0.0-pre.12/docs/boreal-f10.png)
+![Panel F10 generado por el núcleo con datos simulados. Los FPS son de ejemplo.](https://raw.githubusercontent.com/venezuela412/VODKA-Boreal/v1.0.0-pre.13/docs/boreal-f10-es.png)
 
 ### Texturas y formato de pantalla
 
@@ -344,7 +348,7 @@ Para comparar con el temporizador anterior en la misma escena, añade `LARP_FRAM
 
 ## Diagnóstico y fuentes
 
-Consulta las [notas de validación de pre.12](VALIDACION.md) para ver las referencias recientes y las pruebas. Los enlaces históricos a los repositorios originales pueden estar bloqueados.
+Consulta las [notas de validación de pre.13](VALIDACION.md) para ver las referencias recientes y las pruebas. Los enlaces históricos a los repositorios originales pueden estar bloqueados.
 
 - El [proyecto RDNA](https://github.com/VGLALALA/vodka-rdna#what-was-wrong-on-amd-and-what-changed) ya corrige problemas del compilador AMD, sincronización y diferencias entre grupos de ejecución de shaders. Mantiene desactivado el pase de cristales problemático en dispositivos sin validar. En su [prueba de escritorio](https://github.com/VGLALALA/vodka-rdna/blob/d1d41b3c473be35acbacfb80e9831b65f4d375f6/CHANGELOG.md#150-pre2--upstream-vodka-081-shader-gpu-passes-experimental-xess-6x-frame-generation-launcher-fixes), la RX 7900 XTX dio 53,4 FPS frente a 40,0 con VODKA 0.8.1. Es otra GPU, otra escena y otra configuración.
 - La [estable 0.8.1](https://github.com/skuza-oss/vodka/releases/tag/v0.8.1) aporta el paquete compatible de 182 archivos. La [candidata 0.9.0-rc.4](https://github.com/skuza-oss/vodka/tree/v0.9.0-rc.4#requirements) declara soporte AMD experimental. Adaptamos el temporizador de alta resolución por hilo y redujimos el tramo de espera activa de 1,5 a 0,6 ms en esa ruta. No equivale a ganar 0,9 ms de GPU. Los [cambios de iluminación de 0.9](https://github.com/skuza-oss/vodka/blob/v0.9.0-rc.4/CHANGELOG.md) requieren cambios coordinados del traductor y los shaders. Por eso se valida el paquete local compatible antes de descargar.

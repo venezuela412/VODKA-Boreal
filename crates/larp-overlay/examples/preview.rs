@@ -31,6 +31,12 @@ fn main() -> Result<(), Box<dyn Error>> {
     fs::create_dir_all(folder)?;
     let save = |name: &str, picture: Picture| png(&folder.join(format!("{name}.png")), &picture);
 
+    if larp_overlay::lang::spanish() {
+        save("f10-boreal", spanish_view(false).draw(&theme, scale))?;
+        save("f10-advanced", spanish_view(true).draw(&theme, scale))?;
+        return Ok(());
+    }
+
     let warning = Notice::Warning {
         headline: "VRAM nearly full, 7.1 of 7.2 GB".into(),
         detail: "FPS drops, stutters and blurry textures are likely. \
@@ -412,6 +418,88 @@ fn settings(tab: usize) -> SettingsView {
         ],
         hover: None,
     }
+}
+
+// Render the same Spanish catalog entries the game and launcher use. Example
+// metrics and device states exercise the panel without requiring a game.
+fn spanish_view(advanced: bool) -> SettingsView {
+    use larp_overlay::lang::{es::choice, es_settings::setting as words, tr};
+    let label = |key| words(key).unwrap().0;
+    let group = |name| group(tr(name));
+    let mut view = settings(if advanced { 4 } else { 0 });
+    view.tabs = TABS.map(|name| tr(name).to_owned()).into();
+    view.fps = Some(47.0);
+    view.limiter = Some(Limiter {
+        headline: tr("GPU is the limit").into(),
+        figure: Some("97 % de uso".into()),
+        tip: Some(tr("Lower the upscaling mode").into()),
+        urgent: false,
+    });
+    let selected = if advanced {
+        view.rows = vec![
+            group("Rendering"),
+            step(label("taa"), "1", 1, 3),
+            step(label("motion_blur_scale"), "1", 3, 6),
+            Row::Heading {
+                title: tr("Engine overrides").into(),
+                note: Some(tr("Console settings that were never tested on PC. Some do nothing, and some can break the picture.").into()),
+                major: true,
+            },
+            group("Shadows and ray tracing"),
+            step(label("directional_shadow_quality"), "2", 2, 4),
+            step(label("local_shadow_quality"), "2", 2, 4),
+            setting(label("rt_directional_shadows"), Control::Switch(true)),
+            group("Lighting and fog"),
+            step(label("global_illumination_quality"), "2", 2, 4),
+            step(label("volumetrics_quality"), "2", 2, 4),
+        ];
+        view.selected = 1;
+        "taa"
+    } else {
+        view.rows = vec![
+            group("Image quality"),
+            step(label("upscaler"), "FSR", 2, 4),
+            step(label("upscaler_mode"), choice("", "quality"), 3, 6),
+            step(label("fsr_version"), "FSR 4", 0, 2),
+            slider(label("upscaler_sharpening"), "0.2", 0.2),
+            step(label("upscaler_sharpener"), "RCAS", 0, 3),
+            group("Smoothness and response"),
+            step(label("frame_generation"), choice("", "off"), 0, 4),
+            group("Detail"),
+            step(label("texture_detail"), choice("", "full"), 2, 3),
+            slider(label("draw_scale"), "100%", 0.8),
+            slider(label("crowd_density"), "100%", 0.8),
+            slider(label("traffic_density"), "100%", 0.8),
+        ];
+        view.selected = 3;
+        view.status = Some(Status {
+            text: "Se solicitó FSR 4. En uso FSR 4.1.2.".into(),
+            problem: false,
+        });
+        "fsr_version"
+    };
+    let (title, about) = words(selected).unwrap();
+    view.info = Info {
+        title: title.into(),
+        about: about.into(),
+        notice: None,
+        reset: true,
+        facts: vec![
+            (tr("Applies").into(), tr("Now").into()),
+            (
+                tr("Default").into(),
+                if advanced { "1".into() } else { "Auto".into() },
+            ),
+        ],
+    };
+    view.hints = vec![
+        hint(&["LB", "RB"], tr("Tabs")),
+        hint(&["Y"], tr("Next group")),
+        hint(&["A"], tr("Apply")),
+        hint(&["X"], tr("Reset")),
+        hint(&["B", "Esc"], tr("Close")),
+    ];
+    view
 }
 
 // PNG with unfiltered RGBA rows and stored DEFLATE blocks, for this example only.

@@ -1,6 +1,18 @@
-# Validación de VODKA Boreal 1.0.0-pre.12
+# Validación de VODKA Boreal 1.0.0-pre.13
+
+## Español en F9 y F10
+
+Se recorrieron los 81 ajustes experimentales de Avanzado en la interfaz compilada en Chromium con respuestas simuladas de Windows. Se comparó cada nombre y su texto de Detalles con el catálogo que usa F10. Se comprobaron el español automático de Venezuela, español e inglés explícitos y chino automático. Se conservó la preferencia de portugués para el juego aunque un perfil guardara un idioma distinto para el panel.
+
+Se generaron las vistas de Gráficos y Avanzado con el renderizador de F10 y datos de ejemplo. Se verificó el ajuste de línea de los títulos y las descripciones de 139 opciones del catálogo y 35 asignaciones de teclas con el ancho de la ficha de ayuda. Dos opciones del catálogo solo están disponibles por archivo.
+
+Pasaron las 361 pruebas de JavaScript. En [Windows con MSVC](https://github.com/venezuela412/VODKA-Boreal/actions/runs/52021076076) pasaron 446 pruebas del launcher, 52 del panel, 34 del control de fotogramas y una del gesto táctil. La prueba de uniones NTFS también pasó por separado. La otra prueba omitida es un auxiliar que se ejecuta en un proceso hijo.
+
+Queda pendiente comprobar los menús durante una partida en una portátil AMD. Los mensajes externos de Windows, del controlador o de una biblioteca pueden conservar su idioma original.
 
 ## Mando y pantalla táctil
+
+Resultados de la versión pre.12.
 
 Se probó la interfaz compilada en Chromium con respuestas simuladas de Windows, eventos táctiles y entradas de mando simuladas. Se recorrieron las cinco secciones en cinco tamaños de ventana y las seis categorías de Ajustes entre 820 × 520 y 1600 × 900. Se comprobó el cambio de sección y categoría, el salto a grupos, la ayuda, la validación y cancelación de números, la reasignación de teclas y el teclado en pantalla. Se creó un perfil al tacto y se renombró con el mando tras cancelar una edición. En Calidad de imagen se comprobó que Aplicar y Cancelar caben a 820 × 520 en español e inglés.
 
