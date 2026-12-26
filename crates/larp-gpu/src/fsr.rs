@@ -295,15 +295,28 @@ fn candidates(offered: &[(u64, String)], major: u32) -> Vec<(u64, String)> {
 /// The FSR version option's line for the menu: what is asked for and what
 /// runs.
 pub fn version_status() -> String {
+    use larp_overlay::lang;
     let wanted = match wanted_major() {
         Some(4) => "FSR 4",
         Some(_) => "FSR 3.1",
-        None => "the newest",
+        None => lang::tr("the newest"),
     };
-    let by = if ASKED_VERSION.load(Relaxed) == 0 { " (the card's default)" } else { "" };
+    let by = if ASKED_VERSION.load(Relaxed) == 0 { lang::tr(" (the card's default)") } else { "" };
     match RUNNING.lock().unwrap_or_else(|e| e.into_inner()).clone() {
-        Some(running) => format!("Asked: {wanted}{by}; running: FSR {running}."),
-        None => format!("Asked: {wanted}{by}; taken when FSR next upscales."),
+        Some(running) => {
+            if lang::spanish() {
+                format!("Se solicitó {wanted}{by}. En uso FSR {running}.")
+            } else {
+                format!("Asked: {wanted}{by}; running: FSR {running}.")
+            }
+        }
+        None => {
+            if lang::spanish() {
+                format!("Se solicitó {wanted}{by}. Se aplicará la próxima vez que se use FSR.")
+            } else {
+                format!("Asked: {wanted}{by}; taken when FSR next upscales.")
+            }
+        }
     }
 }
 

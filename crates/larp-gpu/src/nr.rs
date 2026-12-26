@@ -307,7 +307,7 @@ impl Loader {
 
     fn why(&self) -> &str {
         match self {
-            Loader::Idle | Loader::Loading => "loading the library",
+            Loader::Idle | Loader::Loading => larp_overlay::lang::tr("loading the library"),
             Loader::Loaded => "",
             Loader::Missing { why, .. } => why,
         }
@@ -413,13 +413,14 @@ fn cause(why: &str) -> &str {
 }
 
 fn line(status: &Status) -> String {
+    use larp_overlay::lang;
     let (network, why) = (text(&status.network), text(&status.why));
     if status.building != 0 {
-        "building the network".to_owned()
+        lang::tr("building the network").to_owned()
     } else if !why.is_empty() {
-        format!("not running: {}", cause(&why))
+        if lang::spanish() { format!("Inactivo. {}", cause(&why)) } else { format!("not running: {}", cause(&why)) }
     } else if network.is_empty() {
-        "waiting for the first frame".to_owned()
+        lang::tr("waiting for the first frame").to_owned()
     } else {
         format!("{network}, {:.1} ms, {} MB", status.gpu_ms, status.vram_bytes >> 20)
     }

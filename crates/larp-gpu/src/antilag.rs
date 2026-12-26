@@ -103,25 +103,32 @@ pub fn set(on: bool) {
 
 /// For the settings menu: how it stands now.
 pub fn status() -> String {
+    use larp_overlay::lang;
     let wanted = WANTED.load(Relaxed);
     if wanted == 0 {
         return String::new();
     }
     if !larp_shader::emit::host_is_amd() {
-        return "AMD Radeon cards only.".to_owned();
+        return lang::tr("AMD Radeon cards only.").to_owned();
     }
     if crate::xefg::on() {
-        return "Paused while XeSS frame generation uses Intel XeLL.".to_owned();
+        return lang::tr("Paused while XeSS frame generation uses Intel XeLL.").to_owned();
     }
     if crate::dlssfg::running().is_some() && !with_fg() {
-        return "Paused while frame generation runs.".to_owned();
+        return lang::tr("Paused while frame generation runs.").to_owned();
     }
     if GIVEN.load(Relaxed) != wanted {
-        return "Given to the driver at the title's next frame.".to_owned();
+        return lang::tr("Given to the driver at the title's next frame.").to_owned();
     }
     match API.get() {
-        Some(Err(why)) => format!("Not there: {why}."),
-        _ if !ACTIVE.load(Relaxed) => "The driver refused it.".to_owned(),
+        Some(Err(why)) => {
+            if lang::spanish() {
+                format!("No disponible. {why}.")
+            } else {
+                format!("Not there: {why}.")
+            }
+        }
+        _ if !ACTIVE.load(Relaxed) => lang::tr("The driver refused it.").to_owned(),
         _ => String::new(),
     }
 }

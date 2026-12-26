@@ -73,21 +73,27 @@ pub(crate) fn ready() -> bool {
 }
 
 pub fn status() -> String {
+    use larp_overlay::lang;
     if !crate::dlss::rr_available() {
-        return "Unavailable (NGX SuperSamplingDenoising missing; check bin/dlss/nvngx_dlssd.dll).".to_owned();
+        return lang::tr("Unavailable (NGX SuperSamplingDenoising missing; check bin/dlss/nvngx_dlssd.dll).")
+            .to_owned();
     }
     if GIVEN_UP.load(Relaxed) {
-        return "Fell back to DLSS SR after driver refusals.".to_owned();
+        return lang::tr("Fell back to DLSS SR after driver refusals.").to_owned();
     }
     if !asked() {
-        return "Off (DLSS Super Resolution active).".to_owned();
+        return lang::tr("Off (DLSS Super Resolution active).").to_owned();
     }
     let used = USED.load(Relaxed);
     let fell = FELL_BACK.load(Relaxed);
     if used > 0 {
-        format!("Active ({used} upscalings, {fell} SR fallbacks).")
+        if lang::spanish() {
+            format!("Activo. {used} reescalados y {fell} cambios a SR.")
+        } else {
+            format!("Active ({used} upscalings, {fell} SR fallbacks).")
+        }
     } else {
-        "On (waiting for G-buffer pass).".to_owned()
+        lang::tr("On (waiting for G-buffer pass).").to_owned()
     }
 }
 

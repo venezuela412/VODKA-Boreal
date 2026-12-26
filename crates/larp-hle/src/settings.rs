@@ -32,6 +32,30 @@ mod menu;
 mod panels;
 mod zh;
 
+/// A standalone launch retains the game and Windows fallbacks. Boreal passes
+/// its resolved UI language even for English so subtitles cannot override F10.
+fn overlay_language() -> larp_overlay::lang::Language {
+    use larp_overlay::lang::Language;
+    if let Ok(tag) = std::env::var("LARP_OVERLAY_LANG")
+        && !tag.trim().is_empty()
+        && !tag.trim().eq_ignore_ascii_case("auto")
+    {
+        return Language::from_tag(&tag);
+    }
+    if let Some(tag) = crate::modules::kernel::game_language_override() {
+        return Language::from_tag(tag);
+    }
+    #[cfg(windows)]
+    {
+        let mut buf = [0u16; 85];
+        let len = crate::modules::kernel::GetUserDefaultLocaleName(buf.as_mut_ptr(), buf.len() as i32);
+        if len > 1 {
+            return Language::from_tag(&String::from_utf16_lossy(&buf[..len as usize - 1]));
+        }
+    }
+    Language::English
+}
+
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 use std::sync::atomic::{AtomicBool, AtomicU8, AtomicU32, Ordering};
@@ -540,14 +564,19 @@ fn ours(target: Target, value: Option<f64>) {
 /// How one of the layer's own options stands, where it can say: a line
 /// for the menu, empty with nothing to say.
 fn ours_status(def: &Setting) -> String {
+    use larp_overlay::lang;
     if matches!(def.key, "hdr_peak_brightness" | "hdr_black_level" | "hdr_brightness" | "hdr_paper_white") {
         if !larp_gpu::hdr::hdr_active() {
-            return "No effect while HDR10 is inactive.".into();
+            return lang::tr("No effect while HDR10 is inactive.").into();
         }
         if def.key == "hdr_peak_brightness"
             && let Some([_, peak, _]) = larp_gpu::hdr::display_info()
         {
-            return format!("HDR10 display peak used by the game is {peak:.0} nits.");
+            return if lang::spanish() {
+                format!("El juego usa un brillo máximo de {peak:.0} nits en HDR10.")
+            } else {
+                format!("HDR10 display peak used by the game is {peak:.0} nits.")
+            };
         }
     }
     match def.target {
@@ -569,13 +598,13 @@ fn ours_status(def: &Setting) -> String {
         Target::CrowdDensity => crate::population::crowd_status(),
         Target::TrafficDensity => crate::population::traffic_status(),
         Target::RainFix if !RAIN_HOOK.load(Ordering::Relaxed) => {
-            "Rain Fix unavailable. Requires the weather hook for build 1.0.2.1.".into()
+            lang::tr("Rain Fix unavailable. Requires the weather hook for build 1.0.2.1.").into()
         }
         Target::StickSensitivity(_) | Target::StickCurve(_) => {
             if crate::mouselook::pad_screens_supported() {
                 String::new()
             } else {
-                "Stick response inactive on this build. Your choices are saved.".into()
+                lang::tr("Stick response inactive on this build. Your choices are saved.").into()
             }
         }
         Target::PerfAlerts => larp_gpu::overlay::advisor::status(),
@@ -666,8 +695,7 @@ fn read_options(
 /// if there is none, and says in the log what it changes. Call before the
 /// title runs.
 pub fn load(path: PathBuf) {
-    // F9, the notices and F10 speak the same language ([`zh::enabled`]).
-    larp_overlay::lang::set_chinese(zh::enabled());
+    larp_overlay::lang::set_language(overlay_language());
     let mut writable = true;
     let text = match std::fs::read_to_string(&path) {
         Ok(text) => text,

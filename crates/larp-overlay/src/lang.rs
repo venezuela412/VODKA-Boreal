@@ -1,40 +1,76 @@
-//! The overlays' language: English, or Simplified Chinese. The owner of the
-//! menus decides once at the start (`larp_hle`'s settings, by the same rule
-//! as F10: `LARP_OVERLAY_LANG`, then `LARP_GAME_LANGUAGE`, then the
-//! system's locale) and tells [`set_chinese`]; everything drawn here and
-//! the figures the GPU layer words follow it. Numbers and units (FPS, ms,
-//! GB, MB) stay as they are.
+//! One language for F10, F9 and the GPU's notices. Set before the first
+//! menu is built. Rendering threads never need to query Windows or the environment.
+use std::sync::atomic::{AtomicU8, Ordering};
 
-use std::sync::atomic::{AtomicBool, Ordering};
+pub mod es;
+pub mod es_settings;
 
-static CHINESE: AtomicBool = AtomicBool::new(false);
-
-pub fn set_chinese(on: bool) {
-    CHINESE.store(on, Ordering::Relaxed);
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[repr(u8)]
+pub enum Language {
+    English,
+    Spanish,
+    Chinese,
 }
 
-pub fn chinese() -> bool {
-    #[cfg(test)]
-    if let Some(on) = TEST.get() {
-        return on;
+impl Language {
+    pub fn from_tag(tag: &str) -> Self {
+        let code = tag.trim().split(['-', '_']).next().unwrap_or("");
+        if code.eq_ignore_ascii_case("es") {
+            Self::Spanish
+        } else if code.eq_ignore_ascii_case("zh") {
+            Self::Chinese
+        } else {
+            Self::English
+        }
     }
-    CHINESE.load(Ordering::Relaxed)
 }
 
-// Tests run side by side: each picks its language on its own thread.
+static LANGUAGE: AtomicU8 = AtomicU8::new(Language::English as u8);
+
+pub fn set_language(lang: Language) {
+    LANGUAGE.store(lang as u8, Ordering::Relaxed);
+}
+
+pub fn current() -> Language {
+    #[cfg(test)]
+    if let Some(lang) = TEST.get() {
+        return lang;
+    }
+    match LANGUAGE.load(Ordering::Relaxed) {
+        x if x == Language::Spanish as u8 => Language::Spanish,
+        x if x == Language::Chinese as u8 => Language::Chinese,
+        _ => Language::English,
+    }
+}
+
+pub fn spanish() -> bool {
+    current() == Language::Spanish
+}
+pub fn chinese() -> bool {
+    current() == Language::Chinese
+}
+
 #[cfg(test)]
 thread_local! {
-    static TEST: std::cell::Cell<Option<bool>> = const { std::cell::Cell::new(None) };
+    static TEST: std::cell::Cell<Option<Language>> = const { std::cell::Cell::new(None) };
 }
 
-/// `en` in the overlays' language.
 pub fn tr(en: &'static str) -> &'static str {
-    if chinese() { zh(en).unwrap_or(en) } else { en }
+    match current() {
+        Language::Spanish => es::ui(en).unwrap_or(en),
+        Language::Chinese => zh(en).unwrap_or(en),
+        Language::English => en,
+    }
 }
 
-/// The English text or the Chinese one, for words made with figures.
-pub fn pick(en: String, zh: impl FnOnce() -> String) -> String {
-    if chinese() { zh() } else { en }
+/// Produce only the selected message, including on the per-frame path.
+pub fn pick(en: impl FnOnce() -> String, zh: impl FnOnce() -> String, es: impl FnOnce() -> String) -> String {
+    match current() {
+        Language::English => en(),
+        Language::Chinese => zh(),
+        Language::Spanish => es(),
+    }
 }
 
 /// Every fixed string of the overlays that has a Chinese text.
@@ -131,28 +167,51 @@ mod tests {
     use super::*;
 
     #[test]
-    fn chinese_panels_draw_and_english_stays_the_default() {
+    fn tags_are_matched_by_language_not_region_or_prefix() {
+        for tag in ["es", "es-MX", "es-419", "ES_es", " es-VE "] {
+            assert_eq!(Language::from_tag(tag), Language::Spanish);
+        }
+        for tag in ["zh", "zh-TW", "zh-Hans"] {
+            assert_eq!(Language::from_tag(tag), Language::Chinese);
+        }
+        for tag in ["", "en-US", "fr", "esperanto", "中"] {
+            assert_eq!(Language::from_tag(tag), Language::English);
+        }
+    }
+
+    #[test]
+    fn all_panels_draw_and_english_stays_the_default() {
         use crate::perf::{Cpu, FrameGeneration, Full, Lows, PerfView, Pipelines};
         use crate::{Pool, Theme, Vram};
         assert_eq!(tr("VRAM"), "VRAM");
         let view = PerfView {
-            fps: Some(60.0), frame_ms: Some(16.7), frames_ms: vec![16.7; 120],
+            fps: Some(60.0),
+            frame_ms: Some(16.7),
+            frames_ms: vec![16.7; 120],
             frame_generation: Some(FrameGeneration { backend: String::new(), ratio: 2.0, fps: 120.0 }),
             render: Some(([1280, 720], [1920, 1080])),
             lows: Some(Lows { one_percent_ms: 20.0, tenth_percent_ms: 25.0, longest_ms: 40.0 }),
             full: Some(Box::new(Full {
                 cpu: Some(Cpu { own: 40.0, pc: 60.0, busiest_thread: Some(90.0) }),
-                vram: Some(Vram { used: 6 << 30, target: Some(7 << 30), budget: 8 << 30,
-                    pools: vec![Pool { name: tr("Textures").into(), bytes: 2 << 30 }] }),
+                vram: Some(Vram {
+                    used: 6 << 30,
+                    target: Some(7 << 30),
+                    budget: 8 << 30,
+                    pools: vec![Pool { name: tr("Textures").into(), bytes: 2 << 30 }],
+                }),
                 pipelines: Pipelines { ready: 10, making: 1, queued: 2 },
                 ..Full::default()
             })),
             ..PerfView::default()
         };
         let english = view.draw(&Theme::EMBER, 1.0);
-        TEST.set(Some(true));
+        TEST.set(Some(Language::Chinese));
         assert_eq!(tr("VRAM"), "显存");
         let chinese = view.draw(&Theme::EMBER, 1.0);
+        TEST.set(Some(Language::Spanish));
+        assert_eq!(tr("Close"), "Cerrar");
+        let spanish = view.draw(&Theme::EMBER, 1.0);
+        assert!(spanish.width > 0 && spanish.height > 0);
         TEST.set(None);
         assert_eq!((english.width, english.height), (chinese.width, chinese.height));
     }

@@ -793,26 +793,43 @@ pub(crate) fn record_from(
 
 /// For the settings menu: which sharpener runs, or why none.
 pub fn status() -> String {
+    use larp_overlay::lang;
     let mode = mode();
     if strength() <= 0.0 {
-        return format!("Off (filter: {}).", mode.label());
+        return if lang::spanish() {
+            format!("Filtro {} desactivado.", mode.label())
+        } else {
+            format!("Off (filter: {}).", mode.label())
+        };
     }
     let backend = match crate::dlss::upscaler() {
         crate::dlss::DLSS => "DLSS",
         crate::dlss::XESS => "XeSS",
         crate::dlss::FSR if mode == Mode::Nis => "FSR",
-        crate::dlss::FSR => return "FSR's own sharpening (RCAS).".to_owned(),
-        _ => return "The title's own upscaler is not sharpened.".to_owned(),
+        crate::dlss::FSR => return lang::tr("FSR's own sharpening (RCAS).").to_owned(),
+        _ => return lang::tr("The title's own upscaler is not sharpened.").to_owned(),
     };
     if let Some(why) = GIVEN_UP[mode as usize].get() {
-        let fallback = if backend == "FSR" { " FSR's own RCAS sharpens instead." } else { "" };
-        return format!("{} failed: {why}.{fallback}", mode.label());
+        let fallback = if backend == "FSR" { lang::tr(" FSR's own RCAS sharpens instead.") } else { "" };
+        return if lang::spanish() {
+            format!("Falló {}. {why}.{fallback}", mode.label())
+        } else {
+            format!("{} failed: {why}.{fallback}", mode.label())
+        };
     }
     if LAST_REQUEST.load(Relaxed) != 0 {
-        let space = if HDR.load(Relaxed) { "linear HDR" } else { "SDR" };
-        format!("{} on {backend}'s picture ({space}).", mode.label())
+        let space = if HDR.load(Relaxed) { lang::tr("linear HDR") } else { "SDR" };
+        if lang::spanish() {
+            format!("{} sobre la imagen de {backend} ({space}).", mode.label())
+        } else {
+            format!("{} on {backend}'s picture ({space}).", mode.label())
+        }
     } else {
-        format!("{} on {backend}'s picture.", mode.label())
+        if lang::spanish() {
+            format!("{} sobre la imagen de {backend}.", mode.label())
+        } else {
+            format!("{} on {backend}'s picture.", mode.label())
+        }
     }
 }
 

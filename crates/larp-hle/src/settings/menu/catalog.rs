@@ -10,7 +10,7 @@ use std::borrow::Cow;
 use larp_game::settings::{Page, Setting, Target};
 
 use super::controls::Id;
-use super::{tr, zh};
+use super::{Language, es, lang, tr, zh};
 use crate::modules::gameinput::mnk;
 use crate::settings::definitions;
 
@@ -371,7 +371,12 @@ fn plain(key: &str) -> Option<(&'static str, &'static str)> {
 }
 
 pub(super) fn words(key: &str) -> Words {
-    if zh::enabled() && let Some((label, about)) = zh::setting(key) {
+    let localized = match lang::current() {
+        Language::Spanish => lang::es_settings::setting(key),
+        Language::Chinese => zh::setting(key),
+        Language::English => None,
+    };
+    if let Some((label, about)) = localized {
         return Words { label, about };
     }
     if let Some((label, about)) = plain(key) {
@@ -392,7 +397,10 @@ pub(super) fn choice(key: &str, text: &'static str) -> Cow<'static, str> {
         "fsr_version" => return format!("FSR {text}").into(),
         _ => {}
     }
-    if zh::enabled() {
+    if lang::spanish() {
+        return Cow::Borrowed(es::choice(key, text));
+    }
+    if lang::chinese() {
         return match (key, text) {
             ("panel_position", "top-left") => "左上".into(),
             ("panel_position", "top-right") => "右上".into(),
@@ -583,7 +591,7 @@ mod tests {
             indices.sort_unstable();
             assert_eq!(indices, (0..def.choices.len()).collect::<Vec<_>>(), "{}", def.key);
         }
-        if zh::enabled() {
+        if lang::current() != Language::English {
             return;
         }
         let steps = |key: &str| {

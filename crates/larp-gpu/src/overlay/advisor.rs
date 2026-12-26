@@ -163,7 +163,11 @@ pub struct Usage {
 impl Usage {
     fn figure(self) -> String {
         let (used, budget) = (gb(self.used), gb(self.budget));
-        pick(format!("{used:.1} of {budget:.1} GB"), || format!("{used:.1} / {budget:.1} GB"))
+        pick(
+            || format!("{used:.1} of {budget:.1} GB"),
+            || format!("{used:.1} / {budget:.1} GB"),
+            || format!("{used:.1} de {budget:.1} GB"),
+        )
     }
 
     fn from_group([budget, used]: [u64; 2]) -> Option<Self> {
@@ -375,12 +379,20 @@ impl Diagnosis {
             Self::LowMemory { left, shared } => {
                 let what = if shared { "Shared GPU memory is low" } else { "Low Windows commit headroom" };
                 let left = gb(left);
-                (tr(what).into(), Some(pick(format!("{left:.1} GB left"), || format!("剩余 {left:.1} GB"))),
+                (tr(what).into(), Some(pick(
+                    || format!("{left:.1} GB left"),
+                    || format!("剩余 {left:.1} GB"),
+                    || format!("{left:.1} GB libres"),
+                )),
                     tr(if shared { "Close background apps" } else { "Check the Windows page file" }))
             }
             Self::CompilingShaders { left } => {
                 let left = larp_overlay::count(left);
-                (tr("Preparing shaders").into(), Some(pick(format!("{left} left"), || format!("剩余 {left}"))),
+                (tr("Preparing shaders").into(), Some(pick(
+                    || format!("{left} left"),
+                    || format!("剩余 {left}"),
+                    || format!("Faltan {left}"),
+                )),
                     tr("Stutters should ease when this finishes"))
             }
             Self::FrameCap { cap } => {
@@ -389,7 +401,11 @@ impl Diagnosis {
                 } else {
                     "F10 has no higher frame rate limit"
                 };
-                (pick(format!("Capped at {cap} FPS"), || format!("已锁帧 {cap} FPS")), None, tr(tip))
+                (pick(
+                    || format!("Capped at {cap} FPS"),
+                    || format!("已锁帧 {cap} FPS"),
+                    || format!("Límite de {cap} FPS"),
+                ), None, tr(tip))
             }
             Self::GpuBound { busy, fix } => {
                 let tip = match fix {
@@ -398,7 +414,11 @@ impl Diagnosis {
                     GpuFix::EnableUpscaling => "Turn on upscaling",
                     GpuFix::UpscalingMode => "Lower the upscaling mode",
                 };
-                (tr("GPU is the limit").into(), Some(pick(format!("{busy:.0}% busy"), || format!("占用 {busy:.0}%"))), tr(tip))
+                (tr("GPU is the limit").into(), Some(pick(
+                    || format!("{busy:.0}% busy"),
+                    || format!("占用 {busy:.0}%"),
+                    || format!("{busy:.0} % de uso"),
+                )), tr(tip))
             }
             Self::CpuBound { busy, frame_generation, upscaling } => {
                 let tip = if frame_generation {
@@ -409,7 +429,11 @@ impl Diagnosis {
                     "Turn on frame generation. Lower graphics won't help"
                 };
                 (tr("CPU is the limit").into(),
-                    Some(pick(format!("GPU {busy:.0}% busy"), || format!("GPU 占用 {busy:.0}%"))), tr(tip))
+                    Some(pick(
+                        || format!("GPU {busy:.0}% busy"),
+                        || format!("GPU 占用 {busy:.0}%"),
+                        || format!("GPU al {busy:.0} %"),
+                    )), tr(tip))
             }
         };
         Some(Limiter { headline, figure, tip: Some(tip.into()), urgent: self.is_memory() })
@@ -612,25 +636,45 @@ impl Cause {
         let (headline, detail) = match self {
             Self::Vram { usage, fix } => {
                 let headline = match usage {
-                    Some(u) => pick(format!("VRAM nearly full, {}", u.figure()), || format!("显存即将用尽，{}", u.figure())),
+                    Some(u) => pick(
+                        || format!("VRAM nearly full, {}", u.figure()),
+                        || format!("显存即将用尽，{}", u.figure()),
+                        || format!("VRAM casi llena, {}", u.figure()),
+                    ),
                     None => tr("VRAM nearly full").into(),
                 };
                 let likely = tr("FPS drops, stutters and blurry textures are likely.");
-                let detail = pick(format!("{likely} {}.", fix.advice()), || format!("{likely}{}。", fix.advice()));
+                let detail = pick(
+                    || format!("{likely} {}.", fix.advice()),
+                    || format!("{likely}{}。", fix.advice()),
+                    || format!("{likely} {}.", fix.advice()),
+                );
                 (headline, detail)
             }
             Self::LowCommit { left } => {
                 let left = gb(left);
-                (pick(format!("Low Windows commit headroom, {left:.1} GB left"), || format!("Windows 可提交内存不足，剩余 {left:.1} GB")),
+                (pick(
+                    || format!("Low Windows commit headroom, {left:.1} GB left"),
+                    || format!("Windows 可提交内存不足，剩余 {left:.1} GB"),
+                    || format!("Memoria confirmada de Windows casi al límite, quedan {left:.1} GB"),
+                ),
                     tr("Check Memory > Committed in Task Manager and the Windows page file.").into())
             }
             Self::SharedFull { usage } => (
-                pick(format!("Shared GPU memory nearly full, {}", usage.figure()), || format!("共享显存即将用尽，{}", usage.figure())),
+                pick(
+                    || format!("Shared GPU memory nearly full, {}", usage.figure()),
+                    || format!("共享显存即将用尽，{}", usage.figure()),
+                    || format!("Memoria gráfica compartida casi llena, {}", usage.figure()),
+                ),
                 tr("The game may stutter or crash. Close background apps.").into(),
             ),
             Self::Shaders { left } => {
                 let left = larp_overlay::count(left);
-                (pick(format!("Preparing shaders, {left} left"), || format!("着色器编译中，剩余 {left}")),
+                (pick(
+                    || format!("Preparing shaders, {left} left"),
+                    || format!("着色器编译中，剩余 {left}"),
+                    || format!("Preparando sombreadores, faltan {left}"),
+                ),
                     tr("The game may stutter or show objects late until the shaders are ready.").into())
             }
         };
@@ -671,8 +715,11 @@ pub fn status() -> String {
     let state = STATE.lock().unwrap_or_else(|e| e.into_inner());
     match mode() {
         Mode::Auto if state.alerts.dismissed => tr("Performance alerts dismissed until you restart the game.").into(),
-        Mode::Always if state.alerts.bar_hidden => pick(format!("Limiter bar hidden. Press {DISMISS_KEY} to show it again."),
-            || format!("限制提示条已隐藏，按 {DISMISS_KEY} 重新显示。")),
+        Mode::Always if state.alerts.bar_hidden => pick(
+            || format!("Limiter bar hidden. Press {DISMISS_KEY} to show it again."),
+            || format!("限制提示条已隐藏，按 {DISMISS_KEY} 重新显示。"),
+            || format!("Aviso oculto. Pulsa {DISMISS_KEY} para volver a verlo."),
+        ),
         _ => String::new(),
     }
 }

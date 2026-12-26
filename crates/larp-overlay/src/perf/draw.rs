@@ -133,7 +133,7 @@ fn resolution(c: &mut Canvas, t: &Theme, r: Rect, render: Option<([u32; 2], [u32
     if let Some(([w, h], [ow, oh])) = render {
         let from = fit(&format!("{w}×{h}"), VALUE, (end - r.x) * 0.5);
         let x = left(c, r.x, y, &from, VALUE, t.fg);
-        let to = if crate::lang::chinese() { format!(" → {ow}×{oh}") } else { format!(" to {ow}×{oh}") };
+        let to = if crate::lang::current() != crate::lang::Language::English { format!(" → {ow}×{oh}") } else { format!(" to {ow}×{oh}") };
         left(c, x, y, &fit(&to, LABEL, end - x), LABEL, t.muted);
     }
 }
@@ -158,7 +158,11 @@ fn memory(c: &mut Canvas, t: &Theme, r: Rect, vram: &Vram) {
     left(c, r.x, y, tr("VRAM"), LABEL, t.muted);
     let target = vram.target.filter(|&n| n > 0).unwrap_or(vram.budget);
     let of = if target > 0 {
-        crate::lang::pick(format!(" of {:.1} GB", gb(target)), || format!(" / {:.1} GB", gb(target)))
+        crate::lang::pick(
+            || format!(" of {:.1} GB", gb(target)),
+            || format!(" / {:.1} GB", gb(target)),
+            || format!(" de {:.1} GB", gb(target)),
+        )
     } else {
         " GB".into()
     };

@@ -10,7 +10,7 @@ use std::fs::{self, File};
 use std::io::{self, Write};
 use std::path::Path;
 
-const VERSION: &str = "1.0.0-pre.12";
+const VERSION: &str = "1.0.0-pre.13";
 const TABS: [&str; 5] = ["Graphics", "Display", "Controls", "Key bindings", "Advanced"];
 
 fn main() -> Result<(), Box<dyn Error>> {
@@ -19,7 +19,9 @@ fn main() -> Result<(), Box<dyn Error>> {
         return Err("Usage: preview <theme> <scale> <output-folder>".into());
     };
     // `LARP_OVERLAY_LANG=zh` previews the Chinese panels (with `LARP_OVERLAY_FONT` off Windows).
-    larp_overlay::lang::set_chinese(std::env::var("LARP_OVERLAY_LANG").is_ok_and(|v| v.trim().starts_with("zh")));
+    larp_overlay::lang::set_language(larp_overlay::lang::Language::from_tag(
+        &std::env::var("LARP_OVERLAY_LANG").unwrap_or_default(),
+    ));
     let theme = Theme::parse(&theme.to_string_lossy());
     let scale: f32 = scale.to_string_lossy().parse()?;
     if !scale.is_finite() || scale <= 0.0 {

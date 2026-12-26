@@ -91,7 +91,9 @@ pub(super) fn edit(s: &mut State, item: Item, action: Action, now: Instant) -> b
             }
             if let (Some((text, _)), Some(var)) = (&opt.env, opt.def.env) {
                 if matches!(action, Action::Press | Action::Step(_) | Action::Fraction(_) | Action::Reset) {
-                    let text = if zh::enabled() {
+                    let text = if lang::spanish() {
+                        format!("La variable {var}={text} bloquea este ajuste.")
+                    } else if lang::chinese() {
                         format!("已被环境变量 {var}={text} 锁定，无法在此修改。")
                     } else {
                         format!("Fixed by {var}={text} in the environment: not changed here.")
@@ -167,7 +169,7 @@ fn commit(s: &mut State, item: Item, index: Pick) {
         Item::Control(id) => {
             let result = index.map_or_else(|| controls::reset(id), |i| controls::apply(id, i));
             let label = controls::words(id).0;
-            let saved = if zh::enabled() { format!("{label}：已保存。") } else { format!("{label} saved.") };
+            let saved = if lang::spanish() { format!("Se guardó «{label}».") } else if lang::chinese() { format!("{label}：已保存。") } else { format!("{label} saved.") };
             s.menu.report(result, &saved);
         }
         Item::Option(key) => {

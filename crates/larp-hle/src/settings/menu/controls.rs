@@ -1,5 +1,5 @@
 //! Mouse, keyboard and key binding rows, stored in bindings.ini
-//! (`crate::modules::gameinput::mnk`): their words (English and Chinese),
+//! (`crate::modules::gameinput::mnk`): their words (English, Spanish and Chinese),
 //! steps and defaults, and the layout presets.
 
 use std::path::PathBuf;
@@ -7,7 +7,7 @@ use std::sync::OnceLock;
 
 use larp_overlay::settings::Control;
 
-use super::{tr, zh};
+use super::{es, lang, tr, zh};
 use crate::modules::gameinput::mnk;
 use crate::vehicle::AutoCenterMode;
 
@@ -186,11 +186,67 @@ fn entry(id: Id) -> (&'static str, &'static str, &'static str, &'static str, Fie
 
 pub(super) fn words(id: Id) -> (&'static str, &'static str) {
     let (label, about, zh_label, zh_about, _) = entry(id);
-    if zh::enabled() { (zh_label, zh_about) } else { (label, about) }
+    if lang::spanish() { return spanish(id); }
+    if lang::chinese() { (zh_label, zh_about) } else { (label, about) }
+}
+
+pub(super) fn spanish(id: Id) -> (&'static str, &'static str) {
+    match id {
+        Id::AimSensitivity => (
+            "Sensibilidad al apuntar",
+            "Ajusta cuánto gira la cámara con cada movimiento del ratón. Usa las teclas [ y ] para cambiarla durante la partida.",
+        ),
+        Id::StickSensitivity => (
+            "Velocidad del stick simulado",
+            "Velocidad del ratón al simular el stick derecho en la rueda de armas o al mantener Alt.",
+        ),
+        Id::InvertY => ("Invertir eje vertical", "Invierte el movimiento vertical al apuntar con el ratón."),
+        Id::SprintMode => (
+            "Modo de carrera",
+            "Permite repetir o mantener A, o pulsar o mantener el stick izquierdo con el esquema FPS estándar.",
+        ),
+        Id::KeyboardDriving => (
+            "Conducción con teclado",
+            "W y S aceleran y frenan. Mayús y Ctrl inclinan. Espacio acciona el freno de mano y Q y E giran las aeronaves. F5 cambia el modo.",
+        ),
+        Id::VehicleAutoCenter => (
+            "Centrar la cámara al conducir",
+            "En automático, la cámara espera 1,5 segundos tras mover el ratón antes de centrarse. F8 cambia el modo.",
+        ),
+        Id::NativeActions => (
+            "Acciones nativas de PC",
+            "H enciende los faros, G lanza, X cambia de hombro, Ctrl permite bucear y el botón derecho apunta desde el vehículo.",
+        ),
+        Id::WheelWeaponSwitch => (
+            "Cambiar de arma con la rueda",
+            "Gira la rueda del ratón para cambiar de arma a pie o de objeto en la rueda de armas. El mapa y los menús conservan sus controles.",
+        ),
+        Id::PromptStyle => (
+            "Iconos de los botones",
+            "Elige entre teclas, Xbox y PlayStation. El modo automático usa las teclas si hay un archivo bindings.ini.",
+        ),
+        Id::Bind(i) => mnk::CONTROLS
+            .get(i)
+            .and_then(|meta| es::binding(meta.key))
+            .unwrap_or(("Asignación de tecla", "Esta acción no está disponible.")),
+        Id::ApplyStandardPreset => (
+            "Esquema estándar",
+            "Adapta A, B, X, LS, View y la carrera al esquema estándar. Conserva la sensibilidad y los demás ajustes.",
+        ),
+        Id::ApplyClassicPreset => (
+            "Esquema clásico",
+            "Adapta A, B, X, LS, View y la carrera al esquema clásico. Conserva la sensibilidad y los demás ajustes.",
+        ),
+        Id::ResetDefaults => (
+            "Restablecer controles",
+            "Restaura la sensibilidad, las opciones y las teclas originales de bindings.ini.",
+        ),
+    }
 }
 
 fn shown(name: &str) -> String {
-    if zh::enabled() { zh::choice(name) } else { name.to_owned() }
+    if lang::spanish() { es::choice("", name).to_owned() }
+    else if lang::chinese() { zh::choice(name) } else { name.to_owned() }
 }
 
 fn nearest(steps: &[f32], value: f32) -> usize {

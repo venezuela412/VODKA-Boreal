@@ -28,6 +28,7 @@ use larp_gpu::overlay;
 use larp_overlay::{SettingsView, Vram, settings::{Status, Target}};
 
 use super::{Opt, State, zh};
+use larp_overlay::lang::{self, Language, es};
 use catalog::{Item, Tab};
 use controls::Id;
 pub use input::{input, input_with_keys};
@@ -205,7 +206,10 @@ fn option<'a>(s: &'a State, key: &str) -> Option<&'a Opt> {
     s.opts.iter().find(|o| o.def.key == key)
 }
 
-/// `en`, or its Chinese with the menu in Chinese ([`zh::ui`]).
 fn tr(en: &'static str) -> &'static str {
-    if zh::enabled() { zh::ui(en).unwrap_or(en) } else { en }
+    match lang::current() {
+        Language::Spanish => es::ui(en).unwrap_or(en),
+        Language::Chinese => zh::ui(en).unwrap_or(en),
+        Language::English => en,
+    }
 }

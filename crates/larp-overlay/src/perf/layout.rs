@@ -145,7 +145,11 @@ impl<'a> Layout<'a> {
         }
         if let Some((used, budget)) = full.shared.filter(|&(used, _)| used > 0) {
             let value = if budget > 0 {
-                crate::lang::pick(format!("{:.1} of {:.1} GB", gb(used), gb(budget)), || format!("{:.1} / {:.1} GB", gb(used), gb(budget)))
+                crate::lang::pick(
+                    || format!("{:.1} of {:.1} GB", gb(used), gb(budget)),
+                    || format!("{:.1} / {:.1} GB", gb(used), gb(budget)),
+                    || format!("{:.1} de {:.1} GB", gb(used), gb(budget)),
+                )
             } else {
                 format!("{:.1} GB", gb(used))
             };
@@ -176,10 +180,17 @@ impl<'a> Layout<'a> {
 
     fn pipelines(&mut self, p: Pipelines) {
         self.push(9.0, 1.0, Block::Divider);
-        self.line(9.0, "Pipelines", crate::lang::pick(format!("{} ready", count(p.ready)), || format!("已就绪 {}", count(p.ready))), false);
+        self.line(9.0, "Pipelines", crate::lang::pick(
+            || format!("{} ready", count(p.ready)),
+            || format!("已就绪 {}", count(p.ready)),
+            || format!("{} listas", count(p.ready)),
+        ), false);
         if p.making > 0 || p.queued > 0 {
-            let progress = crate::lang::pick(format!("{} building, {} queued", count(p.making), count(p.queued)),
-                || format!("编译 {}，排队 {}", count(p.making), count(p.queued)));
+            let progress = crate::lang::pick(
+                || format!("{} building, {} queued", count(p.making), count(p.queued)),
+                || format!("编译 {}，排队 {}", count(p.making), count(p.queued)),
+                || format!("{} en curso, {} en cola", count(p.making), count(p.queued)),
+            );
             self.line(1.0, "In progress", progress, false);
         }
     }

@@ -187,7 +187,9 @@ fn info(s: &State, item: Item) -> Info {
                 return Info { title: words.label.into(), about: words.about.into(), ..Info::default() };
             }
             if let (Some((text, _)), Some(var)) = (&opt.env, opt.def.env) {
-                let about = if zh::enabled() {
+                let about = if lang::spanish() {
+                    format!("{} La variable {var}={text} tiene prioridad sobre settings.ini.", words.about)
+                } else if lang::chinese() {
                     format!("{} 已被环境变量 {var}={text} 锁定，settings.ini 中的值不会生效。", words.about)
                 } else {
                     format!("{} Fixed by {var}={text} in the environment; the file's value is not used.", words.about)

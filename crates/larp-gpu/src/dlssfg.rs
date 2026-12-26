@@ -333,16 +333,45 @@ pub(crate) fn asked_xess_multiplier() -> u32 {
 /// For the settings menu: how frame generation stands against what was
 /// asked for, and which generator generates; empty while none is asked for.
 pub fn status() -> String {
+    use larp_overlay::lang;
     if crate::xefg::presents() {
         let cap_note = match crate::xefg::capped() {
-            Some((req, cap)) => format!(" ({req}x requested; this libxess_fg caps it at {cap}x: 3x/4x/6x off Intel Arc need libxess_fg.dll 1.3.1.78, XeSS SDK 3.0.2)"),
+            Some((req, cap)) => {
+                if lang::spanish() {
+                    format!(
+                        " (se pidió {req}x, límite de {cap}x. Para 3x, 4x o 6x fuera de Intel Arc hace falta libxess_fg.dll 1.3.1.78, XeSS SDK 3.0.2)"
+                    )
+                } else {
+                    format!(
+                        " ({req}x requested; this libxess_fg caps it at {cap}x: 3x/4x/6x off Intel Arc need libxess_fg.dll 1.3.1.78, XeSS SDK 3.0.2)"
+                    )
+                }
+            }
             None => String::new(),
         };
         return match crate::xefg::status() {
             Some((version, shown)) => {
-                format!("Intel XeSS {version} {shown}x generates (2x, 3x, 4x, 6x or Off here, at once){cap_note}; these entries count in a run without it.")
+                if lang::spanish() {
+                    format!(
+                        "Intel XeSS {version} genera a {shown}x{cap_note}. Puedes cambiar el multiplicador o apagarlo ahora."
+                    )
+                } else {
+                    format!(
+                        "Intel XeSS {version} {shown}x generates (2x, 3x, 4x, 6x or Off here, at once){cap_note}; these entries count in a run without it."
+                    )
+                }
             }
-            None => format!("Intel XeSS frame generation is on (2x, 3x, 4x, 6x or Off here, at once){cap_note}, waiting for the upscaler's frames; these entries count in a run without it."),
+            None => {
+                if lang::spanish() {
+                    format!(
+                        "XeSS espera imágenes del reescalador para generar fotogramas{cap_note}. Puedes cambiar el multiplicador o apagarlo ahora."
+                    )
+                } else {
+                    format!(
+                        "Intel XeSS frame generation is on (2x, 3x, 4x, 6x or Off here, at once){cap_note}, waiting for the upscaler's frames; these entries count in a run without it."
+                    )
+                }
+            }
         };
     }
     let asked = asked();
@@ -350,28 +379,53 @@ pub fn status() -> String {
         return String::new();
     }
     if ASKED_GENERATOR.load(Relaxed) == 3 {
+        if lang::spanish() {
+            return "XeSS no genera fotogramas. Actívalo al arrancar y comprueba libxess_fg.dll y libxell.dll en la carpeta xess.".into();
+        }
         return "Intel XeSS frame generation is not running (taken at startup: needs libxess_fg.dll and libxell.dll in xess\\ and frame generation on when the game starts).".to_owned();
     }
     let (generator, most) = match offered() {
         Ok(found) => found,
-        Err(why) => return format!("Not there: {why}."),
+        Err(why) => {
+            return if lang::spanish() { format!("No disponible. {why}.") } else { format!("Not there: {why}.") };
+        }
     };
     // The layer's upscaler, whose dispatch gives the inputs: as the title
     // was last told, without fixing what it is told first.
     if !crate::dlss::on() {
-        return "Needs the layer's upscaler (DLSS or FSR) on.".to_owned();
+        return lang::tr("Needs the layer's upscaler (DLSS or FSR) on.").to_owned();
     }
     let count = asked.min(most);
     let mut said = if (running(), generated_each()) != (Some(generator), count) {
-        format!("{}: taken at the title's next present.", generator.name())
+        if lang::spanish() {
+            format!("{} se aplicará cuando el juego presente el próximo fotograma.", generator.name())
+        } else {
+            format!("{}: taken at the title's next present.", generator.name())
+        }
     } else {
         match generator {
-            Generator::Dlss => format!("DLSS generates {count} to each frame ({}x); Streamline shows and paces them.", count + 1),
-            Generator::Fsr => format!("FSR generates {count} to each frame ({}x), by {}.", count + 1, fsr_version()),
+            Generator::Dlss => {
+                if lang::spanish() {
+                    format!("DLSS genera {count} por fotograma ({}x). Streamline regula la presentación.", count + 1)
+                } else {
+                    format!("DLSS generates {count} to each frame ({}x); Streamline shows and paces them.", count + 1)
+                }
+            }
+            Generator::Fsr => {
+                if lang::spanish() {
+                    format!("FSR genera {count} por fotograma ({}x), versión {}.", count + 1, fsr_version())
+                } else {
+                    format!("FSR generates {count} to each frame ({}x), by {}.", count + 1, fsr_version())
+                }
+            }
         }
     };
     if asked > most {
-        said.push_str(&format!(" Its most is {}x.", most + 1));
+        said.push_str(&if lang::spanish() {
+            format!(" El máximo es {}x.", most + 1)
+        } else {
+            format!(" Its most is {}x.", most + 1)
+        });
     }
     said
 }
@@ -380,8 +434,12 @@ pub fn status() -> String {
 /// named for the last context made, else the newest it offers, which it
 /// makes unless told otherwise.
 fn fsr_version() -> String {
+    use larp_overlay::lang;
     held(&FSR_RUNS).clone().unwrap_or_else(|| {
-        FSR_VERSIONS.get().and_then(|v| v.first()).map_or_else(|| "?".to_owned(), |v| format!("{v} (offered)"))
+        FSR_VERSIONS.get().and_then(|v| v.first()).map_or_else(
+            || "?".to_owned(),
+            |v| if lang::spanish() { format!("{v} (disponible)") } else { format!("{v} (offered)") },
+        )
     })
 }
 
