@@ -2,6 +2,8 @@
 //! Exercise the same frame-time and vertex-slot logic without a GPU or a game.
 #[path = "../crates/larp-hle/src/population/adaptive.rs"]
 mod adaptive;
+#[path = "../crates/larp-gpu/src/mips/compaction.rs"]
+mod compaction;
 #[path = "../crates/larp-gpu/src/draw/vertex_slots.rs"]
 mod vertex_slots;
 

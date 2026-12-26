@@ -226,6 +226,8 @@
 //! store; levels detiled again that differ from what filled the found
 //! texture (`LARP_KEPT_CHECK`); no budget reported for the card.
 
+mod compaction;
+use compaction::{Retiring, SparseHeaps};
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet, VecDeque};
 use std::sync::atomic::{AtomicU64, AtomicUsize, Ordering::Relaxed};
 use std::sync::{Arc, Condvar, Mutex, OnceLock, mpsc};
@@ -1883,7 +1885,7 @@ struct Store {
     kept_bytes: u64,
     /// Bytes dropped that the system may count still: submissions started
     /// and the frame at the drop, the bytes.
-    going: VecDeque<(u64, u64, u64)>,
+    going: Retiring,
     /// The frame of the last look at the card's memory ([`Store::trim`]).
     looked: Option<u64>,
     /// The kept-side ceiling at that look (zero without a budget).
@@ -2006,8 +2008,8 @@ impl Store {
         }
         self.looked = Some(frame);
         let finished = crate::host::finished();
-        self.going.retain(|&(started, at, _)| finished < started || frame < at + GOING_FRAMES);
         let Some(f) = crate::cardmem::figures() else {
+            self.going.outstanding(finished, frame, GOING_FRAMES);
             premise(KEPT_NO_BUDGET, || "the system reports no budget for the card's memory: nothing is kept".into());
             self.limit = 0;
             self.trim_to_limit(frame);
@@ -2018,7 +2020,8 @@ impl Store {
             self.evict_unseen(frame);
         }
         self.trim_to_limit(frame);
-        let going: u64 = self.going.iter().map(|g| g.2).sum();
+        // Include releases from evict_unseen and trim_to_limit above.
+        let going = self.going.outstanding(finished, frame, GOING_FRAMES);
         let asked = f.used.saturating_add(f.reserve()).saturating_sub(f.target());
         if asked == 0 {
             return;
@@ -2099,7 +2102,7 @@ impl Store {
             self.evict_at.remove(&(deadline, s.since));
         }
         self.kept_bytes = self.kept_bytes.saturating_sub(s.bytes);
-        self.going.push_back((crate::host::started(), frame, s.bytes));
+        self.going.add(crate::host::started(), frame, s.bytes);
         add(DROPPED, 1);
         add(DROPPED_BYTES, s.bytes);
         crate::cardmem::add(crate::cardmem::KEPT_DROPPED, 1);
@@ -2375,7 +2378,7 @@ const COMPACT_MOST_BYTES: u64 = 32 << 20;
 const COMPACT_MOST_TEXTURES: usize = 48;
 /// The most sparse heaps looked at, and what a heap holds at most to be one
 /// (thousandths of its size).
-const COMPACT_HEAPS: usize = 64;
+const COMPACT_HEAPS: usize = compaction::MAX_SPARSE;
 const SPARSE_MILLI: u64 = 500;
 /// Relocations refused in a look before it ends (no room in fuller heaps).
 const COMPACT_MOST_REFUSED: u32 = 4;
@@ -2444,9 +2447,10 @@ fn check_compaction(frame: u64) {
     }
     let Some((sparse, free)) = crate::texheap::sparse(SPARSE_MILLI, COMPACT_HEAPS) else { return };
     if !sparse.is_empty() && free != 0 {
+        let index = SparseHeaps::new(&sparse);
         let Ok(mut guard) = MIPS.try_lock() else { return };
         let Some(m) = guard.as_mut() else { return };
-        if compact(m, &sparse) {
+        if compact(m, &index) {
             return;
         }
     }
@@ -2462,26 +2466,26 @@ fn compaction_pressure(figures: Option<(u64, u64)>, always: bool) -> Option<bool
 }
 
 /// Whether this pass dropped a kept texture or queued a move.
-fn compact(m: &mut Mips, sparse: &[u64]) -> bool {
+fn compact(m: &mut Mips, sparse: &SparseHeaps<'_>) -> bool {
     let Some(host) = crate::host::host() else { return false };
-    let rank = |heap: u64| sparse.iter().position(|&h| h == heap);
     // Kept textures there go first: nothing shows them.
     let frame = crate::frame::current();
-    let dropped = m.store.drop_where(frame, |s| rank(s.hosted.heap()).is_some());
+    let dropped = m.store.drop_where(frame, |s| sparse.rank(s.hosted.heap()).is_some());
     COMPACTED[2].fetch_add(dropped, Relaxed);
     // The shown textures there, by texture: the handles showing each.
     struct Group {
         rank: usize,
         hosted: Arc<Hosted>,
         name: Option<Name>,
-        handles: Vec<u64>,
+        // Most movable textures have a single handle. Keep it inline.
+        handles: smallvec::SmallVec<[u64; 1]>,
     }
     let mut groups: HashMap<*const Hosted, Group> = HashMap::new();
     let mut blocked: HashSet<*const Hosted> = HashSet::new();
     for (index, slot) in m.slots.iter().enumerate() {
         let Some(r) = slot.record.as_ref() else { continue };
         let Some((_, _, hosted)) = r.shown.as_ref() else { continue };
-        let Some(at) = rank(hosted.heap()) else { continue };
+        let Some(at) = sparse.rank(hosted.heap()) else { continue };
         let key = Arc::as_ptr(hosted);
         let movable = r.changes.is_empty()
             && hosted.settled()
@@ -2493,7 +2497,7 @@ fn compact(m: &mut Mips, sparse: &[u64]) -> bool {
         let handle = handle_of(index as u32, slot.generation);
         groups
             .entry(key)
-            .or_insert_with(|| Group { rank: at, hosted: hosted.clone(), name: r.shown_name, handles: Vec::new() })
+            .or_insert_with(|| Group { rank: at, hosted: hosted.clone(), name: r.shown_name, handles: smallvec::SmallVec::new() })
             .handles
             .push(handle);
     }
