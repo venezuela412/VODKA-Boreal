@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.0.0-pre.10 · VODKA Boreal
+
+- **Imagen → Peatones y tráfico** permite elegir 40–50 % o 60–75 %. Ambos ajustes conservan la densidad ante un ritmo estable entre 45 y 60 FPS. Auto conserva el comportamiento de pre.9.
+- El núcleo recorre solo las entradas ocupadas al vaciar la caché de copias de dibujo. También evita una consulta de pipeline en dibujos que no usan rectángulos.
+- El TXT registra la opción de población y `test-route.ps1` permite compararla con `-Population Keep50` o `-Population Keep75`.
+- [Desglose de los intervalos lentos a 60 FPS y pruebas de CPU](VALIDACION.md#qué-cambia-en-pre10).
+
 ## 1.0.0-pre.9 · VODKA Boreal
 
 - Si un aumento de densidad se revierte antes de cuatro segundos, el siguiente necesita 16 segundos estables. Tras otra reversión pide 32 segundos.

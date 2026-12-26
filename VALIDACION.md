@@ -1,3 +1,58 @@
+# Validación de VODKA Boreal 1.0.0-pre.10
+
+## Qué cambia en pre.10
+
+**Los FPS en el juego siguen sin medir.** Con el límite de 60 FPS, Auto intenta acercarse a 16,67 ms por fotograma. Por eso puede quitar tráfico incluso cuando el juego mantiene 48 FPS. Con **40–50 %** o **60–75 %**, Boreal mantiene el límite que elijas y usa 22,22 ms como referencia para decidir cuándo reducir la población. La distancia de dibujado, las texturas y el escalador se mantienen durante la partida. Conservar más NPC puede empeorar los mínimos si la CPU ya está saturada.
+
+Las pruebas pasaron 1.800 intervalos constantes por combinación de límite y duración. Ninguno de los seis ritmos entre 16,667 y 22,223 ms provocó un recorte con las opciones nuevas. A 32 ms sostenidos sin señales de saturación de GPU ni esperas de recursos, el controlador bajó del 100 % al 90 % y luego al 80 % de la base elegida. Una base del 50 % equivale así a 50, 45 y 40 %. Se comprobó también la recuperación. Estas pruebas alimentan al controlador con intervalos conocidos. La cantidad de NPC en pantalla y su coste quedan fuera de la prueba.
+
+## Qué ocurrió a 60 FPS en pre.9
+
+La comparación con pre.8 sumaba **la duración completa de los intervalos mayores de 22.223 µs** en cada ruta de 180 segundos. Se repitieron los 350 casos a 60 FPS con contadores en microsegundos. Cada intervalo lento se asignó a una sola rama del simulador, en orden de prioridad.
+
+| Origen en el modelo | Pre.8 por ruta | Pre.9 por ruta | Diferencia media |
+|---|---:|---:|---:|
+| Carga periódica de recursos | 886,140 ms | 883,980 ms | −2,160 ms |
+| Saturación periódica de GPU | 6.998,143 ms | 6.998,829 ms | +0,686 ms |
+| Tráfico y variación de tiempo | 6.201,739 ms | 6.209,971 ms | +8,232 ms |
+| Total en tres minutos | 14.086,022 ms | 14.092,780 ms | **+6,758 ms** |
+
+La mediana de la diferencia fue cero. Mejoraron 85 casos, empataron 170 y empeoraron 95. Los extremos fueron −1,986 s y +2,178 s. La densidad media solicitada pasó del 53,87 al 54,57 % **de la base** del perfil y los cambios por ruta bajaron de 7,85 a 6,03. Al cambiar la densidad cambia el instante en que cae el siguiente fotograma y pueden variar las muestras dentro de cada periodo de carga. El peor caso combinó 15 segundos de tráfico denso, respuesta de cuatro segundos y variación de hasta 2 ms.
+
+Los 6,758 ms son el cambio medio acumulado por ruta. La comparación histórica redondea hacia abajo cada suma a milisegundos antes de calcular la media. El modelo no ejecuta el limitador real ni mide la CPU, la GPU o la memoria de una portátil. [Resultados originales](https://github.com/venezuela412/VODKA-Boreal/blob/v1.0.0-pre.10/docs/population-pre9.csv) · [Desglose de los 350 casos](https://github.com/venezuela412/VODKA-Boreal/blob/v1.0.0-pre.10/docs/intervals-60-pre9.csv)
+
+Para repetirlo, ejecuta `./scripts/compare-population.ps1` desde las fuentes con la etiqueta de pre.8 disponible. Filtra `cap=60` en los dos archivos `*-mixed.csv` y resta `before` de `after`. El controlador Auto de pre.10 reprodujo las columnas originales de pre.9 en las 1.050 rutas. Las opciones de mayor población se prueban por separado en `scripts/test-frame-pacing.rs`.
+
+## Coste de preparar dibujos
+
+La caché de copias se vaciaba recorriendo las 64 posiciones aunque hubiese una sola ocupada. Ahora registra las posiciones ocupadas en una máscara de 64 bits. Se conservan las comprobaciones de dirección y longitud y el orden de liberación. Para dibujos sin lista de rectángulos se evita una consulta adicional de pipeline.
+
+| Entradas ocupadas | Caché anterior | Caché de pre.10 |
+|---:|---:|---:|
+| 1 | 0,700 ms | 0,143 ms |
+| 2 | 0,752 ms | 0,253 ms |
+| 4 | 0,997 ms | 0,501 ms |
+| 8 | 1,683 ms | 0,952 ms |
+| 16 | 2,897 ms | 1,855 ms |
+| 32 | 5,489 ms | 6,010 ms |
+| 64 | 10,544 ms | 7,656 ms |
+
+Medianas de 11 muestras por tamaño en [Windows x64](https://github.com/venezuela412/VODKA-Boreal/actions/runs/52009573027). Cada muestra incluye 16.384 ciclos de inserción, consulta e invalidación. El tiempo es el total de la muestra. La prueba aísla la caché en CPU, sin Direct3D, y deja fuera la otra optimización de pipeline. La repercusión por fotograma depende del número real de operaciones.
+
+```powershell
+rustc --edition 2024 -O scripts/bench-draw-cache.rs -o "$env:TEMP/boreal-draw.exe"
+& "$env:TEMP/boreal-draw.exe"
+```
+
+## Pruebas y hardware
+
+- En Windows pasaron 34 pruebas de lógica del núcleo y 443 del launcher. De dos pruebas omitidas por defecto se ejecutó además la de unión NTFS.
+- Pasaron 355 pruebas de la interfaz. En Chromium se comprobaron los perfiles, el cambio de idioma, la grabación y los controles en 12 tamaños de ventana con la conexión al sistema simulada.
+- La prueba de PowerShell compara los cuatro modos de población en 45, 50 y 60 FPS con TAA y con FSR. Verifica los factores de población, el límite de compilación y los ajustes de imagen.
+- [vodka-strix](https://github.com/rvsvxx/vodka-strix) publica 30,6 y 34,5 FPS base a 1080p Series X en una Flow Z13 con Ryzen AI Max+ 395 y Radeon 8060S. Su método conserva intervalos de 22 a 100 ms tras 30 segundos. Excluye ritmos superiores a unos 45,5 FPS y pausas largas. Estas cifras no permiten predecir el rendimiento de Boreal ni fijar un máximo para la 8060S.
+
+Para evaluar el cambio, [compara la misma ruta](AMD-PORTATIL.md#comparar-la-densidad-de-población) con AFMF apagado. Si el P99 y las pausas de más de 50 ms apenas cambian al pasar de 1200p a 1080p, revisa las esperas y la ocupación del hilo más activo antes de reducir texturas o distancia. Si cambia mucho la carga de GPU, compara FSR 3.1 y 4 con el mismo modo y la misma resolución.
+
 # Validación de VODKA Boreal 1.0.0-pre.9
 
 ## Tráfico y tiempos de fotograma

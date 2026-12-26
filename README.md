@@ -1,14 +1,14 @@
 # VODKA Boreal
 
-**Español** · [English](README.en.md) · [v1.0.0-pre.9 (Preview)](https://github.com/venezuela412/VODKA-Boreal/releases/tag/v1.0.0-pre.9)
+**Español** · [English](README.en.md) · [v1.0.0-pre.10 (Preview)](https://github.com/venezuela412/VODKA-Boreal/releases/tag/v1.0.0-pre.10)
 
 Launcher portátil para consolas de mano con Windows y gráficos AMD Radeon. Elige la carpeta del juego y Boreal ajusta el perfil de Xbox Series X según la GPU y la pantalla.
 
-**[Descargar ZIP para Windows x64](https://github.com/venezuela412/VODKA-Boreal/releases/download/v1.0.0-pre.9/VODKA-Boreal-Win64.zip)** · [SHA-256](https://github.com/venezuela412/VODKA-Boreal/releases/download/v1.0.0-pre.9/SHA256SUMS.txt) · [Versiones](https://github.com/venezuela412/VODKA-Boreal/releases)
+**[Descargar ZIP para Windows x64](https://github.com/venezuela412/VODKA-Boreal/releases/download/v1.0.0-pre.10/VODKA-Boreal-Win64.zip)** · [SHA-256](https://github.com/venezuela412/VODKA-Boreal/releases/download/v1.0.0-pre.10/SHA256SUMS.txt) · [Versiones](https://github.com/venezuela412/VODKA-Boreal/releases)
 
 > **Si ya usas Boreal, actualiza desde el launcher** y conserva la carpeta `shader-replace` verificada. GitHub [bloqueó los repositorios originales](https://github.com/github/dmca/blob/master/2026/12/2026-12-22-take-two.md) el 22 de diciembre. Una instalación nueva puede quedarse sin el paquete de shaders necesario para arrancar. Ese paquete se descarga por separado.
 
-![Inicio de Boreal con la Radeon 8060S, 1200p y límite de 45 FPS. Datos simulados.](https://raw.githubusercontent.com/venezuela412/VODKA-Boreal/v1.0.0-pre.9/docs/boreal-es.png)
+![Inicio de Boreal con la Radeon 8060S, 1200p y límite de 45 FPS. Datos simulados.](https://raw.githubusercontent.com/venezuela412/VODKA-Boreal/v1.0.0-pre.10/docs/boreal-es.png)
 
 ## Empezar
 
@@ -19,12 +19,18 @@ Launcher portátil para consolas de mano con Windows y gráficos AMD Radeon. Eli
 ## Probar 50 FPS en una portátil de 8 GB de VRAM
 
 1. Pulsa **Recomendado** y cambia el límite de **45** a **50**. Empieza en **1920 × 1080** o **1920 × 1200** según tu pantalla. Usa **FSR Calidad** y deja la distancia en **Auto**.
-2. En un Z1 Extreme empieza con FSR 3.1. En una Radeon 8050S o 8060S prueba FSR 4. Desactiva AFMF en Adrenalin para medir los fotogramas del juego.
+2. En un Z1 Extreme empieza con FSR 3.1. En una Radeon 8050S o 8060S compara FSR 3.1 y 4 en **Calidad**. Para renderizar a resolución nativa usa **TAA 1:1**. Desactiva AFMF en Adrenalin para medir los fotogramas del juego.
 3. Tras preparar la caché, pulsa **Grabar y jugar** y recorre una calle con tráfico. En el TXT busca **P99**. Si queda por debajo de 22,22 ms, al menos el 99 % de los intervalos registrados en el mundo está dentro del tiempo de 45 FPS. Revisa también las pausas de más de 50 ms.
 
 La gestión de memoria se ajusta al presupuesto que informa Windows. En una APU, la reserva de la BIOS y ese presupuesto pueden ser distintos. [Cómo interpretar la VRAM y los tirones](AMD-PORTATIL.md#memoria-gráfica-y-50-fps)
 
-**Cambios de pre.9** · Si el rendimiento cae justo al recuperar el tráfico, Boreal espera más antes de volver a subir la densidad. Puede haber menos peatones y coches durante más tiempo. La resolución y los ajustes de imagen se mantienen. [Resultados simulados y limitaciones](VALIDACION.md#tráfico-y-tiempos-de-fotograma)
+## Conservar más peatones y tráfico
+
+En pre.10, elige **Imagen → Peatones y tráfico → 40–50 % → Aplicar**. A 50 o 60 FPS, **Auto** usa entre el 12,5 y el 25 %. La nueva opción empieza en el 50 % y mantiene ese valor si el juego se sostiene entre 45 y 60 FPS. Si sobra margen en las zonas más concurridas, prueba **60–75 %**. **Recomendado** vuelve a Auto.
+
+Los porcentajes ajustan la aparición de peatones y vehículos ambientales donde el juego lo permite. Una calle más poblada exige más CPU. Se conservan las texturas, la escala y la distancia que elegiste. [Pruebas y límites de la versión](VALIDACION.md#qué-cambia-en-pre10)
+
+![Selector de peatones y tráfico al 40–50 % con datos simulados](https://raw.githubusercontent.com/venezuela412/VODKA-Boreal/v1.0.0-pre.10/docs/boreal-poblacion.png)
 
 ## Más de 1200p
 

@@ -22,7 +22,7 @@ Pulsa **Grabar y jugar** al lado de **Jugar**. Elige una carpeta local con espac
 
 Reproduce el problema y sal del juego. También puedes pulsar **Detener**. Si el juego se cierra inesperadamente, el launcher guarda los datos recibidos hasta ese momento. Déjalo abierto hasta que aparezca el resultado.
 
-![Informe de ejemplo con datos simulados y botones para abrir la carpeta o copiar el resumen](https://raw.githubusercontent.com/venezuela412/VODKA-Boreal/v1.0.0-pre.9/docs/boreal-informe.png)
+![Informe de ejemplo con datos simulados y botones para abrir la carpeta o copiar el resumen](https://raw.githubusercontent.com/venezuela412/VODKA-Boreal/v1.0.0-pre.10/docs/boreal-informe.png)
 
 **Abrir carpeta** muestra el ZIP y el TXT del mismo nombre. **Copiar resumen** copia el texto al portapapeles. Para investigar una caída breve, adjunta el ZIP y añade la zona, lo que estabas haciendo, el minuto aproximado y los vatios configurados. Para comparar, pasa dos veces por el mismo cruce con los mismos ajustes. La captura incluye los tiempos de ambas pasadas aunque una pausa dure menos de un segundo.
 
@@ -53,7 +53,7 @@ El launcher gráfico conserva el requisito del proyecto de AMD Adrenalin 26.11.2
 
 ## Qué perfil elegir
 
-| Perfil | Salida solicitada | Tiempo por fotograma | Distancia de dibujado | Peatones y tráfico iniciales |
+| Perfil | Salida solicitada | Tiempo por fotograma | Distancia de dibujado | Peatones y tráfico en Auto al iniciar |
 |---|---|---|---|---|
 | **1080p · 45 FPS** | 1920 × 1080 | 22,22 ms | 50 % | 40 % |
 | 1080p · 50 FPS | 1920 × 1080 | 20,00 ms | 40 % | 25 % |
@@ -70,7 +70,7 @@ Las salidas de 1440p a 2400p mantienen los mismos valores de distancia automáti
 
 Pulsa **Recomendado** y elige **50**. Para comparar con 60, mantén la resolución, la distancia, las texturas y la potencia. Ambos límites empiezan con la misma densidad. A 50 FPS hay 20 ms para cada fotograma. En una pantalla sin refresco variable, 50 FPS pueden verse irregulares a 60 Hz. Si el panel lo admite, usa VRR o 100 Hz.
 
-![Límite de 50 FPS en el selector. Ejemplo simulado con una salida de 1600p y Native AA](https://raw.githubusercontent.com/venezuela412/VODKA-Boreal/v1.0.0-pre.9/docs/boreal-50.png)
+![Límite de 50 FPS en el selector. Ejemplo simulado con una salida de 1600p y Native AA](https://raw.githubusercontent.com/venezuela412/VODKA-Boreal/v1.0.0-pre.10/docs/boreal-50.png)
 
 La protección se activa automáticamente según el presupuesto local de DXGI. Con 8 GiB de presupuesto deja un objetivo de 7680 MiB. Si Windows asigna 7 GiB, queda en 6720 MiB. El margen se reduce gradualmente hasta recuperar el comportamiento anterior a los 10 GiB. La reserva UMA de la BIOS no necesita cambios. El objetivo orienta al gestor de recursos y se puede superar.
 
@@ -98,7 +98,7 @@ Para ver el efecto en el juego, fija la potencia, la resolución y el límite de
 
 En **Resolución** elige la columna que coincida con tu pantalla y pulsa **Aplicar**. La vista previa muestra el tamaño estimado de renderizado, la salida pedida y la pantalla que detecta Windows.
 
-![Selector de resolución con salida a 1600p y pantalla simulada a 1200p](https://raw.githubusercontent.com/venezuela412/VODKA-Boreal/v1.0.0-pre.9/docs/boreal-resolucion.png)
+![Selector de resolución con salida a 1600p y pantalla simulada a 1200p](https://raw.githubusercontent.com/venezuela412/VODKA-Boreal/v1.0.0-pre.10/docs/boreal-resolucion.png)
 
 | Pantalla | Salida | Interna estimada con FSR Calidad | Interna con TAA 1:1 |
 |---|---|---|---|
@@ -117,7 +117,7 @@ A 1600p nativos hay un 78 % más de píxeles que a 1200p. A 2400p hay cuatro vec
 
 Los perfiles portátiles piden Series X con cinco hilos de grabación de comandos, trazado de rayos por hardware y generación de fotogramas desactivada. El launcher limita a ocho una selección manual superior de hilos de compilación. **Imagen** permite elegir la escala sin cambiar la salida.
 
-![Opciones de imagen con la configuración de una Radeon 8060S simulada](https://raw.githubusercontent.com/venezuela412/VODKA-Boreal/v1.0.0-pre.9/docs/boreal-imagen.png)
+![Opciones de imagen con la configuración de una Radeon 8060S simulada](https://raw.githubusercontent.com/venezuela412/VODKA-Boreal/v1.0.0-pre.10/docs/boreal-imagen.png)
 
 | Renderizado | Escala por eje antes del redondeo | Para qué sirve |
 |---|---|---|
@@ -163,21 +163,36 @@ Un destello blanco también puede tener otra causa. Repite el mismo giro de cám
 
 **Low Windows commit headroom** indica menos de 2 GiB de capacidad de memoria comprometida disponibles para el proceso según Windows. La capacidad depende de la RAM y del archivo de paginación. Comprueba **Administrador de tareas → Rendimiento → Memoria → Confirmada** y compara el uso con el límite. Si están cerca, cierra aplicaciones pesadas y revisa que el archivo de paginación pueda crecer y haya espacio libre en disco. La advertencia de VRAM usa un contador distinto.
 
+### Mantener más peatones en la ciudad
+
+Prueba **50 FPS** en **1920 × 1080** o **1920 × 1200**, con AFMF apagado. Tras pulsar **Recomendado**, abre **Imagen → Peatones y tráfico**, elige **40–50 %** y pulsa **Aplicar**. Para conservar el detalle, mantén tu distancia y texturas habituales. Empieza con **TAA 1:1** si buscas renderizado nativo. Si la GPU se satura, compara **FSR 3.1 Calidad** y **FSR 4 Calidad** en el mismo cruce. Ambos reconstruyen la imagen a partir de menos píxeles. Verifica qué versión se ejecuta en **F10**.
+
+| Ajuste | Densidad inicial | Pasos ante carga sostenida |
+|---|---|---|
+| Auto con límite de 45 | 40 % | 32 %, 26 %, 20 % |
+| Auto con límite de 50 o 60 | 25 % | 20 %, 16,25 %, 12,5 % |
+| 40–50 % | 50 % | 45 %, 40 % |
+| 60–75 % | 75 % | 67,5 %, 60 % |
+
+Son factores de aparición de tráfico y peatones ambientales. La cantidad visible depende del juego. En las dos opciones nuevas, si mantienes 48 FPS con un límite de 60, Boreal deja la densidad como está. Solo intenta bajarla cuando detecta retrasos sostenidos respecto a 45 FPS. Con un límite de 50 o 60, recuperar un paso requiere unos 49 FPS estables durante al menos ocho segundos. Mantener más tráfico puede bajar los FPS si la CPU ya va al límite.
+
+**Grabar y jugar** incluye `population_preset` en el TXT. En `frames.csv`, `population_pct` es el porcentaje de la base elegida. Por ejemplo, 80 con una base del 50 % equivale al 40 %. **Recomendado** restablece Auto.
+
 ### Escenas con mucho tráfico
 
 El contador de pipelines mide trabajo de compilación. Puede terminar y aun así haber caídas en cruces, persecuciones o escenas con mucha gente. La preparación rápida traduce shaders si falta una caché utilizable. Al entrar en el juego se priorizan los pipelines de cómputo y los gráficos usados antes. Otros pueden compilarse al aparecer por primera vez. Si cambias de versión o controlador, puede reconstruirse el índice de la caché. Si el registro muestra `pipelines: selective startup for lazy compilation`, se activó la ruta selectiva.
 
 Durante la partida, el perfil portátil limita la compilación en segundo plano a dos trabajadores como máximo de forma predeterminada. Se mantiene la capacidad adicional para solicitudes en pantalla y para el arranque.
 
-A 50 y 60 FPS, Boreal busca caídas sostenidas en ventanas de medio segundo. Ante una caída fuerte puede actuar tras la primera ventana. Si el retraso es moderado necesita dos seguidas. La vía rápida requiere al menos 12 fotogramas por ventana y un 40 % de ellos con más de un 5 % de retraso. Se suspende si la GPU marca al menos un 95 % de ocupación en la mitad o más de las muestras.
+En Auto a 50 y 60 FPS, Boreal busca caídas sostenidas en ventanas de medio segundo. Ante una caída fuerte puede actuar tras la primera ventana. Si el retraso es moderado necesita dos seguidas. La vía rápida requiere al menos 12 fotogramas por ventana y un 40 % de ellos con más de un 5 % de retraso. Se suspende si la GPU marca al menos un 95 % de ocupación en la mitad o más de las muestras.
 
 A 45, 50 y 60 FPS también se evalúan ventanas de dos segundos. El mismo umbral de saturación de GPU suspende los recortes en estas ventanas. Si una espera de pipelines alcanza 2 ms o la creación de texturas alcanza 4 ms, esa muestra cuenta como neutra. Con un 20 % o más de esas muestras se evita reducir la población en esa ventana. Son señales aproximadas. El ajuste no identifica por sí solo si la CPU limita el juego.
 
-Cada paso aplica el 100 %, 80 %, 65 % o 50 % de la densidad inicial. A 50 o 60 FPS se parte del 25 % y se puede llegar al 12,5 %. A 45 FPS se pasa del 40 % al 20 %. Boreal espera cuatro ventanas estables de dos segundos antes de recuperar un paso.
+En Auto, cada paso aplica el 100 %, 80 %, 65 % o 50 % de la densidad inicial. A 50 o 60 FPS se parte del 25 % y se puede llegar al 12,5 %. A 45 FPS se pasa del 40 % al 20 %. Boreal espera cuatro ventanas estables de dos segundos antes de recuperar un paso.
 
-En pre.9, si vuelve a bajar ese paso antes de cuatro segundos, el siguiente intento necesita ocho ventanas estables (unos 16 segundos). Otro intento fallido eleva la espera a 16 ventanas (unos 32 segundos). Al mantener el nuevo nivel durante cuatro segundos se recupera el plazo normal. Una pantalla de carga, un intervalo de más de 200 ms o un cambio de límite borran el historial de reintentos. La densidad puede permanecer reducida más tiempo al salir del cruce.
+Desde pre.9, si vuelve a bajar ese paso antes de cuatro segundos, el siguiente intento necesita ocho ventanas estables (unos 16 segundos). Otro intento fallido eleva la espera a 16 ventanas (unos 32 segundos). Al mantener el nuevo nivel durante cuatro segundos se recupera el plazo normal. Una pantalla de carga, un intervalo de más de 200 ms o un cambio de límite borran el historial de reintentos. La densidad puede permanecer reducida más tiempo al salir del cruce.
 
-En la primera ventana de dos segundos después de una bajada, Boreal comprueba si aún hay retrasos en los últimos 500 ms antes de volver a bajar. Con el límite de 45 FPS, también responde si al menos tres de cada cuatro muestras superan el presupuesto en más de un 1,5 % sin saturación de GPU ni espera de recursos y el coste medio calculado supera ese mismo umbral. Esta condición cubre intervalos sostenidos de 23 ms. A 50 y 60 se conservan los umbrales anteriores. En todos los perfiles se exige al menos una muestra tardía que no esté marcada por la GPU ni por carga de recursos.
+En la primera ventana de dos segundos después de una bajada, Boreal comprueba si aún hay retrasos en los últimos 500 ms antes de volver a bajar. Con el límite de 45 FPS, también responde si al menos tres de cada cuatro muestras superan el presupuesto en más de un 1,5 % sin saturación de GPU ni espera de recursos y el coste medio calculado supera ese mismo umbral. Esta condición cubre intervalos sostenidos de 23 ms. En Auto a 50 y 60 se conservan los umbrales anteriores. En todos los perfiles se exige al menos una muestra tardía que no esté marcada por la GPU ni por carga de recursos.
 
 El cambio solo afecta a los grupos de peatones y tráfico que reconoce el núcleo en esa versión del juego. En el registro, `Boreal: ambient population relative to preset` indica un cambio. Si aparece `population hooks incomplete`, ese grupo queda a cargo del juego. El ajuste conserva la resolución y los valores guardados. La cantidad visible de NPC puede tardar en cambiar. El coste de los efectos, las físicas y los personajes de misión puede seguir provocando caídas.
 
@@ -256,6 +271,15 @@ Con la ruta anterior ya grabada, usa la misma potencia y desactiva AFMF en Adren
 
 En `compare.txt`, comprueba que `Workers` y `PrevWorkers` sean 2. Compara `P99Ms`, `Low1Fps` y `HitchesPerMin` con la tanda anterior. Revisa `PopulationChanges` y los avisos de cada `summary.txt` antes de atribuir una diferencia a los NPC. Para una prueba con escalado, sustituye `-Native 1080p` en ambas órdenes por `-Fsr 4 -FsrMode Quality -TextureDrop 1` si F10 confirma FSR 4. La opción antigua `-StaticProfile` también cambia la política de compilación, por eso se usa por separado.
 
+Para medir las opciones nuevas usa `-Population Keep50` (40–50 %) o `-Population Keep75` (60–75 %). Estos dos ejemplos mantienen el mismo escalador, texturas completas y perfil de población. Cambia la resolución a 1920x1080 en ambas órdenes si tu pantalla es 16:9.
+
+```powershell
+.\test-route.ps1 -Pack D:\BorealPruebas -Scene ciudad -Resolution 1920x1200 -FrameRate 50 -Fsr 3.1 -FsrMode Quality -TextureDrop 0 -Population Keep50 -Runs 3
+.\test-route.ps1 -Pack D:\BorealPruebas -Scene ciudad -Resolution 1920x1200 -FrameRate 60 -Fsr 3.1 -FsrMode Quality -TextureDrop 0 -Population Keep50 -Runs 3
+```
+
+Compara `P99Ms`, `Over45Pct` y `HitchesPerMin` en `summary.csv`. El umbral de `LatePct` cambia con el límite de FPS. Para comparar dos límites distintos conviene usar el mismo umbral de 22,22 ms en ambos.
+
 ### Comparar FSR 3.1 y 4 sin generar fotogramas
 
 Instala FSR desde el launcher y usa la misma escena congelada y el mismo recorrido. Para comparar el coste del escalador, mantén la densidad fija con `-StaticProfile`. Usa un límite que permita ver diferencias y repite después de calentar la caché.
@@ -285,7 +309,7 @@ Para comparar con el temporizador anterior en la misma escena, añade `LARP_FRAM
 
 ## Diagnóstico y fuentes
 
-Consulta las [notas de validación de pre.9](VALIDACION.md) para ver las referencias recientes y las pruebas. Los enlaces históricos a los repositorios originales pueden estar bloqueados.
+Consulta las [notas de validación de pre.10](VALIDACION.md) para ver las referencias recientes y las pruebas. Los enlaces históricos a los repositorios originales pueden estar bloqueados.
 
 - El [proyecto RDNA](https://github.com/VGLALALA/vodka-rdna#what-was-wrong-on-amd-and-what-changed) ya corrige problemas del compilador AMD, sincronización y diferencias entre grupos de ejecución de shaders. Mantiene desactivado el pase de cristales problemático en dispositivos sin validar. En su [prueba de escritorio](https://github.com/VGLALALA/vodka-rdna/blob/d1d41b3c473be35acbacfb80e9831b65f4d375f6/CHANGELOG.md#150-pre2--upstream-vodka-081-shader-gpu-passes-experimental-xess-6x-frame-generation-launcher-fixes), la RX 7900 XTX dio 53,4 FPS frente a 40,0 con VODKA 0.8.1. Es otra GPU, otra escena y otra configuración.
 - La [estable 0.8.1](https://github.com/skuza-oss/vodka/releases/tag/v0.8.1) aporta el paquete compatible de 182 archivos. La [candidata 0.9.0-rc.4](https://github.com/skuza-oss/vodka/tree/v0.9.0-rc.4#requirements) declara soporte AMD experimental. Adaptamos el temporizador de alta resolución por hilo y redujimos el tramo de espera activa de 1,5 a 0,6 ms en esa ruta. No equivale a ganar 0,9 ms de GPU. Los [cambios de iluminación de 0.9](https://github.com/skuza-oss/vodka/blob/v0.9.0-rc.4/CHANGELOG.md) requieren cambios coordinados del traductor y los shaders. Por eso se valida el paquete local compatible antes de descargar.
