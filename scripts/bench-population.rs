@@ -65,6 +65,9 @@ fn run(fps: u32, limit: u32, delay: u64, gpu: bool, assets: bool) {
 }
 
 fn main() {
+    if std::env::args().nth(1).as_deref() == Some("--mixed") {
+        return mixed_routes();
+    }
     println!("scene,cap,threshold_pct,response_ms,changes,slow_frames,slow_ms,restore_ms");
     for fps in [45, 50, 60] {
         for limit in [100, 80, 65, 50] {
@@ -74,5 +77,77 @@ fn main() {
         }
         run(fps, 80, 250_000, true, false);
         run(fps, 80, 250_000, false, true);
+    }
+}
+
+// A sensitivity test, not a calibrated model of a specific APU or game.
+// Alternate traffic and quiet periods, inject GPU and loading stalls, and
+// let actual density follow the request gradually. All times are in µs.
+fn mixed(fps: u32, peak: u64, pulse: u64, lag: u64, jitter: u64) {
+    let mut load = adaptive::Load::default();
+    let budget = SECOND.div_ceil(u64::from(fps));
+    let (mut now, mut changes, mut over, mut density_time, mut late) = (0, 0, 0, 0, 0);
+    // Effective density is in thousandths of a percentage point.
+    let mut requested = 100u64;
+    let mut effective = 100_000u64;
+    while now < 180 * SECOND {
+        let phase = now % (pulse + 10 * SECOND);
+        let cost = if phase < pulse { peak } else { 2000 };
+        let noise = if jitter == 0 {
+            0
+        } else {
+            (now / 100_000).wrapping_mul(3_491_931_133) % jitter
+        };
+        let asset = now % (11 * SECOND) < 15_000;
+        let gpu = now % (29 * SECOND) < SECOND;
+        let dt = if asset {
+            63_000
+        } else if gpu {
+            30_000
+        } else {
+            (11_000 + cost * effective / 100_000 + noise).max(budget)
+        };
+        if dt > budget * 105 / 100 {
+            late += dt;
+        }
+        // Round up the nominal 45 FPS period just as the synthetic cap does.
+        if dt > SECOND.div_ceil(45) {
+            over += dt;
+        }
+        density_time += dt * requested;
+        if lag == 0 {
+            effective = requested * 1000;
+        } else {
+            let gap = (requested * 1000) as i64 - effective as i64;
+            effective = (effective as i64 + gap * dt.min(lag) as i64 / lag as i64) as u64;
+        }
+        if let Some(percent) = load.sample(dt, fps, asset, gpu) {
+            changes += 1;
+            requested = u64::from(percent);
+        }
+        now += dt;
+    }
+    println!(
+        "{fps},{peak},{},{},{jitter},{changes},{},{},{}",
+        pulse / SECOND,
+        lag / 1000,
+        over / 1000,
+        late / 1000,
+        density_time * 100 / now
+    );
+}
+
+fn mixed_routes() {
+    println!("cap,peak_us,dense_s,lag_ms,jitter_us,changes,over45_ms,late_ms,density_x100");
+    for fps in [45, 50, 60] {
+        for peak in (8_000..=20_000).step_by(2_000) {
+            for pulse in [5, 15, 30, 60, 180] {
+                for lag in [0, 250, 1000, 2000, 4000] {
+                    for jitter in [0, 2000] {
+                        mixed(fps, peak, pulse * SECOND, lag * 1000, jitter);
+                    }
+                }
+            }
+        }
     }
 }
