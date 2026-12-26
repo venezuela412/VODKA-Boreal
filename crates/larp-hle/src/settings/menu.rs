@@ -16,6 +16,7 @@ mod controls;
 mod input;
 mod mouse;
 pub(crate) mod pointer;
+pub(crate) mod touch;
 mod view;
 
 #[cfg(test)]

@@ -43,7 +43,7 @@ pub use menu::{
     BACK, CONFIRM, DOWN, FIRST_PERSON, LEFT, NEXT_GROUP, NEXT_PAGE, PREV_PAGE, RESET, RIGHT, TOGGLE, UP, input,
     input_with_keys,
 };
-pub(crate) use menu::pointer;
+pub(crate) use menu::{pointer, touch};
 
 /// An option's value: one of its choices, or `None`, the title's own (the
 /// layer's, for one of the layer's options).

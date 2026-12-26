@@ -212,6 +212,15 @@ pub(crate) fn cancel() {
     }
 }
 
+pub(crate) fn touch_edge(hwnd: HWND, message: u32, lparam: isize) -> bool {
+    // SAFETY: extra info and time belong to this window message.
+    let (extra, time) = unsafe { (wm::GetMessageExtraInfo() as usize, wm::GetMessageTime() as u32) };
+    if !super::touch::promoted(extra) || foreground() != Some(hwnd) { return false }
+    let Some(rect) = client(hwnd) else { return false };
+    let point = POINT { x: lparam as i16 as i32, y: (lparam >> 16) as i16 as i32 };
+    super::touch::edge(message != wm::WM_LBUTTONUP, normalize(point, rect), time)
+}
+
 pub(crate) fn window_message(hwnd: HWND, message: u32, wparam: usize, lparam: isize) {
     if foreground() != Some(hwnd) {
         return;

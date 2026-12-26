@@ -106,11 +106,6 @@
 }
 
 /* The forms keep their existing IDs, accessibility and event handlers. */
-:root.bo-windows[data-theme=ember]{
-  --bg:#07131f;--bg-elevated:#102337;--surface:#1a3549;--surface-hover:#27465c;
-  --border:#254154;--border-strong:#456479;--fg:#f6fafc;--fg-muted:#b8cbd7;--fg-subtle:#9bb7c8;
-  --accent:#79f5d2;--accent-fg:#08241f;--ok:#93edbc;--warn:#ffbf89;--danger:#ff9297
-}
 #app.bo-workspace{
   --sk:0deg;--slab:var(--accent);--inset:clamp(18px,2.4vw,36px);
   --side:clamp(220px,24vw,310px);

@@ -103,27 +103,12 @@ impl Theme {
         on_accent: Rgb::hex(0x08241f),
         ok: Rgb::hex(0x93edbc),
         warn: Rgb::hex(0xffbf89),
-        on_warn: Rgb::hex(0x29170b),
+        on_warn: Rgb::hex(0x1a1200),
         danger: Rgb::hex(0xff9297),
     };
 
-    pub const EMBER: Self = Self {
-        bg: Rgb::hex(0x0c0b0a),
-        panel: Rgb::hex(0x141210),
-        surface: Rgb::hex(0x1c1917),
-        hover: Rgb::hex(0x26221f),
-        line: Rgb::hex(0x2a2522),
-        line_strong: Rgb::hex(0x433b35),
-        fg: Rgb::hex(0xf5f2ee),
-        muted: Rgb::hex(0xa89f96),
-        subtle: Rgb::hex(0x736a62),
-        accent: Rgb::hex(0xf97316),
-        on_accent: Rgb::hex(0x140900),
-        ok: Rgb::hex(0x4ade80),
-        warn: Rgb::hex(0xfbbf24),
-        on_warn: Rgb::hex(0x1a1200),
-        danger: Rgb::hex(0xf87171),
-    };
+    // Existing profiles still serialize the original preset ID.
+    pub const EMBER: Self = Self::BOREAL;
 
     const OBSIDIAN: Self = Self {
         bg: Rgb::hex(0x0c0c0c),

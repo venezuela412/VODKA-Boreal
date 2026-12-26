@@ -56,7 +56,8 @@ pub(super) fn poll_at(s: &mut State, held: u32, anything: bool, raw_vks: &[u8], 
     s.menu.held = held;
 
     // F10 always wins, even during the release wait or a simultaneous click.
-    if pressed & TOGGLE != 0 {
+    let swipe = super::touch::take();
+    if pressed & TOGGLE != 0 || (swipe && !s.menu.open) {
         if s.menu.open {
             act(s, Action::Close, now);
         } else {

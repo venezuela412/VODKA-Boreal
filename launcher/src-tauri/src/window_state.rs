@@ -259,7 +259,7 @@ fn parse_hex_rgb(hex: &str) -> Option<(u8, u8, u8)> {
 fn preset_caption(preset: &str) -> Option<u32> {
     // palette.ts bg-elevated in Win32 COLORREF order (0x00BBGGRR).
     Some(match preset {
-        "ember" => 0x0010_1214,
+        "ember" => 0x0037_2310,
         "obsidian" => 0x0012_1212,
         "paper" => 0x00fc_fdfd,
         "vice" => 0x0021_0d14,
@@ -284,7 +284,7 @@ fn caption_colorref_and_dark(theme: Option<&Theme>) -> (u32, bool) {
         .and_then(parse_hex_rgb)
         .map(|(r, g, b)| u32::from_le_bytes([r, g, b, 0]))
         .or_else(|| theme.and_then(|t| preset_caption(&t.preset)))
-        .unwrap_or(0x0010_1214);
+        .unwrap_or(0x0037_2310);
     let [r, g, b, _] = colorref.to_le_bytes();
     let luminance = 0.2126 * f32::from(r) + 0.7152 * f32::from(g) + 0.0722 * f32::from(b);
     (colorref, luminance < 140.0)
@@ -736,7 +736,7 @@ mod tests {
     #[test]
     fn every_palette_has_an_explicit_windows_caption() {
         for (preset, [r, g, b], dark) in [
-            ("ember", [0x14, 0x12, 0x10], true),
+            ("ember", [0x10, 0x23, 0x37], true),
             ("obsidian", [0x12, 0x12, 0x12], true),
             ("paper", [0xfd, 0xfd, 0xfc], false),
             ("vice", [0x14, 0x0d, 0x21], true),
@@ -762,7 +762,7 @@ mod tests {
 
     #[test]
     fn windows_caption_color_matches_theme_top_surface_in_bgr_order() {
-        assert_eq!(caption_colorref_and_dark(None), (0x0010_1214, true));
+        assert_eq!(caption_colorref_and_dark(None), (0x0037_2310, true));
         let paper = Theme {
             preset: "paper".into(),
             colors: Default::default(),

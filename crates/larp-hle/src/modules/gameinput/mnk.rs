@@ -1881,8 +1881,25 @@ fn settings_message(hwnd: *mut std::ffi::c_void, message: u32, wparam: usize, lp
         || (message == wm::WM_ACTIVATEAPP && wparam == 0)
     {
         pointer::cancel();
+        crate::settings::touch::cancel();
     }
-    if !MENU_OPEN.load(Relaxed) || REBIND_CAPTURING.load(Acquire) {
+    if !MENU_OPEN.load(Relaxed) {
+        if matches!(message, wm::WM_LBUTTONDOWN | wm::WM_LBUTTONDBLCLK | wm::WM_LBUTTONUP)
+            && pointer::touch_edge(hwnd, message, lparam)
+        {
+            return Some(0);
+        }
+        return None;
+    }
+    if REBIND_CAPTURING.load(Acquire) {
+        // A finger cancels key capture, it should never replace a binding with Mouse1.
+        if matches!(message, wm::WM_LBUTTONDOWN | wm::WM_LBUTTONDBLCLK)
+            // SAFETY: called on the window thread while handling the message.
+            && crate::settings::touch::promoted(unsafe { wm::GetMessageExtraInfo() } as usize)
+        {
+            REBIND_MOUSE_VK.store(0x1b, Release);
+            return Some(0);
+        }
         return None;
     }
     match message {
