@@ -26,7 +26,11 @@ function sheet(title: string, content: string, className = '') {
     <button type="button" class="bo-cancel"><kbd>B</kbd> ${esc(t('Back'))}</button></header>${content}`
   one('.bo-cancel',panel)!.onclick = () => panel.close()
   panel.addEventListener('close', () => panel.remove(), {once:true})
-  document.body.append(panel)
+  // showModal closes unrelated popovers. Keep a profile picker or keyboard
+  // inside the open profile menu so Back returns to the same field.
+  const owner = one('#settings-profile-bar:popover-open') ?? document.body
+  owner.append(panel)
+  panel.addEventListener('click', event => event.stopPropagation())
   panel.showModal()
   return panel
 }
@@ -61,7 +65,8 @@ function choose(list: HTMLSelectElement) {
       list.selectedIndex = index
       list.dispatchEvent(new Event('change',{bubbles:true}))
     }
-    returnTo(list,row)
+    if (list.id === 'settings-profile' && one('#new-profile:not([hidden])')) reveal(one('#profile-name'))
+    else returnTo(list,row)
   }
   reveal(one('[aria-pressed=true]:enabled',panel) || one('[data-index]:enabled',panel))
 }
@@ -302,11 +307,13 @@ export function wireBorealControls(host: HTMLElement) {
   },true)
   host.addEventListener('mousedown',event=>{
     const el = event.target as HTMLElement
+    if (el.closest('.bo-dialog')) return
     if (el.matches('select:not([multiple]),input[type=color],input[type=number]') ||
         (touch && el.matches('input:not([type]),input[type=text],input[type=search]'))) event.preventDefault()
   },true)
   host.addEventListener('click',event=>{
     const el = event.target
+    if (el instanceof Element && el.closest('.bo-dialog')) return
     if (el instanceof HTMLSelectElement && !el.multiple) { event.preventDefault(); choose(el) }
     if (el instanceof HTMLInputElement && !el.readOnly && (el.type==='color' || el.type==='number' ||
         (touch && event.detail > 0 && ['text','search'].includes(el.type)))) {

@@ -210,7 +210,12 @@ body dialog.bo-numeric .bo-keys [data-edit=clear]{grid-column:1/-1}
   #bo-desk #canvas .saves-page .page-cols{display:flex;flex-direction:column}
 }
 @media(pointer:coarse){
-  #boreal .bo-picture button,#boreal .bo-update button{min-height:46px}
+  #boreal .bo-update button{min-height:46px}
+  #boreal .bo-picture button{min-height:clamp(38px,calc(10vh - 14px),46px)}
+}
+@media(pointer:coarse) and (max-height:590px) {
+  #boreal .bo-picture{padding-block:9px}
+  #boreal .bo-picture .bo-pick,#boreal .bo-picture .bo-tools,#boreal #bo-preview {margin-top:5px}
 }
 #bo-desk #settings-content .is-dimmed .setting-label{opacity:1}
 #bo-desk #settings-content .is-dimmed .setting-control-cell > *{opacity:.72}

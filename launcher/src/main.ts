@@ -251,6 +251,7 @@ function wireEvents(): void {
 
   app.addEventListener('focusout', event => {
     const form = el('new-profile')
+    if (form && form.parentElement?.closest('#settings-profile-bar')?.querySelector('.bo-dialog[open]')) return
     if (!state.editingProfile && form?.contains(event.target as Node) && !form.contains(event.relatedTarget as Node | null)) {
       form.hidden = true
     }
